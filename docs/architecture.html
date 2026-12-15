@@ -278,7 +278,7 @@
     <text class="l" x="710" y="406" text-anchor="middle">Continue → next step</text>
 
     <!-- fallback branch -->
-    <path class="er" d="M1016,60 L1062,60 L1062,480 L1070,480"/>
+    <path class="er" d="M1062,86 L1102,86 L1102,480 L1072,480"/>
     <rect class="bxr" x="820" y="452" width="250" height="56" rx="10"/>
     <text class="t" x="945" y="474" text-anchor="middle">Fallback card + Retry</text>
     <text class="s" x="945" y="490" text-anchor="middle">offline · timeout 10 s · error</text>
@@ -333,19 +333,19 @@
     <rect class="plane" x="8" y="8" width="1104" height="176" rx="14"/>
     <text class="plabel" x="26" y="30">BUILD PLANE — HACKATHON REQUIREMENT (NEXUS USE PROOF)</text>
 
-    <rect class="box" x="26" y="48" width="210" height="64" rx="10"/>
-    <text class="tt" x="131" y="74" text-anchor="middle">Claude Code / Codex</text>
-    <text class="ss" x="131" y="92" text-anchor="middle">the coding agent</text>
+    <rect class="box" x="26" y="48" width="190" height="64" rx="10"/>
+    <text class="tt" x="121" y="74" text-anchor="middle">Claude Code / Codex</text>
+    <text class="ss" x="121" y="92" text-anchor="middle">the coding agent</text>
 
-    <path class="ar" d="M236,80 L286,80"/>
-    <text class="mm" x="261" y="72" text-anchor="middle">nexus login</text>
-    <text class="mm" x="261" y="94" text-anchor="middle">nexus claude</text>
+    <path class="ar" d="M216,80 L298,80"/>
+    <text class="mm" x="256" y="72" text-anchor="middle" style="font-size:9px">nexus login</text>
+    <text class="mm" x="256" y="96" text-anchor="middle" style="font-size:9px">nexus claude</text>
 
-    <rect class="boxa" x="288" y="48" width="290" height="64" rx="10"/>
-    <text class="tt" x="433" y="74" text-anchor="middle">Fireworks Nexus · Nexus Auto</text>
-    <text class="ss" x="433" y="92" text-anchor="middle">model id: auto · routes each coding turn</text>
+    <rect class="boxa" x="300" y="48" width="288" height="64" rx="10"/>
+    <text class="tt" x="444" y="74" text-anchor="middle">Fireworks Nexus · Nexus Auto</text>
+    <text class="ss" x="444" y="92" text-anchor="middle">model id: auto · routes each coding turn</text>
 
-    <path class="ar" d="M578,80 L628,80"/>
+    <path class="ar" d="M588,80 L628,80"/>
     <rect class="box" x="630" y="48" width="220" height="64" rx="10"/>
     <text class="tt" x="740" y="74" text-anchor="middle">Analytics + Savings</text>
     <text class="ss" x="740" y="92" text-anchor="middle">dashboards · screenshots per builder</text>
@@ -355,9 +355,9 @@
     <text class="tt" x="999" y="74" text-anchor="middle">HackerSquad</text>
     <text class="ss" x="999" y="92" text-anchor="middle">submission + proof</text>
 
-    <path class="ar" d="M433,112 L433,140"/>
-    <rect class="boxg" x="288" y="142" width="440" height="34" rx="9"/>
-    <text class="ss" x="508" y="163" text-anchor="middle">github.com/ADITHYAG73/TeamAGI — public repo → judges</text>
+    <path class="ar" d="M444,112 L444,140"/>
+    <rect class="boxg" x="300" y="142" width="440" height="34" rx="9"/>
+    <text class="ss" x="520" y="163" text-anchor="middle">github.com/ADITHYAG73/TeamAGI — public repo → judges</text>
 
     <!-- RUNTIME PLANE -->
     <rect class="plane" x="8" y="202" width="1104" height="550" rx="14"/>
@@ -381,65 +381,66 @@
     <text class="ss" x="46" y="532" fill="#8b9bb0">no auth · no account · no tracking</text>
 
     <!-- arrow phone -> go -->
-    <path class="arg" d="M288,400 L346,400"/>
-    <text class="mm" x="317" y="392" text-anchor="middle">POST</text>
-    <text class="mm" x="317" y="416" text-anchor="middle">/api/feedback</text>
-    <text class="ss" x="317" y="432" text-anchor="middle">only on Explain steps</text>
+    <path class="arg" d="M288,400 L358,400"/>
+    <text class="mm" x="323" y="388" text-anchor="middle" style="font-size:9.5px">POST</text>
+    <text class="mm" x="323" y="402" text-anchor="middle" style="font-size:9.5px">/api/</text>
+    <text class="mm" x="323" y="416" text-anchor="middle" style="font-size:9.5px">feedback</text>
+    <text class="ss" x="323" y="432" text-anchor="middle" style="font-size:9px">Explain steps only</text>
 
     <!-- Go backend -->
-    <rect class="box" x="348" y="242" width="330" height="310" rx="14"/>
-    <text class="tt" x="513" y="268" text-anchor="middle">Go backend — one static binary</text>
-    <text class="ss" x="513" y="285" text-anchor="middle">stdlib net/http · go:embed · ~20 MB</text>
-    <line x1="368" y1="298" x2="658" y2="298" stroke="#2a3a4d"/>
-    <text class="mm" x="368" y="320">GET /api/healthz · readyz</text>
-    <text class="ss" x="368" y="336">liveness · readiness (never calls upstream)</text>
-    <text class="mm" x="368" y="362">GET /api/config</text>
-    <text class="ss" x="368" y="378">provider name · limits · feature flags</text>
-    <text class="mm" x="368" y="404">POST /api/feedback</text>
-    <text class="ss" x="368" y="420">validate → cache → provider chain → store</text>
-    <text class="mm" x="368" y="446">GET /api/metrics</text>
-    <text class="ss" x="368" y="462">counters · latency histograms · no PII</text>
-    <text class="mm" x="368" y="488">middleware</text>
-    <text class="ss" x="368" y="504">request-id · recover · log · timeout · origin</text>
-    <text class="ss" x="368" y="520">rate-limit · 64 KiB body cap</text>
-    <text class="ss" x="368" y="542" fill="#f5a623">server builds prompts from embedded content</text>
+    <rect class="box" x="360" y="242" width="318" height="310" rx="14"/>
+    <text class="tt" x="519" y="268" text-anchor="middle">Go backend — one static binary</text>
+    <text class="ss" x="519" y="285" text-anchor="middle">stdlib net/http · go:embed · ~20 MB</text>
+    <line x1="380" y1="298" x2="658" y2="298" stroke="#2a3a4d"/>
+    <text class="mm" x="380" y="320">GET /api/healthz · readyz</text>
+    <text class="ss" x="380" y="336">liveness · readiness (never calls upstream)</text>
+    <text class="mm" x="380" y="362">GET /api/config</text>
+    <text class="ss" x="380" y="378">provider name · limits · feature flags</text>
+    <text class="mm" x="380" y="404">POST /api/feedback</text>
+    <text class="ss" x="380" y="420">validate → cache → provider chain → store</text>
+    <text class="mm" x="380" y="446">GET /api/metrics</text>
+    <text class="ss" x="380" y="462">counters · latency histograms · no PII</text>
+    <text class="mm" x="380" y="488">middleware</text>
+    <text class="ss" x="380" y="504">request-id · recover · log · timeout · origin</text>
+    <text class="ss" x="380" y="520">rate-limit · 64 KiB body cap</text>
+    <text class="ss" x="380" y="542" fill="#f5a623">server builds prompts from embedded content</text>
 
     <!-- arrow go -> chain -->
-    <path class="arg" d="M678,400 L736,400"/>
-    <text class="mm" x="707" y="392" text-anchor="middle">Explainer</text>
-    <text class="mm" x="707" y="416" text-anchor="middle">interface</text>
+    <path class="arg" d="M678,400 L746,400"/>
+    <text class="mm" x="712" y="392" text-anchor="middle" style="font-size:9.5px">Explainer</text>
+    <text class="mm" x="712" y="416" text-anchor="middle" style="font-size:9.5px">interface</text>
 
     <!-- Provider chain -->
-    <rect class="boxg" x="738" y="242" width="358" height="310" rx="14"/>
-    <text class="tt" x="917" y="268" text-anchor="middle">Provider chain</text>
-    <text class="ss" x="917" y="285" text-anchor="middle">one interface · swappable by one env var</text>
-    <line x1="758" y1="298" x2="1076" y2="298" stroke="#1d4d38"/>
+    <rect class="boxg" x="748" y="242" width="348" height="310" rx="14"/>
+    <text class="tt" x="922" y="268" text-anchor="middle">Provider chain</text>
+    <text class="ss" x="922" y="285" text-anchor="middle">one interface · swappable by one env var</text>
+    <line x1="768" y1="298" x2="1076" y2="298" stroke="#1d4d38"/>
 
-    <rect class="box" x="758" y="310" width="318" height="44" rx="9"/>
-    <text class="mm" x="770" y="329" fill="#34d399">1 · cache hit</text>
-    <text class="ss" x="770" y="345">embedded seed + runtime write-through · &lt; 5 ms</text>
+    <rect class="box" x="768" y="310" width="308" height="44" rx="9"/>
+    <text class="mm" x="780" y="329" fill="#34d399">1 · cache hit</text>
+    <text class="ss" x="780" y="345">embedded seed + runtime write-through · &lt; 5 ms</text>
 
-    <rect class="boxb" x="758" y="362" width="318" height="44" rx="9"/>
-    <text class="mm" x="770" y="381" fill="#4f8ff7">2 · live primary — Fireworks API</text>
-    <text class="ss" x="770" y="397">Nexus-scoped key · model auto · 4.5 s</text>
+    <rect class="boxb" x="768" y="362" width="308" height="44" rx="9"/>
+    <text class="mm" x="780" y="381" fill="#4f8ff7">2 · live primary — Fireworks API</text>
+    <text class="ss" x="780" y="397">Nexus-scoped key · model auto · 4.5 s</text>
 
-    <rect class="boxb" x="758" y="414" width="318" height="44" rx="9"/>
-    <text class="mm" x="770" y="433" fill="#a78bfa">3 · live secondary</text>
-    <text class="ss" x="770" y="449">platform key / free-tier OpenAI-compatible · 3.5 s</text>
+    <rect class="boxb" x="768" y="414" width="308" height="44" rx="9"/>
+    <text class="mm" x="780" y="433" fill="#a78bfa">3 · live secondary</text>
+    <text class="ss" x="780" y="449">platform key / free-tier OpenAI-compatible · 3.5 s</text>
 
-    <rect class="boxa" x="758" y="466" width="318" height="38" rx="9"/>
-    <text class="mm" x="770" y="484" fill="#f5a623">4 · archetype cache</text>
-    <text class="ss" x="770" y="498">per-misconception precomputed feedback</text>
+    <rect class="boxa" x="768" y="466" width="308" height="38" rx="9"/>
+    <text class="mm" x="780" y="484" fill="#f5a623">4 · archetype cache</text>
+    <text class="ss" x="780" y="498">per-misconception precomputed feedback</text>
 
-    <rect class="box" x="758" y="512" width="318" height="30" rx="9"/>
-    <text class="mm" x="770" y="531" fill="#f87171">5 · stub — deterministic · always works</text>
+    <rect class="box" x="768" y="512" width="308" height="30" rx="9"/>
+    <text class="mm" x="780" y="531" fill="#f87171">5 · stub — deterministic · always works</text>
 
     <!-- Fireworks API box under chain -->
-    <rect class="boxa" x="738" y="584" width="358" height="72" rx="12"/>
-    <text class="tt" x="917" y="610" text-anchor="middle">Fireworks API · api.fireworks.ai/inference/v1</text>
-    <text class="ss" x="917" y="628" text-anchor="middle">OpenAI-compatible chat completions · model auto (Nexus key)</text>
-    <text class="ss" x="917" y="644" text-anchor="middle">or explicit open model (platform key) · JSON response · T 0.2</text>
-    <path class="arg" d="M917,552 L917,582"/>
+    <rect class="boxa" x="748" y="584" width="348" height="72" rx="12"/>
+    <text class="tt" x="922" y="610" text-anchor="middle">Fireworks API · api.fireworks.ai/inference/v1</text>
+    <text class="ss" x="922" y="628" text-anchor="middle">OpenAI-compatible chat completions · model auto (Nexus key)</text>
+    <text class="ss" x="922" y="644" text-anchor="middle">or explicit open model (platform key) · JSON response · T 0.2</text>
+    <path class="arg" d="M922,552 L922,582"/>
 
     <!-- bottom notes -->
     <rect class="box" x="26" y="584" width="652" height="72" rx="12"/>
@@ -448,10 +449,11 @@
     <text class="ss" x="42" y="642">Managed Postgres is a later option behind an interface, only if cross-device sync is ever needed.</text>
 
     <!-- key note -->
-    <rect class="boxa" x="26" y="672" width="1070" height="62" rx="12"/>
-    <text class="tt" x="42" y="696" fill="#f5a623">Key reality (verified 2026-12-15):</text>
-    <text class="ss" x="42" y="714">Official docs: Nexus and the Fireworks platform have separate accounts and billing. Fireworks CM (Discord #nexus): the Nexus Pass gives a Nexus-scoped key that works with the default Fireworks endpoint but only supports model auto —</text>
-    <text class="ss" x="42" y="728">for user-end inference in an application they recommend a Fireworks Platform key instead. The chain supports both; which one we ship as primary is one env var.</text>
+    <rect class="boxa" x="26" y="672" width="1070" height="74" rx="12"/>
+    <text class="tt" x="42" y="694" fill="#f5a623">Key reality (verified 2026-12-15):</text>
+    <text class="ss" x="42" y="712">Official docs: Nexus and the Fireworks platform have separate accounts and billing. Fireworks CM (Discord #nexus): the Nexus Pass gives a Nexus-scoped key that works</text>
+    <text class="ss" x="42" y="726">with the default Fireworks endpoint but only supports model auto — for user-end inference in an application they recommend a Fireworks Platform key instead.</text>
+    <text class="ss" x="42" y="740">The provider chain supports both; which one ships as primary is one env var.</text>
   </svg>
   </div>
 </section>
