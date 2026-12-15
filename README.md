@@ -4,6 +4,8 @@
 
 Built for the **Fireworks Ultra-fast Buildathon** (Dec 14–20, 2026), **Indie track**.
 
+<p><img src="docs/screenshots/l2-coach.jpg" alt="Lesson 2 Explain step: Right call, wrong reason — the Coach quotes the learner's own words" width="300"></p>
+
 ## Team
 
 | Member | Role |
