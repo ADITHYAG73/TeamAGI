@@ -2,7 +2,7 @@
 //   CupsPlot  — x = temperature (amber), y = cups sold (blue). Lessons 1 & 4.
 //   PlanePlot — x = price, y = temperature (higher = hotter), blue = sold out. Lessons 2 & 3.
 import type { ReactNode } from 'react';
-import { DAYS, DOMAINS } from './content';
+import { DAYS, DAY_11, DOMAINS } from './content';
 import { boundaryProbability } from './math';
 import { ScatterPlot, type HalfPlane, type Handle, type Scale, type ScatterPoint } from './visuals';
 
@@ -119,6 +119,7 @@ export function PlanePlot(props: {
   );
 }
 
+/** Probability shown on the L2 "day 11 · N%" label: always the shared DAY_11 point (26 °C, $2.50). */
 export function day11Probability(slope: number, intercept: number) {
-  return boundaryProbability({ tempC: 26, price: 3 }, slope, intercept);
+  return boundaryProbability(DAY_11, slope, intercept);
 }

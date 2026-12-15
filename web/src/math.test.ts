@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, LESSONS, STACK_TWO } from './content';
+import { DAYS, DAY_11, LESSONS, STACK_TWO } from './content';
 import {
   applyTemperature,
   attemptScore,
@@ -54,8 +54,8 @@ describe('L2 boundary / L3 neuron', () => {
     expect(boundaryCorrect(3.5, 13.4, DAYS)).toBe(9); // tilted: catches day 7, misses day 4
   });
 
-  it('day 11 (26 °C, $3) is above a good boundary with a probability, not certainty', () => {
-    const p = boundaryProbability({ tempC: 26, price: 3 }, 0, 23.5);
+  it('day 11 (26 °C, $2.50) is above a good boundary with a probability, not certainty', () => {
+    const p = boundaryProbability(DAY_11, 0, 23.5);
     expect(p).toBeGreaterThan(0.5);
     expect(p).toBeLessThan(0.95);
   });

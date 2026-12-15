@@ -11,5 +11,5 @@ curl -fsS -X POST "$BASE/api/feedback" \
   -H 'Content-Type: application/json' \
   -d '{"contract_version":"1","lesson_id":"classification","step_id":"classification.explain","answer":{"kind":"free_text","text":"Yes, 26 is above the line, so it is a cold day and nobody will buy lemonade."},"learner_context":{"recent_misconceptions":[],"mastery":{},"attempt_number":1,"hint_used":false}}'
 echo
-echo "== metrics"; curl -fsS "$BASE/api/metrics" | head -c 800; echo
+echo "== metrics"; curl -fsS "$BASE/api/metrics"; echo
 echo "smoke: OK"
