@@ -203,7 +203,7 @@ server/
 }
 ```
 
-Invariants: `verdict` and `next_step.action` are closed enums; `detected_misconception.tag` ∈ the step's taxonomy ∪ `other`; `next_step.step_id` is validated against the lesson graph server-side (an invented id is nulled and the action downgraded to `retry`); `feedback_text` ≤ 55 words; `source` truthfully names which rung answered.
+Invariants: `verdict` ∈ `{correct, partially_correct, incorrect, unclear}`; `next_step.action` ∈ `{continue, retry, remediate, challenge}`; `detected_misconception.tag` ∈ the step's taxonomy ∪ `other`; `next_step.step_id` is validated against the lesson graph server-side (an invented id is nulled and the action downgraded to `retry`); `feedback_text` ≤ 55 words; `source` truthfully names which rung answered. Only `answer.kind: "free_text"` is accepted; `Content-Type` must be `application/json` (else 415).
 
 Error envelope: `{ "error": { "code": "...", "message": "...", "request_id": "..." } }` with codes `invalid_request` (400), `exercise_not_found` (404), `payload_too_large` (413), `rate_limited` (429 + `Retry-After`), `provider_error` (502), `timeout` (504), `internal` (500).
 
@@ -260,7 +260,7 @@ fb_ + sha256(canonicalJSON({
 
 Provider/model are excluded from the key (feedback quality is what matters; provenance is stored in the value). Any prompt edit bumps `prompt_version` and invalidates the cache automatically. The demo script's inputs are pre-warmed into `content/cache_seed.json` (`make seed-cache`), and a test asserts every demo-script input is a cache hit with `PROVIDER=stub`.
 
-**Prompt structure** (fixed order): ROLE → STEP (question, concept) → EXPECTED ANSWER + required components → RUBRIC with boundary rulings → MISCONCEPTION TAXONOMY (closed list for that step + `other`) → LEARNER CONTEXT (recent tags, mastery bucket, attempt, hint) → LEARNER ANSWER in delimiters marked untrusted data → OUTPUT CONTRACT (JSON object, enums) → STYLE (≤ 55 words, second person, quote the learner's own words ≤ 8 words, name the specific error, one nudge, no markdown/emojis). Temperature 0.2, `max_tokens` 350, `response_format: json_object`.
+**Prompt structure** (fixed order): ROLE → STEP (question, concept) → EXPECTED ANSWER + required components → RUBRIC with boundary rulings → MISCONCEPTION TAXONOMY (closed list for that step + `other`) → LEARNER CONTEXT (recent tags, mastery bucket, attempt, hint) → LEARNER ANSWER in delimiters marked untrusted data → OUTPUT CONTRACT (JSON object, enums) → STYLE (≤ 55 words, second person, quote the learner's own words ≤ 8 words, name the specific error, one nudge, no markdown/emojis). Temperature 0.2, `max_tokens` 1024 (generous ceiling — never truncate a generation; every `finish_reason=length` is logged and counted), `response_format: json_object` (dropped automatically if a provider rejects it).
 
 ### 3.6 Data model (client-side, no server DB)
 

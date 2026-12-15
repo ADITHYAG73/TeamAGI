@@ -1,0 +1,313 @@
+{
+  "content_version": "2026-12-16.1",
+  "prompt_version": "p1",
+  "dataset": {
+    "id": "lemonade-10",
+    "columns": ["day", "tempC", "price", "cups", "soldOut"],
+    "rows": [
+      [1, 18, 2.00, 12, false],
+      [2, 20, 2.00, 15, false],
+      [3, 22, 2.50, 18, false],
+      [4, 23, 2.00, 20, false],
+      [5, 24, 3.00, 26, true],
+      [6, 26, 2.50, 30, true],
+      [7, 27, 4.00, 22, false],
+      [8, 29, 3.00, 38, true],
+      [9, 31, 3.50, 44, true],
+      [10, 33, 3.00, 49, true]
+    ],
+    "notes": "Day 7 (27 C, $4.00, 22 cups, not sold out) is the deliberate outlier: the regression line misses it and the boundary needs price to account for it."
+  },
+  "lessons": [
+    {
+      "id": "regression",
+      "title": "The Line",
+      "concept": "A model is a line with two knobs (slope and intercept); best fit means the smallest total error, not zero error.",
+      "misconception_tags": ["REG_SLOPE_INTERCEPT_SWAP", "REG_BEST_FIT_MUST_TOUCH_ALL", "REG_CONFIDENT_EXTRAPOLATION"],
+      "steps": [
+        {"id": "regression.hook", "kind": "hook", "concepts": ["reg.line"]},
+        {"id": "regression.explore", "kind": "explore", "concepts": ["reg.line", "reg.best_fit"]},
+        {"id": "regression.check", "kind": "check", "concepts": ["reg.best_fit", "reg.extrapolation"]},
+        {"id": "regression.repair", "kind": "repair", "concepts": ["reg.best_fit"]}
+      ]
+    },
+    {
+      "id": "classification",
+      "title": "The Boundary",
+      "concept": "A classifier is a line in the (temperature, price) plane that makes a yes/no call; its output is a probability, not a fact.",
+      "misconception_tags": ["CLS_PERFECT_SEPARATION", "CLS_LABEL_AS_FEATURE", "CLS_BOUNDARY_SIDE_FLIPPED", "CLS_CONFIDENT_ON_BORDERLINE"],
+      "steps": [
+        {"id": "classification.hook", "kind": "hook", "concepts": ["cls.boundary"]},
+        {"id": "classification.explore", "kind": "explore", "concepts": ["cls.boundary", "cls.probability"]},
+        {
+          "id": "classification.explain",
+          "kind": "explain",
+          "concepts": ["cls.boundary", "cls.probability"],
+          "explain": {
+            "question": "A new day: 26 °C at $2.50. On the boundary picture it lands just above your line. Will it sell out? Should you make a big batch? Explain your call using the line.",
+            "concept": "In the boundary picture, temperature rises toward the top, so the side above the line is the hotter, sold-out side. Points near the line get probabilities near 50%; points far from it get confident calls.",
+            "reference_answer": "Yes, probably sell out, so make a big batch: 26 °C is above the line, which is the hotter, sold-out side (like Day 6: 26 °C, $2.50, sold out). But it sits close to the line, so the model's probability is only a bit over 50% — a likely sell-out, not a certainty.",
+            "required_components": [
+              {
+                "id": "hot_side",
+                "description": "Places the day on the hot / sold-out side of the boundary (above the line = hotter).",
+                "nudge": "Use the line: say which side 26 °C lands on. Above the line is the hotter, sold-out side.",
+                "patterns": ["\\babove\\b", "\\bhot(ter)? side\\b", "sold[- ]?out side", "\\b(past|over|beyond|across) the (line|boundary)\\b", "\\b(hot|hotter|warm|warmer)\\b"]
+              },
+              {
+                "id": "probabilistic",
+                "description": "Acknowledges it is close to the line, so the call is a probability, not a certainty.",
+                "nudge": "Now say how sure the model should be. 26 °C is close to the line, so is it a sure thing or a probability just over 50%?",
+                "patterns": ["probab", "\\blikely\\b", "\\bchance\\b", "\\bclose\\b", "\\bnear\\b", "border", "\\d+ ?%", "percent", "\\bmaybe\\b", "\\bnot (sure|certain|guaranteed)\\b", "\\bjust (above|over|past)\\b"]
+              }
+            ],
+            "rubric": {
+              "criteria": [
+                "Makes a call (sell out / big batch or not).",
+                "Uses the boundary: above the line is the hotter, sold-out side.",
+                "Notes the day is near the line, so the model is only moderately confident (a probability, not a fact)."
+              ],
+              "boundary_rulings": [
+                "Right call but says above the line means colder: partially_correct, tag CLS_BOUNDARY_SIDE_FLIPPED.",
+                "Right call and right side but certain (definitely, 100%): partially_correct, tag CLS_CONFIDENT_ON_BORDERLINE.",
+                "Uses the sold-out label itself as the reason: incorrect, tag CLS_LABEL_AS_FEATURE.",
+                "Right call, right side, mentions closeness or probability: correct."
+              ]
+            },
+            "misconceptions": [
+              {
+                "tag": "CLS_BOUNDARY_SIDE_FLIPPED",
+                "label": "Boundary side flipped",
+                "description": "Says the point above the line is colder (or below is hotter); reads the sides of the boundary backwards.",
+                "verdict": "partially_correct",
+                "remediation_step": "classification.repair",
+                "patterns": [
+                  "\\babove\\b[^.!?]{0,60}\\b(cold|colder|cool|cooler|chilly)\\b",
+                  "\\b(cold|colder|cool|cooler|chilly)\\b[^.!?]{0,40}\\babove\\b",
+                  "\\bbelow\\b[^.!?]{0,60}\\b(hot|hotter|warm|warmer)\\b",
+                  "\\b(hot|hotter|warm|warmer)\\b[^.!?]{0,40}\\bbelow\\b"
+                ],
+                "fallback": "You got the call right, but your reason is backwards: you said 26 is above the line — above the line means hotter, not colder. Hot day, big batch. Your instinct about the line was right; just flip which side is which."
+              },
+              {
+                "tag": "CLS_CONFIDENT_ON_BORDERLINE",
+                "label": "Too confident near the line",
+                "description": "Treats a borderline point as a certain outcome instead of a probability near 50%.",
+                "verdict": "partially_correct",
+                "remediation_step": "classification.repair",
+                "patterns": ["\\b(definitely|certainly|guaranteed|for sure|no doubt|100 ?%|without a doubt|absolutely)\\b", "\\bwill (definitely|certainly|100%)\\b"],
+                "fallback": "Right side of the line, but that's too sure. 26 °C sits just past the boundary, so the model says roughly 55% sold out, not 100%. Close to the line means low confidence; the farther a day is from the line, the surer the call."
+              },
+              {
+                "tag": "CLS_PERFECT_SEPARATION",
+                "label": "Expects a perfect split",
+                "description": "Believes the boundary separates every day correctly, ignoring Day 7.",
+                "verdict": "partially_correct",
+                "remediation_step": "classification.repair",
+                "patterns": ["\\bperfect(ly)?\\b", "\\bnever (wrong|makes mistakes)\\b", "\\bevery (day|point|single)\\b[^.!?]{0,30}\\b(right|correct|split|separat)", "\\b(splits|separates) (all|every)\\b", "\\bno mistakes\\b"],
+                "fallback": "You're treating the line as a perfect wall. It isn't: Day 7 (27 °C, $4.00) was hot but didn't sell out. A boundary is the best compromise, not a perfect split — that's why the model gives a probability instead of a promise."
+              },
+              {
+                "tag": "CLS_LABEL_AS_FEATURE",
+                "label": "Uses the answer as an input",
+                "description": "Uses 'it sold out' (the label being predicted) as the reason for the prediction.",
+                "verdict": "incorrect",
+                "remediation_step": "classification.repair",
+                "patterns": ["\\b(because|since|as) it (sold|sells|will sell) out\\b", "\\bsold out,? so (it'?s|it is|it was) (hot|warm)\\b", "\\bit sold out so\\b"],
+                "fallback": "Careful: \"sold out\" is what we're trying to predict, so it can't be the reason. The model only sees temperature and price. Use those: 26 °C at $2.50 lands just above the line, on the hotter, sold-out side."
+              }
+            ],
+            "correct_fallback": "Nice: 26 °C lands just above the line, on the hotter, sold-out side, so a big batch makes sense. And because it's close to the line, the model is only a bit over 50% sure — a likely sell-out, not a promise.",
+            "generic_fallback": "Use the line to decide. Above the line is the hotter, sold-out side, and 26 °C at $2.50 lands just above it. So: probably sells out, make a big batch — but it's close to the line, so the model is only a bit over 50% sure."
+          }
+        },
+        {"id": "classification.repair", "kind": "repair", "concepts": ["cls.boundary"]}
+      ]
+    },
+    {
+      "id": "neuron",
+      "title": "The Neuron",
+      "concept": "The boundary is computed: z = w1·temp + w2·price + b. Weights rotate the line, the bias slides it, and an activation turns z into a probability.",
+      "misconception_tags": ["NEURON_BIAS_AS_WEIGHT", "NEURON_ACTIVATION_COSMETIC", "NEURON_SIGN_IGNORED"],
+      "steps": [
+        {"id": "neuron.hook", "kind": "hook", "concepts": ["neuron.weights"]},
+        {"id": "neuron.explore", "kind": "explore", "concepts": ["neuron.weights", "neuron.bias"]},
+        {"id": "neuron.check", "kind": "check", "concepts": ["neuron.activation"]},
+        {"id": "neuron.repair", "kind": "repair", "concepts": ["neuron.weights"]}
+      ]
+    },
+    {
+      "id": "training",
+      "title": "Downhill",
+      "concept": "Loss is a surface over the weights. The gradient points uphill, so training steps against it; the learning rate is the step size, and too big a step overshoots.",
+      "misconception_tags": ["TRAIN_LR_ALWAYS_FASTER", "TRAIN_LOSS_IS_ACCURACY", "TRAIN_GRADIENT_IS_THE_ANSWER"],
+      "steps": [
+        {"id": "training.hook", "kind": "hook", "concepts": ["train.loss"]},
+        {"id": "training.explore", "kind": "explore", "concepts": ["train.gradient", "train.lr"]},
+        {
+          "id": "training.explain",
+          "kind": "explain",
+          "concepts": ["train.lr", "train.gradient", "train.loss"],
+          "explain": {
+            "question": "You set the learning rate to 2.0 and pressed \"Take a step\" a few times. The loss shot up instead of going down. Explain what happened, and what you would change.",
+            "concept": "The learning rate is the size of each step against the gradient. Too big a step jumps past the bottom of the loss valley and lands higher on the other side, so loss grows (diverges). A smaller learning rate moves downhill steadily.",
+            "reference_answer": "The steps were too big: with learning rate 2.0, each step jumped past the bottom of the loss valley and landed higher up the other side, so the loss grew instead of shrinking. Lower the learning rate (for example to 0.1) so each step moves a smaller distance downhill and the loss settles.",
+            "required_components": [
+              {
+                "id": "step_too_big",
+                "description": "Says the step / learning rate was too big so it overshot or diverged.",
+                "nudge": "Say what the learning rate did to each step. At 2.0, did the step land at the bottom of the valley, or jump past it?",
+                "patterns": ["\\btoo (big|large|high|much|far)\\b", "overshoot", "\\b(jump|jumps|jumped|jumping|went|goes|bounce[sd]?|bouncing) (over|past|across)\\b", "diverg", "explod", "\\bbounc"]
+              },
+              {
+                "id": "lower_lr",
+                "description": "Proposes lowering the learning rate / taking smaller steps.",
+                "nudge": "Now say what you would change. What learning rate would make the steps settle downhill?",
+                "patterns": ["\\b(lower|smaller|decrease|reduce|less|shrink|drop)\\b[^.!?]{0,30}\\b(learning rate|lr|step)", "\\b(learning rate|lr|step size|steps?)\\b[^.!?]{0,20}\\b(lower|smaller|down|less)\\b", "\\b0?\\.\\d+\\b"]
+              }
+            ],
+            "rubric": {
+              "criteria": [
+                "Explains that the learning rate sets the step size.",
+                "Says the step was too large, so it overshot the minimum and loss grew.",
+                "Proposes a smaller learning rate."
+              ],
+              "boundary_rulings": [
+                "Explains overshoot but proposes no fix: partially_correct.",
+                "Says to raise the learning rate to go faster: incorrect, tag TRAIN_LR_ALWAYS_FASTER.",
+                "Treats rising loss as improving accuracy: incorrect, tag TRAIN_LOSS_IS_ACCURACY.",
+                "Overshoot plus a smaller learning rate: correct."
+              ]
+            },
+            "misconceptions": [
+              {
+                "tag": "TRAIN_LR_ALWAYS_FASTER",
+                "label": "Bigger learning rate is always faster",
+                "description": "Believes a larger learning rate always trains faster or better.",
+                "verdict": "incorrect",
+                "remediation_step": "training.repair",
+                "patterns": [
+                  "\\b(bigger|higher|larger|more|increase|increasing|raise|raising)\\b[^.!?]{0,20}\\b(learning rate|lr|steps?)\\b[^.!?]{0,30}\\b(faster|quicker|better|sooner)\\b",
+                  "\\b(increase|raise|turn up|bump up|double)\\b[^.!?]{0,10}\\b(the )?(learning rate|lr)\\b",
+                  "\\bnot (big|high|large) enough\\b"
+                ],
+                "fallback": "You said a bigger learning rate is faster — only up to a point. At 2.0 each step overshoots the bottom of the valley and lands higher on the other side, so loss grows. Try a smaller step, like 0.1, and watch it settle."
+              },
+              {
+                "tag": "TRAIN_LOSS_IS_ACCURACY",
+                "label": "Loss read as accuracy",
+                "description": "Treats loss as accuracy, so a rising loss looks like improvement.",
+                "verdict": "incorrect",
+                "remediation_step": "training.repair",
+                "patterns": [
+                  "\\bloss\\b[^.!?]{0,30}\\b(accuracy|percent correct|% correct|how (many|much) (it )?got right)\\b",
+                  "\\b(higher|more|rising|increasing|bigger) loss\\b[^.!?]{0,30}\\b(better|good|improv|learn)",
+                  "\\bloss (went|goes|going) up\\b[^.!?]{0,30}\\b(better|good|improv|learn)"
+                ],
+                "fallback": "Loss isn't accuracy — it measures how wrong the model's probabilities are, so lower is better. When loss shoots up the model is getting worse, not better. Here it climbs because each step is too big and overshoots."
+              },
+              {
+                "tag": "TRAIN_GRADIENT_IS_THE_ANSWER",
+                "label": "Gradient seen as the answer",
+                "description": "Believes the gradient directly gives the right weights instead of a local uphill direction.",
+                "verdict": "partially_correct",
+                "remediation_step": "training.repair",
+                "patterns": [
+                  "\\bgradient\\b[^.!?]{0,30}\\b(is|gives|tells|shows)\\b[^.!?]{0,20}\\b(answer|right weights|best weights|solution|correct weights|minimum)\\b",
+                  "\\b(jump|go|goes|went) (straight|directly) to the (answer|bottom|minimum|best)\\b"
+                ],
+                "fallback": "The gradient doesn't hand you the answer — it only says which way is uphill from where you stand. Training steps the other way, a little at a time. At learning rate 2.0 those steps are so big they overshoot the bottom."
+              }
+            ],
+            "correct_fallback": "Exactly: at 2.0 each step overshoots the bottom of the valley and lands higher on the other side, so loss grows. A smaller learning rate takes shorter steps downhill and the loss settles.",
+            "generic_fallback": "Think of the learning rate as step size. At 2.0 each step jumps past the bottom of the loss valley and lands higher on the other side, so loss grows. Lower it, say to 0.1, and the steps settle downhill."
+          }
+        },
+        {"id": "training.repair", "kind": "repair", "concepts": ["train.lr"]}
+      ]
+    },
+    {
+      "id": "next-token",
+      "title": "Next Token",
+      "concept": "A language model is the same predictor: context in, probability distribution over the next token out, sample one, append it, repeat. Temperature reshapes the distribution.",
+      "misconception_tags": ["TOK_HAS_A_PLAN", "TOK_ALWAYS_ARGMAX", "TOK_UNDERSTANDS_MEANING"],
+      "steps": [
+        {"id": "next-token.hook", "kind": "hook", "concepts": ["tok.distribution"]},
+        {"id": "next-token.explore", "kind": "explore", "concepts": ["tok.distribution", "tok.temperature"]},
+        {
+          "id": "next-token.explain",
+          "kind": "explain",
+          "concepts": ["tok.sampling", "tok.temperature"],
+          "explain": {
+            "question": "At temperature 1.0 the model continued \"It was hot, so we\" with \"ran\", even though \"sold\" had the tallest bar (45%) and \"ran\" had only 20%. Why didn't it pick \"sold\"? What would make it pick \"sold\" more often?",
+            "concept": "The model outputs a probability for every possible next token and samples one; it does not always take the most likely token. Temperature reshapes the distribution: lower temperature sharpens it toward the top token, higher flattens it. It writes one token at a time with no plan.",
+            "reference_answer": "It samples from the probabilities instead of always taking the top one. \"sold\" was most likely (45%), but \"ran\" still had a 20% chance, so sometimes it gets picked. Lowering the temperature sharpens the distribution so \"sold\" wins almost every time.",
+            "required_components": [
+              {
+                "id": "sampling",
+                "description": "Says the model samples from the distribution (random draw weighted by probability), not always the top token.",
+                "nudge": "Say how the model picks a word. Does it always take the tallest bar, or draw from the probabilities?",
+                "patterns": ["sampl", "\\brandom", "\\bchance\\b", "probab", "\\bdice\\b", "\\broll", "\\bnot always\\b", "\\bluck\\b", "\\d+ ?%"]
+              },
+              {
+                "id": "temperature",
+                "description": "Says lowering the temperature makes the top token more likely.",
+                "nudge": "Now name the knob: what would you do to the temperature so \"sold\" wins more often?",
+                "patterns": ["\\b(lower|reduce|decrease|drop|turn down)\\b[^.!?]{0,20}\\btemp", "\\btemp(erature)?\\b[^.!?]{0,20}\\b(lower|down|0|zero|smaller)\\b", "sharpen", "\\bgreedy\\b", "\\bargmax\\b"]
+              }
+            ],
+            "rubric": {
+              "criteria": [
+                "Says the model samples from a probability distribution rather than always picking the top token.",
+                "Notes that a lower-probability token can still be drawn.",
+                "Says lowering the temperature makes the top token win more often."
+              ],
+              "boundary_rulings": [
+                "Explains sampling but gives no way to get 'sold' more often: partially_correct.",
+                "Says the model is broken or should always pick the top bar: incorrect, tag TOK_ALWAYS_ARGMAX.",
+                "Says the model planned the sentence or preferred the meaning of 'ran': incorrect, tag TOK_HAS_A_PLAN or TOK_UNDERSTANDS_MEANING.",
+                "Sampling plus lower temperature: correct."
+              ]
+            },
+            "misconceptions": [
+              {
+                "tag": "TOK_ALWAYS_ARGMAX",
+                "label": "Expects the top token every time",
+                "description": "Believes the model always outputs the single most likely token, so picking 'ran' must be an error.",
+                "verdict": "incorrect",
+                "remediation_step": "next-token.repair",
+                "patterns": [
+                  "\\b(always|must|should|supposed to)\\b[^.!?]{0,15}\\b(pick|choose|take|use|go with)\\b[^.!?]{0,10}\\b(the )?(highest|top|most likely|biggest|tallest|largest)\\b",
+                  "\\b(it'?s|it is|must be|that'?s) (a |an )?(bug|broken|glitch)\\b",
+                  "\\bshould (have )?(picked|chosen|said|gone with) \"?sold\\b"
+                ],
+                "fallback": "You expected it to always take the tallest bar. It doesn't — it samples. \"sold\" was most likely, but \"ran\" still had a real 20% chance, so sometimes it wins. Lower the temperature and the top token gets picked almost every time."
+              },
+              {
+                "tag": "TOK_HAS_A_PLAN",
+                "label": "Thinks the model plans ahead",
+                "description": "Believes the model chose a token because it planned the rest of the sentence.",
+                "verdict": "incorrect",
+                "remediation_step": "next-token.repair",
+                "patterns": ["\\bplan(s|ned|ning)?\\b", "\\balready knew\\b", "\\bknows? (where|how) (the sentence|it'?s going)\\b", "\\bwhole sentence\\b", "\\bthinking ahead\\b", "\\bdecided (the )?(sentence|ending|story)\\b"],
+                "fallback": "There's no plan behind \"ran\" — the model never sees the rest of the sentence. It scores the next token from the words so far, samples one, appends it, and repeats. Each word is a fresh prediction, one at a time."
+              },
+              {
+                "tag": "TOK_UNDERSTANDS_MEANING",
+                "label": "Credits the model with understanding",
+                "description": "Explains the choice by the model's understanding, intent or taste rather than probabilities.",
+                "verdict": "incorrect",
+                "remediation_step": "next-token.repair",
+                "patterns": ["\\bunderstand", "\\bit (thought|felt|wanted|liked|preferred|realized|realised|decided)\\b", "\\b(sounds|sounded) better\\b", "\\bmore (creative|interesting|natural)\\b", "\\bknows what\\b"],
+                "fallback": "The model didn't decide \"ran\" sounded better — it has no idea what lemonade is. It turns the words so far into probabilities and samples one. \"ran\" held a real share of the bar, and the draw landed there."
+              }
+            ],
+            "correct_fallback": "Right: it samples instead of always taking the top bar, so \"ran\" with 20% still wins sometimes. Lowering the temperature sharpens the bars, and \"sold\" gets picked almost every time.",
+            "generic_fallback": "The model doesn't always take the tallest bar — it samples. \"sold\" had 45%, but \"ran\" had a real 20% chance, so sometimes it wins. Lower the temperature to sharpen the bars and \"sold\" gets picked almost every time."
+          }
+        },
+        {"id": "next-token.repair", "kind": "repair", "concepts": ["tok.sampling"]}
+      ]
+    }
+  ]
+}

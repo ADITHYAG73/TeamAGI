@@ -1,0 +1,16 @@
+# deps / build
+node_modules/
+web/dist/
+server/bin/
+server/internal/web/dist/*
+!server/internal/web/dist/.gitkeep
+*.exe
+# env & secrets
+.env
+.env.*
+!.env.example
+# tooling
+.DS_Store
+*.log
+coverage/
+var/
