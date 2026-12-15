@@ -1,6 +1,8 @@
 # TeamAGI — Product: Features, User Flow, Lessons
 
 > Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). This file defines *what* we build and *how it behaves*.
+>
+> **Status (as built, 2026-12-16):** the app is implemented and playable end to end. Where this document and the code differ, the code wins — the differences are marked inline as **[As built]** and summarised in [`ARCHITECTURE.md`](./ARCHITECTURE.md) §11.
 
 ## 1. One-liner
 
@@ -23,7 +25,7 @@ Target user: a student or early-career developer who has been told to "learn AI"
 | F2 | **Interactive canvases** | Drag a line, drag a boundary, slide weights, scrub training steps, tap a next token, set temperature | User value |
 | F3 | **Instant local verdict** | Every step graded deterministically on-device in < 100 ms | Technical execution |
 | F4 | **Adaptive Coach** | LLM feedback on 3 Explain steps: quotes the learner's words, names the misconception, suggests a next step | User value (40%), differentiator |
-| F5 | **Next-step card** | Continue / Review this idea / Try a harder one — rules-based, never blocks Continue | User value |
+| F5 | **Next-step card** | **[As built]** "Review this idea" only, shown on a non-correct answer to a lesson's 3rd step (or when the Coach recommends `remediate`) and returning to that lesson's Explore step. "Try a harder one" is not built. Continue / Try again sit in the bottom action bar and Continue is never blocked | User value |
 | F6 | **Offline-first PWA** | Whole spine works offline; installable; progress persists on-device | Technical execution (failure handling) |
 | F7 | **Honest degradation** | Live → cache → archetype cache → stub ladder; "Live" chip only when live | Technical execution |
 | F8 | **No account** | No sign-up, no email, no login; progress lives in this browser only | User value |
@@ -64,12 +66,12 @@ Every lesson is 3 steps: **Hook** (one prediction, multiple choice) → **Explor
 | **L1** | **The Line** (regression) | A model is a line with two knobs; "best" means smallest total error, not zero error | Drag the line (slope/intercept); residual bars and live MSE; scrub a temperature and watch the prediction dot | `REG_SLOPE_INTERCEPT_SWAP`, `REG_BEST_FIT_MUST_TOUCH_ALL`, `REG_CONFIDENT_EXTRAPOLATION` | "Nobody told the computer the rule. 'Best fit' is just the line that leaves the smallest total error." |
 | **L2** | **The Boundary** (classification) | A classifier is a line in a plane that makes a yes/no call; its output is a probability, not a fact | Drag the boundary on (temp, price) → colour the days sold-out/not; tap-to-predict a borderline day; **Explain** | `CLS_PERFECT_SEPARATION`, `CLS_LABEL_AS_FEATURE`, `CLS_BOUNDARY_SIDE_FLIPPED`, `CLS_CONFIDENT_ON_BORDERLINE` | "A classifier doesn't say 'sold out'. It says '54% sold out' — and the boundary is the same line you drew in Lesson 1." |
 | **L3** | **The Neuron** (perceptron) | The boundary is computed: z = w₁·temp + w₂·price + b; weights rotate, bias slides; an activation turns z into a probability | Three sliders reproduce the L2 boundary; pick-one on stacked neurons; scrub 1 → 2 → many neurons | `NEURON_BIAS_AS_WEIGHT`, `NEURON_ACTIVATION_COSMETIC`, `NEURON_SIGN_IGNORED` | "A neuron is a line with three knobs and a squashing function. Stack them and straight lines bend into any shape." |
-| **L4** | **Downhill** (training) | Loss is a surface over the weights; the gradient points uphill, so step against it; learning rate is step size — too big overshoots | "Take a step" gradient descent on log loss; learning-rate slider (too high explodes); **Explain** | `TRAIN_LR_ALWAYS_FASTER`, `TRAIN_LOSS_IS_ACCURACY`, `TRAIN_GRADIENT_IS_THE_ANSWER` | "Training isn't being told the answer. It's taking small steps downhill on a surface you never see directly." |
+| **L4** | **Downhill** (training) | Loss is a surface over the weights; the gradient points uphill, so step against it; learning rate is step size — too big overshoots | **[As built]** "Take a step" gradient descent on **mean squared error** (`cups ≈ w·x + b`, `x = (temp − 25)/5`); learning-rate buttons 0.05 / 0.3 / 0.9 / 2 (2.0 explodes on the 3rd step; 0.3 reaches loss 12.3 in 10 steps); **Explain** | `TRAIN_LR_ALWAYS_FASTER`, `TRAIN_LOSS_IS_ACCURACY`, `TRAIN_GRADIENT_IS_THE_ANSWER` | "Training isn't being told the answer. It's taking small steps downhill on a surface you never see directly." |
 | **L5** | **Next Token** (generation) | A language model is the same predictor: context in → probability distribution over the next token → sample → append → repeat; temperature reshapes the distribution | The 10 days written as sentences; tap the next token and watch the bars; temperature slider ×3 generations; **Explain** | `TOK_HAS_A_PLAN`, `TOK_ALWAYS_ARGMAX`, `TOK_UNDERSTANDS_MEANING` | "A language model is Lesson 2's classifier fed its own output. Every word is a next-token prediction, one at a time." |
 
-**Repair steps:** at most one single-step repair per lesson, shown after the lesson when a concept's mastery is < 0.6. **L5's "model"** is a deterministic 40-line `tinyLm(context) → Distribution` shipped in the runtime — no LLM is used inside lessons.
+**Repair steps — [As built]:** there is **no separate repair step in the player**. Each lesson is 3 steps. On a non-correct Check/Explain, **"Review this idea"** returns to that lesson's Explore step; the Lesson complete sheet offers **"Review: <concept>"** (also → Explore) when a concept's mastery is < 0.6. The server manifest keeps `*.repair` step ids as the `remediation_step` the Coach may name, but the client never renders them. **L5's "model"** is a deterministic `tinyLm(context) → Distribution` built from the ten sentences in `web/src/math.ts` — no LLM is used inside lessons. (L5's Explain visual uses the server's illustrative bars: sold 45% · ran 20% · other words 35%.)
 
-**Content schema:** typed content packs (`Lesson`, `Step`, `Rubric`, `LocalRule`, `MisconceptionTag` closed enum), validated by zod at dev import and CI; no JSX or functions in content.
+**Content schema — [As built]:** content is TypeScript data in `web/src/content.ts` with types and closed enums (`MisconceptionTag`, `Verdict`, `NextAction`, …) in `web/src/types.ts`, validated by the vitest suite; the Go server keeps its own embedded `server/internal/content/manifest.json` validated by Go tests. **No zod**; the root `content/` folder is empty. No JSX or functions in content data.
 
 ---
 
@@ -83,7 +85,7 @@ Launch (service worker cache first)
    └─ progress exists ─────► Map (resume card on top: "Pick up: Training · step 2")
                                 │
                                 ▼  tap node / resume card
-                          Lesson Player (one step per screen, never scrolls)
+                          Lesson Player (one step per screen; some Explore steps scroll on short screens)
                                 │
         ┌───────────────────────┼──────────────────────────┐
         ▼                       ▼                          ▼
@@ -100,8 +102,8 @@ Launch (service worker cache first)
                                   └── timeout 10 s / error ──► fallback card + "Try Coach again"
                                   │
                                   ▼
-                          Feedback card + Next-step card
-                          (Continue · Review this idea · Try a harder one)
+                          Feedback card (+ "Review this idea" on a missed answer)
+                          Action bar: Try again · Continue
                                   │
                                   ▼
                           next step ──► … ──► Lesson Complete sheet
@@ -126,7 +128,7 @@ Launch (service worker cache first)
 | IndexedDB write fails | Banner: "Progress won't be saved in this browsing mode." |
 | New version | Toast on Map: "Update ready — Refresh" |
 
-**Mobile specifics:** three fixed bands (top chrome 15%, content 60%, thumb-zone action bar 25%); primary button 56 px; 44×44 minimum targets; pointer-events dragging with `touch-action` per canvas; every drag has a −/+ button twin and a keyboard path; magnetic snap values; no scroll inside a step; `visualViewport` keyboard tracking; safe-area insets; back gesture = browser back; reduced-motion support; each canvas is `role="img"` with a live text summary + native range/radio controls.
+**Mobile specifics:** three fixed bands (top chrome 15%, content 60%, thumb-zone action bar 25%); primary button 56 px; 44×44 minimum targets; pointer-events dragging with `touch-action` per canvas; every drag has a −/+ button twin and a keyboard path; magnetic snap values; **[As built]** the player is `min-height: 100dvh` with a sticky action bar, so most steps fit one screen but some Explore steps and feedback cards scroll on short screens; `visualViewport` keyboard tracking; safe-area insets; back gesture = browser back; reduced-motion support; each canvas is `role="img"` with a live text summary + native range/radio controls.
 
 ---
 
@@ -141,25 +143,17 @@ Launch (service worker cache first)
 
 ## 7. The 3-minute demo script (mapped to the required video parts)
 
-Format: real screen capture on a real phone, human voice only (AI-generated video/voices are prohibited per the official slides), captions burned in.
+**Superseded by [`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md)** — the timestamped script written against the implemented app (exact on-screen copy, the actual offline behaviour, the Nexus beat, recording rules and the Indie judging-weight mapping). Keep only the non-negotiables here:
 
-| Time | Required part | On screen | Judging criterion |
-|---|---|---|---|
-| 0:00–0:18 | **1. The problem** | Phone on Welcome; 3-cut montage of the three canvases | User value |
-| 0:18–0:52 | **2. Walkthrough** | Spine table beside the Claude Code session connected via Nexus (`nexus claude`, Nexus Auto); repo tree (React SPA + Go single binary); one diff the agent produced | Technical, presentation |
-| 0:52–1:00 | 3a. Demo: first open | Fresh browser → URL → Welcome → Start → Map | User value |
-| 1:00–1:14 | 3b. Regression | Drag the line; error falls live; scrub temperature | User value, technical |
-| 1:14–1:36 | 3c. **Classification + deliberately wrong answer** | Type on camera: *"Yes, 26 is above the line, so it's a cold day and nobody will buy lemonade."* Verdict: right call, reason flipped. Coach quotes the words and fixes the specific mistake | User value 40%, differentiator |
-| 1:36–1:50 | 3d. **Failure handling** | Toggle Airplane Mode on camera. Offline pill. Neuron step: drag weights, answer, fallback hint appears, step completes | Technical execution |
-| 1:50–1:58 | 3e. Recovery | Airplane mode off → "Back online" → "Coach is back — get feedback" → live text | Technical execution |
-| 1:58–2:16 | 3f. Neuron + training | Weight sliders flip the output; learning rate too high → loss explodes; lower → converges | User value, technical |
-| 2:16–2:26 | 3g. Next-token | Tap to generate the next word, probabilities visible, temperature slider | User value |
-| 2:26–2:34 | 3h. Completion + resume | Spine Complete picture; close tab, reopen → resume card, progress intact | User value |
-| 2:34–3:00 | **4. My favorite feature about Fireworks Nexus is…** | Talking head + end card with app URL, repo URL, QR | Presentation |
+- Format: real screen capture on a real phone, **human voice only** (AI-generated video/voices are prohibited per the official slides), captions burned in.
+- The four required parts, in order: **01 The problem → 02 Your walkthrough (incl. Claude Code via `nexus login` / `nexus claude`, Nexus Auto, and the per-builder dashboards) → 03 A working demo → 04 "My favorite feature about Fireworks Nexus is…"**.
+- The demo must include the L2 deliberately-wrong-answer Coach moment and an airplane-mode failure-handling → recovery moment (see `DEMO_SCRIPT.md` §3 for where each falls in the 3:00).
+
+*(The original Dec 15 timing table is kept in git history; it predates the build and put the offline moment on the L3 neuron step, which is not a Coach step — the implemented offline moment is on the L4 Explain step.)*
 
 ---
 
-## 8. Cut ladder if behind schedule (cut in order, stop when back on track)
+## 8. Cut ladder if behind schedule (historical plan — the spine shipped complete)
 
 1. Install sheet → footer line "Add to Home Screen to play offline"
 2. Share / result card on Spine Complete

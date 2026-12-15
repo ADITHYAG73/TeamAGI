@@ -126,7 +126,7 @@
 <!-- ─────────────────────────── AT A GLANCE ─────────────────────────── -->
 <section id="glance">
   <h2><span class="n">01</span> At a glance</h2>
-  <p class="sub">What we are building, in numbers.</p>
+  <p class="sub">What we built, in numbers. (Implemented 2026-12-16 — L1–L5 playable end to end.)</p>
   <div class="grid g4">
     <div class="card"><div class="stat accent-amber">5</div><small>lessons · 15 steps · ~8 min end to end</small></div>
     <div class="card"><div class="stat accent-green">≤ 3</div><small>model calls per learner run — only on Explain steps</small></div>
@@ -175,7 +175,7 @@
     <div class="lesson">
       <div class="num">L4 · TRAINING</div><h4>Downhill</h4>
       <div class="concept">Loss is a surface over the weights. The gradient points uphill — step against it. Learning rate = step size.</div>
-      <div class="do"><b>Do:</b> take gradient steps · drag learning rate (too high explodes) · <b>Explain</b></div>
+      <div class="do"><b>Do:</b> take gradient steps on squared error · set learning rate (2.0 explodes) · <b>Explain</b></div>
       <span class="llm">COACH</span>
     </div>
     <div class="lesson">
@@ -185,7 +185,7 @@
       <span class="llm">COACH</span>
     </div>
   </div>
-  <div class="spine-note">Each lesson: <code>Hook</code> (one prediction) → <code>Explore</code> (the interactive canvas) → <code>Check / Explain</code>. Every Explain step has an authored offline fallback keyed to a misconception tag. A repair step appears after a lesson when a concept's mastery is below 0.6.</div>
+  <div class="spine-note">Each lesson: <code>Hook</code> (one prediction) → <code>Explore</code> (the interactive canvas) → <code>Check / Explain</code>. Every Explain step has an authored offline fallback keyed to a misconception tag. If a concept's mastery is below 0.6, the Lesson complete sheet offers a <code>Review</code> button that returns to that lesson's Explore step (no separate repair step is rendered in the player).</div>
 </section>
 
 <!-- ─────────────────────────── USER FLOW ─────────────────────────── -->
@@ -271,7 +271,7 @@
     <path class="e" d="M945,334 L945,382"/>
     <rect class="bx" x="820" y="384" width="250" height="56" rx="10"/>
     <text class="t" x="945" y="406" text-anchor="middle">Next-step card</text>
-    <text class="s" x="945" y="422" text-anchor="middle">Continue · Review this idea · Try a harder one</text>
+    <text class="s" x="945" y="422" text-anchor="middle">Review this idea (missed answer) · Continue</text>
 
     <!-- loop back to player -->
     <path class="eg" d="M820,412 L600,412 L600,88"/>
@@ -487,15 +487,14 @@ TeamAGI/
 ├── README.md            <span class="c"># judge-facing: 3-command run</span>
 ├── Makefile             <span class="c"># single entry point</span>
 ├── Dockerfile · fly.toml
-├── <span class="k">web/</span>                 <span class="c"># Vite + React + TS PWA</span>
-│   └── src/{content,runtime,primitives,viz,screens}
+├── <span class="k">web/</span>                 <span class="c"># Vite + React + TS PWA; content in src/content.ts</span>
+│   └── src/{content.ts, types.ts, machine.ts, evaluator.ts, math.ts, api.ts, storage.ts, primitives.tsx, plots.tsx, visuals.tsx, screens/}
 ├── <span class="k">server/</span>              <span class="c"># Go module, stdlib net/http</span>
 │   ├── cmd/server/main.go
-│   └── internal/{httpapi,feedback,provider,cache,ratelimit,content,obs,web}
-├── <span class="k">content/</span>             <span class="c"># lessons, lemonade-10, cache_seed.json</span>
-├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · COMPLIANCE</span>
+│   └── internal/{httpapi,provider,cache,ratelimit,content,obs,web}
+├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · DEMO_SCRIPT · SUBMISSION · COMPLIANCE</span>
 ├── scripts/             <span class="c"># smoke · seed-cache · check-secrets</span>
-└── .github/workflows/   <span class="c"># ci.yml · uptime.yml</span></pre>
+└── .github/workflows/   <span class="c"># ci.yml</span></pre>
     </div>
     <div class="grid" style="grid-template-columns:1fr;gap:12px">
       <div class="card"><h3 class="accent-blue">Deploy — Fly.io</h3><p>One 256 MB <code>shared-cpu-1x</code> machine, always on (~$2–3/mo inside the Free plan allowance, per Fly docs). No cold start — judges open a phone link and it answers. Multi-stage Docker: node builds web → Go embeds it → distroless runs one binary. <code>fly secrets set</code> for the key.</p></div>
@@ -576,8 +575,8 @@ TeamAGI/
 </section>
 
 <footer>
-  <div>TeamAGI · branch <span class="mono">ag-nexus-hakcathon</span> · docs: ARCHITECTURE.md · PRODUCT.md · COMPLIANCE.md</div>
-  <div>Design agreed 2026-12-15 · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
+  <div>TeamAGI · branch <span class="mono">ag-nexus-hakcathon</span> · docs: ARCHITECTURE.md · PRODUCT.md · DEMO_SCRIPT.md · SUBMISSION.md · COMPLIANCE.md</div>
+  <div>Design agreed 2026-12-15 · Implemented 2026-12-16 · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
 </footer>
 
 </div>

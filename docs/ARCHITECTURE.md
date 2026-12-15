@@ -3,7 +3,7 @@
 > **Event:** Fireworks Ultra-fast Buildathon (Dec 14–20, 2026) · **Track:** Indie
 > **Deadline:** Mon Dec 21, 07:59 UTC = Sun Dec 20, 11:59 PM PST
 > **Product:** a mobile-first PWA that teaches AI/ML through one continuous interactive spine — regression → classification → neuron → training → next-token generation — with per-learner adaptive feedback.
-> **Status:** design agreed Dec 15, 2026. Working branch `ag-nexus-hakcathon`.
+> **Status:** design agreed Dec 15, 2026; **implemented Dec 16, 2026** — L1–L5 playable end to end, Go server + provider chain + PWA built. Working branch `ag-nexus-hakcathon`. See §11 "As built" for where the implementation differs from this design.
 
 This document is the single source of truth for *how the system is built*. Product behaviour, user flow and lessons live in [`PRODUCT.md`](./PRODUCT.md). Rules compliance lives in [`COMPLIANCE.md`](./COMPLIANCE.md).
 
@@ -38,7 +38,7 @@ BUILD PLANE — the hackathon requirement (Nexus use proof)
 RUNTIME PLANE — the product
 ┌─────────────────────────────────────────────────────────────────────┐
 │  Phone · PWA (React + Vite + TypeScript, service worker, IndexedDB) │
-│    ├─ lesson player: 6 interaction primitives, SVG canvas            │
+│    ├─ lesson player: 8 interaction types, SVG canvas                 │
 │    ├─ local deterministic evaluator (instant verdict, < 100 ms)      │
 │    ├─ IndexedDB: attempts, mastery, session restore, feedback cache  │
 │    └─ fetch POST /api/feedback (only on Explain steps, ≤ 3 per run)  │
@@ -95,21 +95,24 @@ From official docs (`docs.fireworks.ai/nexus/apis-and-sdks.md`, `plans.md`, `aut
 
 Hard performance budgets (CI-enforced): initial JS ≤ 100 KB gzip, CSS ≤ 15 KB, first load ≤ 250 KB, TTI ≤ 2.5 s on a mid-range phone, CLS ≤ 0.02, tap → verdict ≤ 100 ms, canvas ≤ 8 ms JS per frame.
 
-**Frontend module layout**
+**Frontend module layout** *(as built — flat files, no `content/` or `runtime/` subfolders, no zod)*
 
 ```
 web/src/
-  content/      schema/ (types + zod validators)  datasets/  lessons/  pack.ts
-  runtime/      machine/stepMachine.ts        (pure reducer, unit-tested)
-                evaluator/localEvaluator.ts   (deterministic checks)
-                evaluator/llmEvaluator.ts     (POST /api/feedback, AbortController)
-                evaluator/fallbackEvaluator.ts
-                learner/mastery.ts            (pure mastery function)
-                learner/nextStep.ts           (pure: repair step, unlock, hint choice)
-                storage/db.ts  persist.ts
-  primitives/   PlotParam · PickOne · TapToPredict · ScrubSteps · TokenReveal · Explain
-  viz/          ScatterPlot · ProbabilityBars · TokenStrip · LossSurface · theme.ts
-  screens/      Welcome · Map · LessonPlayer · SpineComplete · sheets
+  content.ts        typed content data: DAYS (lemonade-10), LESSONS (5 × 3 steps), FALLBACK_FEEDBACK
+  types.ts          shared types + closed enums (MisconceptionTag, Verdict, NextAction, FeedbackSource)
+  machine.ts        pure session reducer (unit-tested)
+  evaluator.ts      deterministic local checks + authored fallback builder (unit-tested)
+  math.ts           MSE, OLS fit, boundary/neuron accuracy, gradient descent (squared error), tinyLm (unit-tested)
+  api.ts            POST /api/feedback client, AbortController 10 s, response contract parser
+  storage.ts        IndexedDB via `idb`, with localStorage then memory fallbacks
+  primitives.tsx    PlotParamLine · PlotParamBoundary · PlotParamWeights · PickOne · TapToPredict ·
+                    TrainExplorer · TokenReveal · ScrubSteps · Explain
+  plots.tsx         CupsPlot · PlanePlot
+  visuals.tsx       ScatterPlot · ProbabilityBars · TokenStrip · LossCurve · LossSurface · SpinePicture
+  App.tsx           hash routing, persistence, offline pill, update toast
+  LessonPlayer.tsx  step view, Coach card, next-step card, lesson-complete sheet
+  screens/          Welcome · LessonMap · StepViews · SpineComplete · SettingsSheet · MasteryRow
 ```
 
 ### 3.2 Lesson runtime
@@ -125,9 +128,9 @@ idle → interacting → submitted → evaluating → feedback → (retry | adva
 - Every transition write-throughs to IndexedDB, so a reload restores step, draft, hints used, attempt number.
 - Offline is an orthogonal flag, not a state: it only changes which evaluator answers.
 
-### 3.3 Content — `content/` (data, not code)
+### 3.3 Content — typed data (as built: `web/src/content.ts`, not a root `content/` folder)
 
-Canonical content lives at repo root as typed data + JSON, validated by zod at dev import and in CI. No JSX or functions inside content packs.
+Canonical lesson content is TypeScript data in `web/src/content.ts` (types and closed enums in `web/src/types.ts`), validated by the vitest suite (`evaluator.test.ts`, `math.test.ts`, `machine.test.ts`). The Go server keeps its own embedded copy for prompt construction in `server/internal/content/manifest.json` (plus `cache_seed.json`), validated by `content_test.go` and at load. **No zod**; the root `content/` directory is empty. No JSX or functions inside content data.
 
 - **Dataset `lemonade-10`** — the same 10 lemonade-stand days in every lesson: `day, tempC, price, cups, soldOut`. Day 7 (27 °C, $4.00, 22 cups, not sold out) is the deliberate outlier: the point the regression line misses and the point the boundary must account for with price.
 - **Visual language** — one `ScatterPlot` (dots = days), one `ProbabilityBars`, one `TokenStrip`. Temperature = amber, sales/positive = blue, model = ink, error = red, success = green.
@@ -142,13 +145,13 @@ server/
   cmd/server/main.go
   internal/
     config/      typed env config, Validate(), redacted String()
-    httpapi/     router · handlers · middleware · errors · static
-    feedback/    service (validate → cache → chain → store)
-    provider/    provider.go (interface + Chain) · openaicompat.go
-                 fireworks.go · nexus.go · freealt.go · cache.go · stub.go
+    httpapi/     router · handlers · middleware · errors · static   (no separate feedback/ package —
+                 handlers call chain.EvaluateTrace directly)
+    provider/    provider.go (interface + types) · chain.go (fallback ladder) · openaicompat.go
+                 build.go · prompt.go · parse.go · rules.go · cache.go · stub.go · breaker.go
     cache/       in-memory TTL+LRU
     ratelimit/   token bucket per key + global cap + concurrency semaphore
-    content/     go:embed of content manifest (step ids, prompts, rubrics)
+    content/     go:embed of manifest.json + cache_seed.json (step ids, prompts, rubrics)
     obs/         slog logger + atomic metrics counters
     web/         //go:embed all:dist
 ```
@@ -336,7 +339,7 @@ Multi-stage `Dockerfile`: `node:22-alpine` builds `web/` → `golang:1.24-alpine
 - **Request IDs:** accepted if well-formed, else generated; returned in `X-Request-Id` and every error body.
 - **Metrics:** `/api/metrics` — `requests_total`, `feedback_total{outcome=cache_hit|upstream_ok|degraded_stub|error}`, `upstream_errors_total{provider,kind}`, latency histograms, `rate_limited_total`, `budget_exhausted_total`, `cache_entries`, `inflight_upstream`.
 - **Health view:** `curl /api/readyz` → provider, degraded_mode, cache entries, version, uptime. That is the whole "is the demo healthy?" story.
-- **Uptime:** GitHub Actions workflow pings `/api/healthz` every 10 min; Fly's own check restarts an unhealthy machine.
+- **Uptime:** Fly's own check (every 15 s on `/api/healthz`, `fly.toml`) restarts an unhealthy machine. *(As built: no separate GitHub Actions uptime workflow — `.github/workflows/` has `ci.yml` only.)*
 
 ---
 
@@ -349,16 +352,18 @@ TeamAGI/
 ├── Makefile                  single entry point
 ├── .gitignore  .env.example  .nvmrc
 ├── Dockerfile  fly.toml
-├── web/                      Vite + React + TS PWA (see §3.1)
-├── server/                   Go module (see §3.4)
-├── content/                  canonical lessons + datasets + cache_seed.json
+├── web/                      Vite + React + TS PWA (see §3.1); lesson content in web/src/content.ts
+├── server/                   Go module (see §3.4); embedded manifest + cache_seed.json in server/internal/content/
+├── content/                  empty placeholder — content lives in web/src/content.ts (see §3.3)
 ├── docs/
 │   ├── ARCHITECTURE.md       this file
-│   ├── PRODUCT.md            features, user flow, lesson spine, demo script
+│   ├── PRODUCT.md            features, user flow, lesson spine
+│   ├── DEMO_SCRIPT.md        3-minute human-recorded demo script
+│   ├── SUBMISSION.md         one-page submission checklist
 │   ├── COMPLIANCE.md         rules checklist + judging matrix
 │   └── architecture.html     visual one-pager
 ├── scripts/                  smoke.sh · seed-cache.sh · check-secrets.sh
-└── .github/workflows/        ci.yml · uptime.yml
+└── .github/workflows/        ci.yml
 ```
 
 **Makefile targets:** `make setup` · `make dev` (stub provider on :8080) · `make dev-web` · `make build` · `make test` · `make lint` · `make smoke` · `make check-secrets` · `make seed-cache` · `make deploy`.
@@ -400,7 +405,7 @@ Prerequisites: Go ≥ 1.24, Node ≥ 22, `make`, macOS/Linux (Windows: WSL). Run
 
 | Risk | Mitigation |
 |---|---|
-| No usable runtime key / provider outage during judging | provider interface + free-tier adapters + pre-warmed cache + local Ollama adapter + stub; demo script pre-cached; "Saved" vs "Live" shown honestly |
+| No usable runtime key / provider outage during judging | provider interface + free-tier adapters + pre-warmed cache + stub; demo script pre-cached; "Saved" vs "Live" shown honestly *(As built: no local Ollama adapter exists — adapters are nexus, fireworks, freealt, cache, archetype/stub)* |
 | Public link + server-side key abused for cost | server-built prompts from manifest, 64 KiB body cap, per-IP + daily caps, concurrency semaphore, circuit breaker, account spend limit, secret scan before public |
 | Content authoring is the real bottleneck | schema frozen end of day 1; author L1 + L2 (the demo path) first, then L4/L5; 3-lesson cut ladder in PRODUCT.md |
 | Repo still private / secret in history at deadline | day-4 fresh-clone dry run by the second human; secret scan; flip public before submitting; tag the submitted commit |
@@ -408,3 +413,24 @@ Prerequisites: Go ≥ 1.24, Node ≥ 22, `make`, macOS/Linux (Windows: WSL). Run
 ---
 
 *Verified vs assumed: Fireworks API facts and Fly.io pricing were checked against official docs on 2026-12-15. Free-tier provider limits, exact model ids for a platform key, and whether the Nexus-scoped key is acceptable for demo runtime inference are open and marked as such.*
+
+---
+
+## 11. As built (2026-12-16)
+
+Verified against the implemented code. Where this section and the design above disagree, the implementation is what exists.
+
+| Area | Design said | As built | Where |
+|---|---|---|---|
+| **Content storage** | Typed data + JSON at repo root, zod-validated at dev import/CI | TypeScript data in `web/src/content.ts` + `web/src/types.ts`, validated by vitest tests; server keeps `server/internal/content/manifest.json`, validated by Go tests. **No zod**; root `content/` is empty | `web/src/content.ts`, `web/src/types.ts`, `web/src/*.test.ts`, `server/internal/content/content_test.go` |
+| **L4 training loss** | Gradient descent on log loss | Gradient descent on **mean squared error** of `cups ≈ w·x + b` with `x = (temp − 25)/5` (temperature centred and scaled so the bowl is round). Learning rate 2.0 exceeds the divergence threshold (loss > 100,000) on the 3rd step; 0.3 converges to loss 12.3 in 10 steps | `web/src/math.ts` `trainLoss` / `trainGrad` / `gdStep` |
+| **Repair steps** | A separate single-step repair shown after a lesson when mastery < 0.6 | **No separate repair step in the player.** The server manifest keeps `*.repair` ids as the `remediation_step` the Coach may name, but the client renders 3 steps per lesson. On a non-correct Check/Explain the **"Review this idea"** button returns to that lesson's **Explore** step (`GOTO stepIndex 1`); the Lesson complete sheet offers **"Review: <concept>"** (also → Explore) when a concept's mastery < 0.6 | `web/src/LessonPlayer.tsx`, `server/internal/content/manifest.json` |
+| **Next-step card** | Continue · Review this idea · Try a harder one | Only **"Review this idea"** exists, and only on a non-correct answer to the 3rd step (or when the Coach returns `action: "remediate"`). **"Try a harder one" is not built.** Continue/Try again live in the bottom action bar and Continue is never blocked | `web/src/LessonPlayer.tsx` |
+| **Scrolling** | One step per screen, never scrolls | `.player` is `min-height: 100dvh` with a sticky action bar, so most steps fit one screen but **some Explore steps and feedback cards scroll on short screens** | `web/src/styles.css` `.player`, `.action-bar` |
+| **L2 new-day dot** | "the '?' dot, just above your line" | The new day is 26 °C at $2.50 (`DAY_11`), which **coincides with day 6** (26 °C, $2.50, sold out). In the Explore canvas the "?" dot sits on day 6; in Explain it is labelled `day 11 · N%` | `web/src/content.ts` `DAY_11`, `web/src/plots.tsx` |
+| **L5 Explain bars** | Generated from the tiny LM | The Explain visual uses the server's illustrative bars: **sold 45% · ran 20% · other words 35%** for "It was hot, so we". The Explore step uses the deterministic `tinyLm` built from the ten sentences | `web/src/content.ts` `question_bars`, `server/internal/content/manifest.json` |
+| **Server generation settings** | `max_tokens` generous ceiling | `max_tokens: 1024`, `temperature: 0.2`; `finish_reason=length` is logged and counted; `feedback_text` hard-capped at 55 words | `server/internal/provider/openaicompat.go` |
+| **Contract enums** | verdict / action enums | `verdict` ∈ `{correct, partially_correct, incorrect, unclear}`; `next_step.action` ∈ `{continue, retry, remediate, challenge}`; the client parser also tolerates older aliases (`partial`, `advance`, `review`, `harder`); server `source` ∈ `{live, cache, cache_fallback, stub}`, client adds `local_fallback` for the offline/error path | `server/internal/content/content.go`, `web/src/api.ts`, `web/src/types.ts` |
+| **Offline Coach copy** | "Coach is taking a break. Here's the quick take:" on error/offline | Offline (airplane mode / `navigator.onLine === false`) shows **"Offline — here's the quick take:"** with a disabled **"Coach needs a connection"** button; on reconnect it becomes **"Coach is back — get feedback"**. **"Coach is taking a break. Here's the quick take:"** + **"Try Coach again"** appears on timeout / server error / rate limit | `web/src/LessonPlayer.tsx` `CoachCard`, `web/src/App.tsx` |
+| **Backend layout** | Separate `feedback/` service package | No `feedback/` package — `httpapi/handlers.go` validates and calls `chain.EvaluateTrace` directly; provider package is `provider.go · chain.go · openaicompat.go · build.go · prompt.go · parse.go · rules.go · cache.go · stub.go · breaker.go` | `server/internal/httpapi/handlers.go` |
+| **Repo layout** | `web/src/{content,runtime,primitives,viz,screens}` | Flat `web/src/` files + `web/src/screens/` (see §3.1); `.github/workflows/ci.yml` only | `web/src/` |
