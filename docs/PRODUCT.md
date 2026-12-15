@@ -1,0 +1,191 @@
+# TeamAGI — Product: Features, User Flow, Lessons
+
+> Companion to [`ARCHITECTURE.md`](./ARCHITECTURE.md). This file defines *what* we build and *how it behaves*.
+
+## 1. One-liner
+
+**TeamAGI is a mobile web app that teaches machine learning by making you do it — five lessons on one tiny lemonade-stand dataset, from drawing a line of best fit to predicting the next word — with a Coach that responds to the learner's own answer, not a canned hint.**
+
+Why it is different (the two things that must be visible on screen in the first 60 seconds of the demo):
+
+1. **One continuous spine.** The same 10 days, the same colours, the same shapes in every lesson. The line you drag in Lesson 1 *is* the boundary in Lesson 2, *is* the neuron in Lesson 3, *is* the thing training moves in Lesson 4, and *is* the scorer of the next token in Lesson 5.
+2. **Adaptive feedback.** On the three Explain steps, a model reads what the learner actually wrote, names the specific misconception (from a closed taxonomy) and replies in ≤ 55 words. It quotes the learner's own words. Offline or on error it degrades gracefully — the lesson still completes.
+
+Target user: a student or early-career developer who has been told to "learn AI" and has bounced off disconnected tutorials and notebooks.
+
+---
+
+## 2. Features
+
+| # | Feature | What it does | Judging criterion |
+|---|---|---|---|
+| F1 | **The spine** | 5 lessons × 3 steps on one dataset, ~8 minutes end to end | User value, originality |
+| F2 | **Interactive canvases** | Drag a line, drag a boundary, slide weights, scrub training steps, tap a next token, set temperature | User value |
+| F3 | **Instant local verdict** | Every step graded deterministically on-device in < 100 ms | Technical execution |
+| F4 | **Adaptive Coach** | LLM feedback on 3 Explain steps: quotes the learner's words, names the misconception, suggests a next step | User value (40%), differentiator |
+| F5 | **Next-step card** | Continue / Review this idea / Try a harder one — rules-based, never blocks Continue | User value |
+| F6 | **Offline-first PWA** | Whole spine works offline; installable; progress persists on-device | Technical execution (failure handling) |
+| F7 | **Honest degradation** | Live → cache → archetype cache → stub ladder; "Live" chip only when live | Technical execution |
+| F8 | **No account** | No sign-up, no email, no login; progress lives in this browser only | User value |
+| F9 | **Explainable mastery** | Per-concept mastery bars and open misconception chips | User value |
+| F10 | **Resume anywhere** | Every step transition saved; reopen → one-tap resume | User value |
+
+Deliberately absent: onboarding carousel, sign-in, profile, streaks, glossary, leaderboard, chat screen, lesson editor, CMS.
+
+---
+
+## 3. The shared dataset — `lemonade-10`
+
+Ten days at a lemonade stand. Same rows in every lesson.
+
+| Day | Temp °C | Price $ | Cups sold | Sold out? |
+|---|---|---|---|---|
+| 1 | 18 | 2.00 | 12 | no |
+| 2 | 20 | 2.00 | 15 | no |
+| 3 | 22 | 2.50 | 18 | no |
+| 4 | 23 | 2.00 | 20 | no |
+| 5 | 24 | 3.00 | 26 | yes |
+| 6 | 26 | 2.50 | 30 | yes |
+| 7 | 27 | 4.00 | 22 | **no** ← deliberate outlier |
+| 8 | 29 | 3.00 | 38 | yes |
+| 9 | 31 | 3.50 | 44 | yes |
+| 10 | 33 | 3.00 | 49 | yes |
+
+Day 7 is the point the regression line misses (high price, hot day) and the point the boundary must account for with a second feature. Visual language: temperature = amber, sales/positive = blue, model = ink, error = red, success = green. Dot = a day; line = a model; shaded side = "sold out".
+
+---
+
+## 4. The lesson spine
+
+Every lesson is 3 steps: **Hook** (one prediction, multiple choice) → **Explore** (the interactive canvas) → **Check or Explain**. Only the Explain steps in **L2, L4, L5** call the Coach (≤ 3 model calls per learner run).
+
+| # | Lesson | Concept | Interaction | Misconception tags | Aha |
+|---|---|---|---|---|---|---|
+| **L1** | **The Line** (regression) | A model is a line with two knobs; "best" means smallest total error, not zero error | Drag the line (slope/intercept); residual bars and live MSE; scrub a temperature and watch the prediction dot | `REG_SLOPE_INTERCEPT_SWAP`, `REG_BEST_FIT_MUST_TOUCH_ALL`, `REG_CONFIDENT_EXTRAPOLATION` | "Nobody told the computer the rule. 'Best fit' is just the line that leaves the smallest total error." |
+| **L2** | **The Boundary** (classification) | A classifier is a line in a plane that makes a yes/no call; its output is a probability, not a fact | Drag the boundary on (temp, price) → colour the days sold-out/not; tap-to-predict a borderline day; **Explain** | `CLS_PERFECT_SEPARATION`, `CLS_LABEL_AS_FEATURE`, `CLS_BOUNDARY_SIDE_FLIPPED`, `CLS_CONFIDENT_ON_BORDERLINE` | "A classifier doesn't say 'sold out'. It says '54% sold out' — and the boundary is the same line you drew in Lesson 1." |
+| **L3** | **The Neuron** (perceptron) | The boundary is computed: z = w₁·temp + w₂·price + b; weights rotate, bias slides; an activation turns z into a probability | Three sliders reproduce the L2 boundary; pick-one on stacked neurons; scrub 1 → 2 → many neurons | `NEURON_BIAS_AS_WEIGHT`, `NEURON_ACTIVATION_COSMETIC`, `NEURON_SIGN_IGNORED` | "A neuron is a line with three knobs and a squashing function. Stack them and straight lines bend into any shape." |
+| **L4** | **Downhill** (training) | Loss is a surface over the weights; the gradient points uphill, so step against it; learning rate is step size — too big overshoots | "Take a step" gradient descent on log loss; learning-rate slider (too high explodes); **Explain** | `TRAIN_LR_ALWAYS_FASTER`, `TRAIN_LOSS_IS_ACCURACY`, `TRAIN_GRADIENT_IS_THE_ANSWER` | "Training isn't being told the answer. It's taking small steps downhill on a surface you never see directly." |
+| **L5** | **Next Token** (generation) | A language model is the same predictor: context in → probability distribution over the next token → sample → append → repeat; temperature reshapes the distribution | The 10 days written as sentences; tap the next token and watch the bars; temperature slider ×3 generations; **Explain** | `TOK_HAS_A_PLAN`, `TOK_ALWAYS_ARGMAX`, `TOK_UNDERSTANDS_MEANING` | "A language model is Lesson 2's classifier fed its own output. Every word is a next-token prediction, one at a time." |
+
+**Repair steps:** at most one single-step repair per lesson, shown after the lesson when a concept's mastery is < 0.6. **L5's "model"** is a deterministic 40-line `tinyLm(context) → Distribution` shipped in the runtime — no LLM is used inside lessons.
+
+**Content schema:** typed content packs (`Lesson`, `Step`, `Rubric`, `LocalRule`, `MisconceptionTag` closed enum), validated by zod at dev import and CI; no JSX or functions in content.
+
+---
+
+## 5. User flow
+
+```
+Launch (service worker cache first)
+   │
+   ├─ no progress record ──► Welcome ──"Start the spine"──► Map (L1 active, L2–L5 locked)
+   │
+   └─ progress exists ─────► Map (resume card on top: "Pick up: Training · step 2")
+                                │
+                                ▼  tap node / resume card
+                          Lesson Player (one step per screen, never scrolls)
+                                │
+        ┌───────────────────────┼──────────────────────────┐
+        ▼                       ▼                          ▼
+   Hook (MC)            Explore (drag/scrub)        Check (MC/numeric)
+        │                       │                          │
+        └───────────► Submit ◄──┴──────────────────────────┘
+                        │
+                        ├─ local evaluator: instant verdict (< 100 ms)
+                        │
+                        └─ if Explain step AND online ──► POST /api/feedback
+                                  │                           │
+                                  │◄── live streamed/cached text ──┤
+                                  │                           │
+                                  └── timeout 10 s / error ──► fallback card + "Try Coach again"
+                                  │
+                                  ▼
+                          Feedback card + Next-step card
+                          (Continue · Review this idea · Try a harder one)
+                                  │
+                                  ▼
+                          next step ──► … ──► Lesson Complete sheet
+                                  │                 │
+                                  │                 └─► Map (next lesson unlocked)
+                                  ▼
+                          after L5 ──► Spine Complete
+                          (one picture: dot → line → boundary → neuron → weights → next word)
+```
+
+**Screens (6):** Welcome · Lesson Map · Lesson Player (with inline Feedback card and Next-step card) · Spine Complete · Lesson Complete sheet · Settings & About sheet. Persistent non-screens: offline pill, save-failed banner, update toast.
+
+**Key states the learner sees (never stack-trace language):**
+
+| Situation | What the learner reads |
+|---|---|
+| Offline | Pill: "Offline — lessons still work. Coach needs a connection." |
+| Reconnected | Pill: "Back online" for 1.5 s; Retry becomes "Coach is back — get feedback" |
+| Slow (> 4 s, no token) | "Still working on it…" |
+| Timeout / 5xx / 429 | "Coach is taking a break. Here's the quick take:" + authored hint + Retry |
+| Model unavailable from the start | Same fallback; "Live" chip never shown |
+| IndexedDB write fails | Banner: "Progress won't be saved in this browsing mode." |
+| New version | Toast on Map: "Update ready — Refresh" |
+
+**Mobile specifics:** three fixed bands (top chrome 15%, content 60%, thumb-zone action bar 25%); primary button 56 px; 44×44 minimum targets; pointer-events dragging with `touch-action` per canvas; every drag has a −/+ button twin and a keyboard path; magnetic snap values; no scroll inside a step; `visualViewport` keyboard tracking; safe-area insets; back gesture = browser back; reduced-motion support; each canvas is `role="img"` with a live text summary + native range/radio controls.
+
+---
+
+## 6. The learner model
+
+- One append-only `AttemptRecord` per submission in IndexedDB (see ARCHITECTURE §3.6).
+- **Mastery** = explainable average: best score per step (correct 1.0 minus small hint/retry penalties; partial 0.5; incorrect 0), averaged over steps tagged with the concept. Bands: Shaky / Getting it / Solid.
+- Drives: repair step after a lesson (< 0.6), next-lesson unlock (by attempts, never mastery), the hint shown after a retry (the fired tag's remediation, not the generic next hint), and the learner context sent to the Coach.
+- The Coach request carries only: step ids, the current answer, up to 3 recent misconception tags, bucketed mastery, attempt number, hint flag. **Never** name, email, IP, device info.
+
+---
+
+## 7. The 3-minute demo script (mapped to the required video parts)
+
+Format: real screen capture on a real phone, human voice only (AI-generated video/voices are prohibited per the official slides), captions burned in.
+
+| Time | Required part | On screen | Judging criterion |
+|---|---|---|---|
+| 0:00–0:18 | **1. The problem** | Phone on Welcome; 3-cut montage of the three canvases | User value |
+| 0:18–0:52 | **2. Walkthrough** | Spine table beside the Claude Code session connected via Nexus (`nexus claude`, Nexus Auto); repo tree (React SPA + Go single binary); one diff the agent produced | Technical, presentation |
+| 0:52–1:00 | 3a. Demo: first open | Fresh browser → URL → Welcome → Start → Map | User value |
+| 1:00–1:14 | 3b. Regression | Drag the line; error falls live; scrub temperature | User value, technical |
+| 1:14–1:36 | 3c. **Classification + deliberately wrong answer** | Type on camera: *"Yes, 26 is above the line, so it's a cold day and nobody will buy lemonade."* Verdict: right call, reason flipped. Coach quotes the words and fixes the specific mistake | User value 40%, differentiator |
+| 1:36–1:50 | 3d. **Failure handling** | Toggle Airplane Mode on camera. Offline pill. Neuron step: drag weights, answer, fallback hint appears, step completes | Technical execution |
+| 1:50–1:58 | 3e. Recovery | Airplane mode off → "Back online" → "Coach is back — get feedback" → live text | Technical execution |
+| 1:58–2:16 | 3f. Neuron + training | Weight sliders flip the output; learning rate too high → loss explodes; lower → converges | User value, technical |
+| 2:16–2:26 | 3g. Next-token | Tap to generate the next word, probabilities visible, temperature slider | User value |
+| 2:26–2:34 | 3h. Completion + resume | Spine Complete picture; close tab, reopen → resume card, progress intact | User value |
+| 2:34–3:00 | **4. My favorite feature about Fireworks Nexus is…** | Talking head + end card with app URL, repo URL, QR | Presentation |
+
+---
+
+## 8. Cut ladder if behind schedule (cut in order, stop when back on track)
+
+1. Install sheet → footer line "Add to Home Screen to play offline"
+2. Share / result card on Spine Complete
+3. Haptics and sound
+4. Settings sheet (reset = long-press on spine title)
+5. Review / Harder branching in next-step card → single Continue
+6. Token-by-token streaming → "Coach is thinking…" then full reply (keep 10 s abort + fallback)
+7. Next-token lesson to 1 step (tap-to-sample only)
+8. Training lesson to 1 step (static before/after + learning-rate slider)
+9. Fold Neuron into Classification → 3-lesson spine (L1, L2, L5) with a non-graded recap for the missing middle
+
+**Never cut:** Welcome, Map with one-tap resume, the three Explain steps with real adaptive feedback, the deliberately wrong-answer path, offline fallback + Retry, the shared dataset and colours, the 3-minute video, the README and docs.
+
+---
+
+## 9. Day-by-day plan (Dec 15 → Dec 20)
+
+| Day | Goal |
+|---|---|
+| **Tue Dec 15 (today)** | Freeze architecture + content schema; scaffold repo (web/, server/, content/, Makefile, CI); create branch `ag-nexus-hakcathon` |
+| **Wed Dec 16** | Content L1 + L2; lesson runtime + local evaluator; first 2 primitives (`PlotParam`, `PickOne`, `Explain`); Go `/api/feedback` skeleton with stub provider |
+| **Thu Dec 17** | L3, L4, L5 content; remaining primitives; provider chain (nexus + freealt + cache + stub); IndexedDB persistence; PWA shell |
+| **Fri Dec 18** | Submissions open 16:00 UTC. Prompt freeze + golden eval set (20 answers); pre-warm cache; deploy to Fly; make repo public after secret scan; README |
+| **Sat Dec 19** | Full dry run on a phone; record the 3-minute demo (human voice); upload to HackerSquad |
+| **Sun Dec 20** | Final fixes; verify live URL + health; capture Nexus Analytics/Savings screenshots from both builders; submit before **11:59 PM PST** (= Dec 21 07:59 UTC) |
+
+---
+
+*All rules quotes and judging weights referenced here are verified in [`COMPLIANCE.md`](./COMPLIANCE.md) against the official buildathon pages, fetched 2026-12-15.*

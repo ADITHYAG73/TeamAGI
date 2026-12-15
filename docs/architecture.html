@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeamAGI — Architecture · Fireworks Ultra-fast Buildathon</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#111821; --panel2:#0e141c; --line:#1f2b38; --line2:#2a3a4d;
+    --txt:#e6edf3; --muted:#8b9bb0; --dim:#5c6b7e;
+    --amber:#f5a623; --blue:#4f8ff7; --green:#34d399; --red:#f87171; --violet:#a78bfa; --teal:#2dd4bf;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -100px,#16222f 0%,var(--bg) 60%);color:var(--txt);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px 90px}
+  header.hero{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+  .kicker{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+  h1{font-size:44px;line-height:1.1;margin:16px 0 10px;letter-spacing:-.02em;font-weight:750}
+  h1 span{background:linear-gradient(90deg,var(--amber),#ffd28a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:18px;color:#b9c7d6;max-width:840px;margin:0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .chip{font-size:12.5px;padding:5px 11px;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:#c7d3e0}
+  .chip b{color:#fff;font-weight:600}
+  .chip.warn{border-color:#5b4315;background:#1c1507;color:#fbd38d}
+  nav.toc{position:sticky;top:0;z-index:10;background:rgba(11,15,20,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 -28px;padding:10px 28px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+  nav.toc a{color:var(--muted);text-decoration:none}
+  nav.toc a:hover{color:#fff}
+  section{padding:46px 0 8px}
+  h2{font-size:24px;letter-spacing:-.01em;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+  h2 .n{font-family:var(--mono);font-size:12px;color:var(--amber);border:1px solid #4a3712;border-radius:6px;padding:2px 7px;background:#1a1408}
+  .sub{color:var(--muted);font-size:14.5px;margin:0 0 20px;max-width:900px}
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card h3{margin:0 0 4px;font-size:15px}
+  .card p{margin:0;font-size:13.5px;color:var(--muted)}
+  .stat{font-size:30px;font-weight:750;letter-spacing:-.02em}
+  .stat small{font-size:13px;color:var(--muted);font-weight:500;display:block;margin-top:2px;letter-spacing:0}
+  .accent-amber{color:var(--amber)} .accent-blue{color:var(--blue)} .accent-green{color:var(--green)} .accent-violet{color:var(--violet)} .accent-teal{color:var(--teal)} .accent-red{color:var(--red)}
+  .svgwrap{background:linear-gradient(180deg,#0e151d,#0b1118);border:1px solid var(--line);border-radius:16px;padding:14px;overflow-x:auto}
+  svg{display:block;width:100%;height:auto;min-width:900px}
+  svg text{font-family:var(--sans)}
+  .mono{font-family:var(--mono);font-size:11.5px}
+  /* lesson spine */
+  .spine{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;position:relative}
+  .lesson{background:linear-gradient(180deg,#121a24,#0d131a);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative}
+  .lesson .num{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.08em}
+  .lesson h4{margin:4px 0 2px;font-size:15px}
+  .lesson .concept{font-size:12.5px;color:var(--muted);min-height:54px}
+  .lesson .do{font-size:12px;color:#c7d3e0;border-top:1px dashed var(--line2);margin-top:10px;padding-top:9px}
+  .lesson .do b{color:var(--amber);font-weight:600}
+  .lesson .llm{position:absolute;top:10px;right:10px;font-size:10px;font-family:var(--mono);padding:2px 6px;border-radius:5px;background:#102a1f;color:var(--green);border:1px solid #1d4d38}
+  .spine-arrow{position:absolute;top:50%;right:-10px;z-index:2;color:var(--dim);font-size:14px}
+  .spine-note{margin-top:12px;font-size:13px;color:var(--muted)}
+  .spine-note code{font-family:var(--mono);font-size:12px;color:#fbd38d;background:#1a1408;padding:1px 6px;border-radius:5px}
+  /* ladder */
+  .ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .rung{border-radius:12px;padding:12px 13px;border:1px solid var(--line);background:var(--panel);position:relative}
+  .rung .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--dim)}
+  .rung h4{margin:3px 0 3px;font-size:13.5px}
+  .rung p{margin:0;font-size:12px;color:var(--muted)}
+  .rung.r0{border-color:#1d4d38;background:#0c1a14} .rung.r0 .tag{color:var(--green)}
+  .rung.r1{border-color:#1d3a63;background:#0b1524} .rung.r1 .tag{color:var(--blue)}
+  .rung.r2{border-color:#3a2f63;background:#130f24} .rung.r2 .tag{color:var(--violet)}
+  .rung.r3{border-color:#5b4315;background:#1a1408} .rung.r3 .tag{color:var(--amber)}
+  .rung.r4{border-color:#5a2626;background:#1c0e0e} .rung.r4 .tag{color:var(--red)}
+  /* code / tree */
+  pre{background:#0a1017;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#c9d6e3;margin:0}
+  pre .c{color:var(--dim)} pre .k{color:var(--amber)} pre .g{color:var(--green)} pre .b{color:var(--blue)}
+  /* judging bars */
+  .barrow{display:grid;grid-template-columns:170px 1fr 54px;align-items:center;gap:12px;margin:9px 0;font-size:13.5px}
+  .bar{height:10px;border-radius:999px;background:#16202b;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px}
+  .barrow .pct{text-align:right;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  /* timeline */
+  .tl{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .tl .day{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .tl .day .d{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.05em}
+  .tl .day h4{margin:4px 0 6px;font-size:13px}
+  .tl .day p{margin:0;font-size:12px;color:var(--muted)}
+  .tl .day.today{border-color:#5b4315;background:#171208}
+  .tl .day.dl{border-color:#5a2626;background:#1a0f0f}
+  ul.clean{margin:0;padding-left:18px;color:#c3cfdb;font-size:13.5px}
+  ul.clean li{margin:5px 0}
+  .note{margin-top:16px;font-size:12.5px;color:var(--dim)}
+  .note b{color:var(--muted)}
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  @media (max-width:980px){.g4,.g3{grid-template-columns:repeat(2,1fr)}.spine,.ladder{grid-template-columns:repeat(2,1fr)}.tl{grid-template-columns:repeat(2,1fr)}h1{font-size:34px}}
+  @media (max-width:640px){.g4,.g3,.g2,.spine,.ladder,.tl{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker"><span class="dot"></span> TeamAGI · Fireworks Ultra-fast Buildathon · Dec 14–20, 2026</div>
+  <h1>One thread from a line of best fit<br>to a <span>generated token</span>.</h1>
+  <p class="lede">A mobile-first PWA that teaches AI/ML by making you <em>do</em> it — five lessons on one lemonade-stand dataset, from regression to next-token generation — with a Coach that answers the learner's own words, not a canned hint.</p>
+  <div class="chips">
+    <span class="chip"><b>Track</b> Indie</span>
+    <span class="chip"><b>Deadline</b> Dec 21 · 07:59 UTC = Dec 20 · 11:59 PM PST</span>
+    <span class="chip"><b>Branch</b> ag-nexus-hakcathon</span>
+    <span class="chip"><b>Team</b> Aditya G · Tushar K</span>
+    <span class="chip warn">Repo is private today → must go public before submitting</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#glance">At a glance</a>
+  <a href="#different">Why it's different</a>
+  <a href="#spine">Lesson spine</a>
+  <a href="#flow">User flow</a>
+  <a href="#arch">System architecture</a>
+  <a href="#ladder">Feedback ladder</a>
+  <a href="#stack">Stack &amp; repo</a>
+  <a href="#judging">Judging alignment</a>
+  <a href="#plan">5-day plan</a>
+</nav>
+
+<!-- ─────────────────────────── AT A GLANCE ─────────────────────────── -->
+<section id="glance">
+  <h2><span class="n">01</span> At a glance</h2>
+  <p class="sub">What we are building, in numbers.</p>
+  <div class="grid g4">
+    <div class="card"><div class="stat accent-amber">5</div><small>lessons · 15 steps · ~8 min end to end</small></div>
+    <div class="card"><div class="stat accent-green">≤ 3</div><small>model calls per learner run — only on Explain steps</small></div>
+    <div class="card"><div class="stat accent-blue">1</div><small>Go binary · 5 API endpoints · no database · no auth</small></div>
+    <div class="card"><div class="stat accent-violet">3</div><small>commands for a judge to run it locally, no API key</small></div>
+  </div>
+</section>
+
+<!-- ─────────────────────────── DIFFERENTIATION ─────────────────────────── -->
+<section id="different">
+  <h2><span class="n">02</span> Why it's different</h2>
+  <p class="sub">Two things that must be visible on screen inside the first 60 seconds of the demo video.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3 class="accent-amber">① One continuous spine</h3>
+      <p>Same 10 days, same colours, same shapes in every lesson. The line you drag in Lesson 1 <b>is</b> the boundary in Lesson 2, <b>is</b> the neuron in Lesson 3, <b>is</b> what training moves in Lesson 4, <b>is</b> the scorer of the next token in Lesson 5. No lesson resets the world.</p>
+    </div>
+    <div class="card">
+      <h3 class="accent-green">② Adaptive Coach</h3>
+      <p>On Explain steps a model reads what the learner actually wrote, names the specific misconception from a closed taxonomy, and replies in ≤ 55 words quoting their own words. Offline or on error it degrades to a fallback hint — the lesson still completes. Correctness is always deterministic and local.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────── LESSON SPINE ─────────────────────────── -->
+<section id="spine">
+  <h2><span class="n">03</span> The lesson spine</h2>
+  <p class="sub">Dataset <code>lemonade-10</code> — ten days at a lemonade stand: temp °C, price $, cups sold, sold out? Day 7 (27 °C, $4.00, 22 cups, not sold out) is the deliberate outlier: the point the line misses and the point the boundary must explain with price.</p>
+  <div class="spine">
+    <div class="lesson">
+      <div class="num">L1 · REGRESSION</div><h4>The Line</h4>
+      <div class="concept">A model is a line with two knobs. “Best fit” means smallest total error, not zero error.</div>
+      <div class="do"><b>Do:</b> drag the line · scrub a temperature · watch MSE fall</div>
+    </div>
+    <div class="lesson">
+      <div class="num">L2 · CLASSIFICATION</div><h4>The Boundary</h4>
+      <div class="concept">A classifier is a line in a plane making a yes/no call — and its output is a probability, not a fact.</div>
+      <div class="do"><b>Do:</b> drag the boundary · tap-to-predict · <b>Explain</b></div>
+      <span class="llm">COACH</span>
+    </div>
+    <div class="lesson">
+      <div class="num">L3 · NEURON</div><h4>The Neuron</h4>
+      <div class="concept">The boundary is computed: z = w₁·temp + w₂·price + b. Weights rotate, bias slides.</div>
+      <div class="do"><b>Do:</b> three sliders reproduce the L2 boundary · scrub 1→2→many neurons</div>
+    </div>
+    <div class="lesson">
+      <div class="num">L4 · TRAINING</div><h4>Downhill</h4>
+      <div class="concept">Loss is a surface over the weights. The gradient points uphill — step against it. Learning rate = step size.</div>
+      <div class="do"><b>Do:</b> take gradient steps · drag learning rate (too high explodes) · <b>Explain</b></div>
+      <span class="llm">COACH</span>
+    </div>
+    <div class="lesson">
+      <div class="num">L5 · NEXT TOKEN</div><h4>Next Token</h4>
+      <div class="concept">A language model is the same predictor over tokens: context → distribution → sample → append → repeat.</div>
+      <div class="do"><b>Do:</b> tap the next token · temperature ×3 generations · <b>Explain</b></div>
+      <span class="llm">COACH</span>
+    </div>
+  </div>
+  <div class="spine-note">Each lesson: <code>Hook</code> (one prediction) → <code>Explore</code> (the interactive canvas) → <code>Check / Explain</code>. Every Explain step has an authored offline fallback keyed to a misconception tag. A repair step appears after a lesson when a concept's mastery is below 0.6.</div>
+</section>
+
+<!-- ─────────────────────────── USER FLOW ─────────────────────────── -->
+<section id="flow">
+  <h2><span class="n">04</span> User flow</h2>
+  <p class="sub">From cold open to completing the spine. No account, no email, no login. The model is an enhancement, never a dependency.</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 1120 600" role="img" aria-label="User flow diagram">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5c6b7e"/></marker>
+      <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#34d399"/></marker>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f87171"/></marker>
+      <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4f8ff7"/></marker>
+      <style>
+        .bx{fill:#111821;stroke:#2a3a4d;stroke-width:1.2}
+        .bxa{fill:#0c1a14;stroke:#1d4d38;stroke-width:1.2}
+        .bxr{fill:#1c0e0e;stroke:#5a2626;stroke-width:1.2}
+        .bxb{fill:#0b1524;stroke:#1d3a63;stroke-width:1.2}
+        .t{fill:#e6edf3;font-size:12.5px;font-weight:600}
+        .s{fill:#8b9bb0;font-size:10.5px}
+        .e{stroke:#5c6b7e;stroke-width:1.3;fill:none;marker-end:url(#a)}
+        .eg{stroke:#34d399;stroke-width:1.3;fill:none;marker-end:url(#ag)}
+        .er{stroke:#f87171;stroke-width:1.3;fill:none;marker-end:url(#ar)}
+        .eb{stroke:#4f8ff7;stroke-width:1.3;fill:none;marker-end:url(#ab)}
+        .l{fill:#8b9bb0;font-size:10.5px}
+      </style>
+    </defs>
+
+    <!-- Row 1 -->
+    <rect class="bx" x="16" y="34" width="112" height="52" rx="10"/>
+    <text class="t" x="72" y="56" text-anchor="middle">Launch</text>
+    <text class="s" x="72" y="72" text-anchor="middle">SW cache first</text>
+
+    <path class="e" d="M128,60 L166,60"/>
+    <rect class="bx" x="168" y="34" width="150" height="52" rx="10"/>
+    <text class="t" x="243" y="56" text-anchor="middle">Progress in IDB?</text>
+    <text class="s" x="243" y="72" text-anchor="middle">IndexedDB record</text>
+
+    <path class="e" d="M318,60 L356,60"/>
+    <text class="l" x="337" y="52" text-anchor="middle">no</text>
+    <rect class="bx" x="358" y="34" width="118" height="52" rx="10"/>
+    <text class="t" x="417" y="56" text-anchor="middle">Welcome</text>
+    <text class="s" x="417" y="72" text-anchor="middle">first run only</text>
+
+    <path class="e" d="M476,60 L514,60"/>
+    <rect class="bx" x="516" y="34" width="130" height="52" rx="10"/>
+    <text class="t" x="581" y="56" text-anchor="middle">Lesson Map</text>
+    <text class="s" x="581" y="72" text-anchor="middle">resume card on top</text>
+
+    <path class="e" d="M646,60 L684,60"/>
+    <rect class="bx" x="686" y="34" width="170" height="52" rx="10"/>
+    <text class="t" x="771" y="56" text-anchor="middle">Lesson Player</text>
+    <text class="s" x="771" y="72" text-anchor="middle">Hook · Explore · Check</text>
+
+    <path class="e" d="M856,60 L894,60"/>
+    <rect class="bx" x="896" y="34" width="96" height="52" rx="10"/>
+    <text class="t" x="944" y="56" text-anchor="middle">Submit</text>
+    <text class="s" x="944" y="72" text-anchor="middle">freeze draft</text>
+
+    <path class="e" d="M992,60 L1014,60"/>
+    <rect class="bxa" x="1016" y="34" width="92" height="52" rx="10"/>
+    <text class="t" x="1062" y="56" text-anchor="middle">Verdict</text>
+    <text class="s" x="1062" y="72" text-anchor="middle">local · &lt;100 ms</text>
+
+    <!-- returning path: decision -> map -->
+    <path class="eb" d="M243,86 L243,128 L581,128 L581,90"/>
+    <text class="l" x="412" y="122" text-anchor="middle">yes — returning learner</text>
+
+    <!-- Explain branch down -->
+    <path class="eb" d="M944,86 L944,170"/>
+    <text class="l" x="990" y="130" text-anchor="middle">Explain step</text>
+    <text class="l" x="990" y="144" text-anchor="middle">AND online</text>
+
+    <rect class="bxb" x="820" y="172" width="250" height="56" rx="10"/>
+    <text class="t" x="945" y="194" text-anchor="middle">Coach call</text>
+    <text class="s" x="945" y="210" text-anchor="middle">POST /api/feedback → Go → provider chain</text>
+
+    <path class="eb" d="M945,228 L945,276"/>
+    <rect class="bxa" x="820" y="278" width="250" height="56" rx="10"/>
+    <text class="t" x="945" y="300" text-anchor="middle">Feedback card</text>
+    <text class="s" x="945" y="316" text-anchor="middle">quotes learner's words · names misconception</text>
+
+    <path class="e" d="M945,334 L945,382"/>
+    <rect class="bx" x="820" y="384" width="250" height="56" rx="10"/>
+    <text class="t" x="945" y="406" text-anchor="middle">Next-step card</text>
+    <text class="s" x="945" y="422" text-anchor="middle">Continue · Review this idea · Try a harder one</text>
+
+    <!-- loop back to player -->
+    <path class="eg" d="M820,412 L600,412 L600,88"/>
+    <text class="l" x="710" y="406" text-anchor="middle">Continue → next step</text>
+
+    <!-- fallback branch -->
+    <path class="er" d="M1016,60 L1062,60 L1062,480 L1070,480"/>
+    <rect class="bxr" x="820" y="452" width="250" height="56" rx="10"/>
+    <text class="t" x="945" y="474" text-anchor="middle">Fallback card + Retry</text>
+    <text class="s" x="945" y="490" text-anchor="middle">offline · timeout 10 s · error</text>
+    <path class="er" d="M820,206 L784,206 L784,470 L818,470"/>
+    <text class="l" x="778" y="300" text-anchor="end">timeout / 5xx / 429</text>
+
+    <!-- Lesson complete / spine complete -->
+    <path class="e" d="M700,86 L700,560 L520,560"/>
+    <rect class="bx" x="300" y="534" width="218" height="52" rx="10"/>
+    <text class="t" x="409" y="556" text-anchor="middle">Lesson Complete sheet</text>
+    <text class="s" x="409" y="572" text-anchor="middle">→ Map, next lesson unlocked</text>
+
+    <path class="e" d="M300,560 L250,560"/>
+    <rect class="bxa" x="16" y="534" width="232" height="52" rx="10"/>
+    <text class="t" x="132" y="556" text-anchor="middle">Spine Complete</text>
+    <text class="s" x="132" y="572" text-anchor="middle">dot → line → boundary → neuron → next word</text>
+
+    <!-- legend -->
+    <circle cx="40" cy="470" r="5" fill="#34d399"/><text class="s" x="52" y="474">success path</text>
+    <circle cx="160" cy="470" r="5" fill="#4f8ff7"/><text class="s" x="172" y="474">Coach / async path</text>
+    <circle cx="320" cy="470" r="5" fill="#f87171"/><text class="s" x="332" y="474">degraded path — never an error screen</text>
+  </svg>
+  </div>
+  <div class="note"><b>Offline:</b> the entire spine, all canvases, all instant verdicts, mastery and resume work from IndexedDB. Only Coach feedback needs the network — and when it can't be reached the learner sees a fallback hint plus “Try Coach again”.</div>
+</section>
+
+<!-- ─────────────────────────── SYSTEM ARCHITECTURE ─────────────────────────── -->
+<section id="arch">
+  <h2><span class="n">05</span> System architecture</h2>
+  <p class="sub">Two planes that never mix: the <b>build plane</b> is how we satisfy the hackathon's Nexus requirement; the <b>runtime plane</b> is the product.</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 1120 760" role="img" aria-label="System architecture diagram">
+    <defs>
+      <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5c6b7e"/></marker>
+      <marker id="a2g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#34d399"/></marker>
+      <style>
+        .box{fill:#111821;stroke:#2a3a4d;stroke-width:1.2}
+        .boxg{fill:#0c1a14;stroke:#1d4d38;stroke-width:1.2}
+        .boxb{fill:#0b1524;stroke:#1d3a63;stroke-width:1.2}
+        .boxa{fill:#1a1408;stroke:#5b4315;stroke-width:1.2}
+        .plane{fill:none;stroke:#1f2b38;stroke-width:1.2;stroke-dasharray:5 5}
+        .plabel{fill:#5c6b7e;font-size:10.5px;letter-spacing:.14em;font-weight:700}
+        .tt{fill:#e6edf3;font-size:13px;font-weight:650}
+        .ss{fill:#8b9bb0;font-size:10.5px}
+        .mm{fill:#c9d6e3;font-size:10.5px;font-family:ui-monospace,Menlo,Consolas,monospace}
+        .ar{stroke:#5c6b7e;stroke-width:1.4;fill:none;marker-end:url(#a2)}
+        .arg{stroke:#34d399;stroke-width:1.4;fill:none;marker-end:url(#a2g)}
+      </style>
+    </defs>
+
+    <!-- BUILD PLANE -->
+    <rect class="plane" x="8" y="8" width="1104" height="176" rx="14"/>
+    <text class="plabel" x="26" y="30">BUILD PLANE — HACKATHON REQUIREMENT (NEXUS USE PROOF)</text>
+
+    <rect class="box" x="26" y="48" width="210" height="64" rx="10"/>
+    <text class="tt" x="131" y="74" text-anchor="middle">Claude Code / Codex</text>
+    <text class="ss" x="131" y="92" text-anchor="middle">the coding agent</text>
+
+    <path class="ar" d="M236,80 L286,80"/>
+    <text class="mm" x="261" y="72" text-anchor="middle">nexus login</text>
+    <text class="mm" x="261" y="94" text-anchor="middle">nexus claude</text>
+
+    <rect class="boxa" x="288" y="48" width="290" height="64" rx="10"/>
+    <text class="tt" x="433" y="74" text-anchor="middle">Fireworks Nexus · Nexus Auto</text>
+    <text class="ss" x="433" y="92" text-anchor="middle">model id: auto · routes each coding turn</text>
+
+    <path class="ar" d="M578,80 L628,80"/>
+    <rect class="box" x="630" y="48" width="220" height="64" rx="10"/>
+    <text class="tt" x="740" y="74" text-anchor="middle">Analytics + Savings</text>
+    <text class="ss" x="740" y="92" text-anchor="middle">dashboards · screenshots per builder</text>
+
+    <path class="ar" d="M850,80 L900,80"/>
+    <rect class="box" x="902" y="48" width="194" height="64" rx="10"/>
+    <text class="tt" x="999" y="74" text-anchor="middle">HackerSquad</text>
+    <text class="ss" x="999" y="92" text-anchor="middle">submission + proof</text>
+
+    <path class="ar" d="M433,112 L433,140"/>
+    <rect class="boxg" x="288" y="142" width="440" height="34" rx="9"/>
+    <text class="ss" x="508" y="163" text-anchor="middle">github.com/ADITHYAG73/TeamAGI — public repo → judges</text>
+
+    <!-- RUNTIME PLANE -->
+    <rect class="plane" x="8" y="202" width="1104" height="550" rx="14"/>
+    <text class="plabel" x="26" y="224">RUNTIME PLANE — THE PRODUCT</text>
+
+    <!-- Phone PWA -->
+    <rect class="boxb" x="26" y="242" width="262" height="310" rx="14"/>
+    <text class="tt" x="157" y="268" text-anchor="middle">Phone · PWA</text>
+    <text class="ss" x="157" y="285" text-anchor="middle">React + Vite + TypeScript</text>
+    <line x1="46" y1="298" x2="268" y2="298" stroke="#1d3a63"/>
+    <text class="mm" x="46" y="320">lesson player</text>
+    <text class="ss" x="46" y="336">6 primitives · SVG canvas</text>
+    <text class="mm" x="46" y="362">local evaluator</text>
+    <text class="ss" x="46" y="378">instant verdict · &lt; 100 ms</text>
+    <text class="mm" x="46" y="404">IndexedDB</text>
+    <text class="ss" x="46" y="420">attempts · mastery · resume · cache</text>
+    <text class="mm" x="46" y="446">service worker</text>
+    <text class="ss" x="46" y="462">offline-first shell + content</text>
+    <text class="mm" x="46" y="488">manifest</text>
+    <text class="ss" x="46" y="504">standalone · maskable icons</text>
+    <text class="ss" x="46" y="532" fill="#8b9bb0">no auth · no account · no tracking</text>
+
+    <!-- arrow phone -> go -->
+    <path class="arg" d="M288,400 L346,400"/>
+    <text class="mm" x="317" y="392" text-anchor="middle">POST</text>
+    <text class="mm" x="317" y="416" text-anchor="middle">/api/feedback</text>
+    <text class="ss" x="317" y="432" text-anchor="middle">only on Explain steps</text>
+
+    <!-- Go backend -->
+    <rect class="box" x="348" y="242" width="330" height="310" rx="14"/>
+    <text class="tt" x="513" y="268" text-anchor="middle">Go backend — one static binary</text>
+    <text class="ss" x="513" y="285" text-anchor="middle">stdlib net/http · go:embed · ~20 MB</text>
+    <line x1="368" y1="298" x2="658" y2="298" stroke="#2a3a4d"/>
+    <text class="mm" x="368" y="320">GET /api/healthz · readyz</text>
+    <text class="ss" x="368" y="336">liveness · readiness (never calls upstream)</text>
+    <text class="mm" x="368" y="362">GET /api/config</text>
+    <text class="ss" x="368" y="378">provider name · limits · feature flags</text>
+    <text class="mm" x="368" y="404">POST /api/feedback</text>
+    <text class="ss" x="368" y="420">validate → cache → provider chain → store</text>
+    <text class="mm" x="368" y="446">GET /api/metrics</text>
+    <text class="ss" x="368" y="462">counters · latency histograms · no PII</text>
+    <text class="mm" x="368" y="488">middleware</text>
+    <text class="ss" x="368" y="504">request-id · recover · log · timeout · origin</text>
+    <text class="ss" x="368" y="520">rate-limit · 64 KiB body cap</text>
+    <text class="ss" x="368" y="542" fill="#f5a623">server builds prompts from embedded content</text>
+
+    <!-- arrow go -> chain -->
+    <path class="arg" d="M678,400 L736,400"/>
+    <text class="mm" x="707" y="392" text-anchor="middle">Explainer</text>
+    <text class="mm" x="707" y="416" text-anchor="middle">interface</text>
+
+    <!-- Provider chain -->
+    <rect class="boxg" x="738" y="242" width="358" height="310" rx="14"/>
+    <text class="tt" x="917" y="268" text-anchor="middle">Provider chain</text>
+    <text class="ss" x="917" y="285" text-anchor="middle">one interface · swappable by one env var</text>
+    <line x1="758" y1="298" x2="1076" y2="298" stroke="#1d4d38"/>
+
+    <rect class="box" x="758" y="310" width="318" height="44" rx="9"/>
+    <text class="mm" x="770" y="329" fill="#34d399">1 · cache hit</text>
+    <text class="ss" x="770" y="345">embedded seed + runtime write-through · &lt; 5 ms</text>
+
+    <rect class="boxb" x="758" y="362" width="318" height="44" rx="9"/>
+    <text class="mm" x="770" y="381" fill="#4f8ff7">2 · live primary — Fireworks API</text>
+    <text class="ss" x="770" y="397">Nexus-scoped key · model auto · 4.5 s</text>
+
+    <rect class="boxb" x="758" y="414" width="318" height="44" rx="9"/>
+    <text class="mm" x="770" y="433" fill="#a78bfa">3 · live secondary</text>
+    <text class="ss" x="770" y="449">platform key / free-tier OpenAI-compatible · 3.5 s</text>
+
+    <rect class="boxa" x="758" y="466" width="318" height="38" rx="9"/>
+    <text class="mm" x="770" y="484" fill="#f5a623">4 · archetype cache</text>
+    <text class="ss" x="770" y="498">per-misconception precomputed feedback</text>
+
+    <rect class="box" x="758" y="512" width="318" height="30" rx="9"/>
+    <text class="mm" x="770" y="531" fill="#f87171">5 · stub — deterministic · always works</text>
+
+    <!-- Fireworks API box under chain -->
+    <rect class="boxa" x="738" y="584" width="358" height="72" rx="12"/>
+    <text class="tt" x="917" y="610" text-anchor="middle">Fireworks API · api.fireworks.ai/inference/v1</text>
+    <text class="ss" x="917" y="628" text-anchor="middle">OpenAI-compatible chat completions · model auto (Nexus key)</text>
+    <text class="ss" x="917" y="644" text-anchor="middle">or explicit open model (platform key) · JSON response · T 0.2</text>
+    <path class="arg" d="M917,552 L917,582"/>
+
+    <!-- bottom notes -->
+    <rect class="box" x="26" y="584" width="652" height="72" rx="12"/>
+    <text class="tt" x="42" y="608">No database · no auth · no servers to babysit</text>
+    <text class="ss" x="42" y="626">Progress lives in IndexedDB on the device. Server cache is in-memory (bounded TTL+LRU).</text>
+    <text class="ss" x="42" y="642">Managed Postgres is a later option behind an interface, only if cross-device sync is ever needed.</text>
+
+    <!-- key note -->
+    <rect class="boxa" x="26" y="672" width="1070" height="62" rx="12"/>
+    <text class="tt" x="42" y="696" fill="#f5a623">Key reality (verified 2026-12-15):</text>
+    <text class="ss" x="42" y="714">Official docs: Nexus and the Fireworks platform have separate accounts and billing. Fireworks CM (Discord #nexus): the Nexus Pass gives a Nexus-scoped key that works with the default Fireworks endpoint but only supports model auto —</text>
+    <text class="ss" x="42" y="728">for user-end inference in an application they recommend a Fireworks Platform key instead. The chain supports both; which one we ship as primary is one env var.</text>
+  </svg>
+  </div>
+</section>
+
+<!-- ─────────────────────────── LADDER ─────────────────────────── -->
+<section id="ladder">
+  <h2><span class="n">06</span> Feedback fallback ladder</h2>
+  <p class="sub">Every <code>POST /api/feedback</code> walks this ladder. The response's <code>source</code> and <code>degraded</code> fields always tell the truth, and the UI shows “Live” only when it was live.</p>
+  <div class="ladder">
+    <div class="rung r0"><div class="tag">L0 · &lt; 5 ms</div><h4>Cache hit</h4><p>Exact cache key in the embedded seed or runtime store. Demo script pre-warmed.</p></div>
+    <div class="rung r1"><div class="tag">L1 · 4.5 s</div><h4>Live primary</h4><p>Fireworks API with the Nexus-scoped key, model <code>auto</code>. One retry on retryable errors, one repair turn on bad JSON.</p></div>
+    <div class="rung r2"><div class="tag">L2 · 3.5 s</div><h4>Live secondary</h4><p>Platform key with an explicit open model, or a free-tier OpenAI-compatible provider — same code path.</p></div>
+    <div class="rung r3"><div class="tag">L3 · &lt; 5 ms</div><h4>Archetype cache</h4><p>Local keyword rules map the answer to a misconception tag; serves the precomputed feedback for that tag.</p></div>
+    <div class="rung r4"><div class="tag">L4 · &lt; 1 ms</div><h4>Stub</h4><p>Deterministic template that still quotes the learner's words. Never fails. <code>degraded: true</code>.</p></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Circuit breaker</h3><p>Open after 5 consecutive upstream failures; half-open probe after 30 s. A dead provider is skipped in &lt; 1 ms.</p></div>
+    <div class="card"><h3>Cost ceilings</h3><p>Global daily live-call cap (500 default) · per-IP buckets · 4-slot concurrency semaphore · server-side prompts only.</p></div>
+    <div class="card"><h3>Validation</h3><p>Closed enums for verdict/tag/action; <code>next_step.step_id</code> checked against the lesson graph; feedback ≤ 55 words; evidence quote must come from the learner's answer.</p></div>
+  </div>
+</section>
+
+<!-- ─────────────────────────── STACK ─────────────────────────── -->
+<section id="stack">
+  <h2><span class="n">07</span> Stack, repo layout &amp; deploy</h2>
+  <p class="sub">Decided: Go backend (Tushar's language) + static TypeScript PWA, one repo, one deploy. No database. No native Kotlin.</p>
+  <div class="grid g2">
+    <div>
+      <pre><span class="c"># repo layout</span>
+TeamAGI/
+├── README.md            <span class="c"># judge-facing: 3-command run</span>
+├── Makefile             <span class="c"># single entry point</span>
+├── Dockerfile · fly.toml
+├── <span class="k">web/</span>                 <span class="c"># Vite + React + TS PWA</span>
+│   └── src/{content,runtime,primitives,viz,screens}
+├── <span class="k">server/</span>              <span class="c"># Go module, stdlib net/http</span>
+│   ├── cmd/server/main.go
+│   └── internal/{httpapi,feedback,provider,cache,ratelimit,content,obs,web}
+├── <span class="k">content/</span>             <span class="c"># lessons, lemonade-10, cache_seed.json</span>
+├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · COMPLIANCE</span>
+├── scripts/             <span class="c"># smoke · seed-cache · check-secrets</span>
+└── .github/workflows/   <span class="c"># ci.yml · uptime.yml</span></pre>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr;gap:12px">
+      <div class="card"><h3 class="accent-blue">Deploy — Fly.io</h3><p>One 256 MB <code>shared-cpu-1x</code> machine, always on (~$2–3/mo inside the Free plan allowance, per Fly docs). No cold start — judges open a phone link and it answers. Multi-stage Docker: node builds web → Go embeds it → distroless runs one binary. <code>fly secrets set</code> for the key.</p></div>
+      <div class="card"><h3 class="accent-amber">Judge reproducibility</h3><p><code>git clone … &amp;&amp; make dev</code> — runs with the stub provider, no API key needed. Live model: copy <code>.env.example</code> → <code>.env</code>, set <code>PROVIDER</code> and the key, <code>make dev</code>.</p></div>
+      <div class="card"><h3 class="accent-green">Observability</h3><p>JSON logs to stdout (request id on every line, never prompts/answers/keys); <code>/api/metrics</code> counters + histograms; <code>/api/readyz</code> for a one-screen health view; GitHub Actions uptime ping every 10 min.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────── JUDGING ─────────────────────────── -->
+<section id="judging">
+  <h2><span class="n">08</span> Judging alignment — Indie track</h2>
+  <p class="sub">Weights from the Dec 14 kickoff slides. (<code>/rules</code> §9 still says “pending” — re-check before submitting.)</p>
+  <div class="card">
+    <div class="barrow"><span>User value</span><div class="bar"><i style="width:40%;background:linear-gradient(90deg,#f5a623,#ffd28a)"></i></div><span class="pct">40%</span></div>
+    <div class="barrow"><span>Technical execution</span><div class="bar"><i style="width:30%;background:linear-gradient(90deg,#4f8ff7,#93b8ff)"></i></div><span class="pct">30%</span></div>
+    <div class="barrow"><span>Presentation &amp; demo</span><div class="bar"><i style="width:25%;background:linear-gradient(90deg,#a78bfa,#c9b8ff)"></i></div><span class="pct">25%</span></div>
+    <div class="barrow"><span>Documentation</span><div class="bar"><i style="width:5%;background:linear-gradient(90deg,#34d399,#7ee8c4)"></i></div><span class="pct">5%</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>Must-have proof before submission</h3>
+      <ul class="clean">
+        <li><b>Public GitHub repo</b> — currently private ⚠️</li>
+        <li><b>Demo video</b> in 4 parts: problem · walkthrough · working demo · “My favorite feature about Fireworks Nexus is…”</li>
+        <li><b>Human-recorded</b> — AI-generated video and voices are prohibited</li>
+        <li><b>Nexus Analytics + Savings screenshots from EACH builder's account</b> (Aditya + Tushar)</li>
+        <li>Builder list, track (Indie), coding agent, model option</li>
+        <li>AI-assistance disclosure + prior-work credits</li>
+        <li>Submit on HackerSquad by <b>Dec 21 07:59 UTC = Dec 20 11:59 PM PST</b></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What the demo must show, per criterion</h3>
+      <ul class="clean">
+        <li><b>User value (40%)</b> — full spine on screen + Coach reacting to the learner's own words</li>
+        <li><b>Technical execution (30%)</b> — live phone demo + the airplane-mode fallback → recovery moment</li>
+        <li><b>Presentation (25%)</b> — the exact 4-part script, human voice, concrete Nexus connection</li>
+        <li><b>Documentation (5%)</b> — 3-command run with no key, env names, model settings, disclosures</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────── PLAN ─────────────────────────── -->
+<section id="plan">
+  <h2><span class="n">09</span> Five-day plan</h2>
+  <p class="sub">Today is Tue Dec 15. Submissions open Fri Dec 18 16:00 UTC. Deadline Mon Dec 21 07:59 UTC.</p>
+  <div class="tl">
+    <div class="day today"><div class="d">TUE · DEC 15</div><h4>Architecture + scaffold</h4><p>Freeze schema; repo skeleton; CI; this page.</p></div>
+    <div class="day"><div class="d">WED · DEC 16</div><h4>L1 + L2 + runtime</h4><p>First primitives; local evaluator; Go /api/feedback with stub provider.</p></div>
+    <div class="day"><div class="d">THU · DEC 17</div><h4>L3–L5 + provider chain</h4><p>Remaining primitives; nexus + freealt + cache + stub; IndexedDB; PWA shell.</p></div>
+    <div class="day"><div class="d">FRI · DEC 18</div><h4>Freeze + deploy</h4><p>Prompt freeze; pre-warm cache; Fly deploy; secret scan; repo public; README. Submissions open 16:00 UTC.</p></div>
+    <div class="day"><div class="d">SAT · DEC 19</div><h4>Record + upload</h4><p>Phone dry run; 3-minute demo; upload to HackerSquad.</p></div>
+    <div class="day dl"><div class="d">SUN · DEC 20</div><h4>Submit by 11:59 PM PST</h4><p>Final checks; Nexus screenshots from both builders; submit before 07:59 UTC Dec 21.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3 class="accent-red">Top risks</h3>
+      <ul class="clean">
+        <li><b>No usable runtime key / provider outage</b> → provider interface, free-tier adapters, pre-warmed cache, local Ollama, stub</li>
+        <li><b>Public link + server key abused</b> → server-built prompts, caps, rate limits, circuit breaker, account spend limit</li>
+        <li><b>Content authoring is the bottleneck</b> → schema frozen day 1; L1 + L2 first; 3-lesson cut ladder</li>
+        <li><b>Repo private / secret in history at deadline</b> → fresh-clone dry run; secret scan; flip public before submitting</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="accent-amber">Open questions (re-check Dec 18–20)</h3>
+      <ul class="clean">
+        <li>Video length limit, captions, presenter rules — official pages say “pending”</li>
+        <li>Exact HackerSquad intake link and instructions</li>
+        <li>Final judging weights — rules say pending; slides say 40/30/25/5</li>
+        <li>Whether the Nexus-scoped key (model <code>auto</code> only) may be used for in-app inference in the demo</li>
+        <li>Whether the Nexus Pass includes any platform inference credits</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>TeamAGI · branch <span class="mono">ag-nexus-hakcathon</span> · docs: ARCHITECTURE.md · PRODUCT.md · COMPLIANCE.md</div>
+  <div>Design agreed 2026-12-15 · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
+</footer>
+
+</div>
+</body>
+</html>
