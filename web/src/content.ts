@@ -234,6 +234,54 @@ export const LESSONS: Lesson[] = [
         coach: false,
       },
     ],
+    stretch: {
+      id: 'regression.stretch',
+      kind: 'check',
+      title: 'Drop the outlier',
+      prompt:
+        'Your best-fit line leaves day 7 (27 °C, $4.00, 22 cups) about 10 cups below the line. Suppose day 7 had never happened and you refit the line on the other nine days. What would change?',
+      conceptIds: ['reg.fit', 'reg.error'],
+      interaction: {
+        type: 'pick_one',
+        options: [
+          {
+            id: 'a',
+            label: 'The line gets slightly steeper and fits the other nine days far better — day 7 was the main source of error.',
+            reply: 'Yes. Day 7 sits farthest from the line, so it pulls the fit toward itself. Without it the error drops from about 12 to about 2.',
+          },
+          {
+            id: 'b',
+            label: 'Nothing — one day out of ten cannot move a best-fit line.',
+            reply: 'One day can move it a lot when it sits farthest from the line. Day 7 has the largest residual, so it pulls on both knobs.',
+          },
+          {
+            id: 'c',
+            label: 'The new line would pass exactly through all nine remaining dots.',
+            tag: 'REG_BEST_FIT_MUST_TOUCH_ALL',
+            reply: 'The other nine days are still scattered. Best fit means smallest total error, not zero error.',
+          },
+          {
+            id: 'd',
+            label: 'The line would get flatter, because the hottest point was pulling it up.',
+            reply: 'Day 7 sits below the line, not above it. Removing it makes the line a little steeper, not flatter.',
+          },
+        ],
+      },
+      rubric: { type: 'choice', correct: 'a' },
+      hints: [
+        'Look at where day 7 sits relative to the line: above it or below it?',
+        'The error is built from squared misses — which day misses by the most?',
+      ],
+      misconceptions: ['REG_BEST_FIT_MUST_TOUCH_ALL'],
+      feedback: {
+        correct: 'Right: the outlier was doing most of the pulling. Best fit is a compromise, and one far-off day can tilt it.',
+        partial: '',
+        incorrect: 'Start from day 7: it has the largest residual, so removing it changes the fit.',
+      },
+      coach: false,
+      explanation:
+        'Day 7 has the largest residual (about −10 cups), so the squared error is dominated by it. Refit on the other nine days, the slope rises from about 2.50 to 2.59 cups per °C and the error falls from about 12.3 to about 2.0.',
+    },
   },
   {
     id: 'classification',
@@ -339,6 +387,51 @@ export const LESSONS: Lesson[] = [
         coach: true,
       },
     ],
+    stretch: {
+      id: 'classification.stretch',
+      kind: 'check',
+      title: 'Why 9 out of 10?',
+      prompt:
+        'The best straight boundary gets 9 of the 10 days right: day 7 (27 °C, $4.00) did not sell out, while hotter, cheaper days did. Why can no straight boundary get all ten?',
+      conceptIds: ['cls.boundary'],
+      interaction: {
+        type: 'pick_one',
+        options: [
+          {
+            id: 'a',
+            label: 'Day 7 sits among sold-out days but has the opposite label, so any straight line that catches it must misplace another day.',
+            reply: 'Exactly. This is not a training problem — the two classes cannot be split by one straight line, so the model settles for the best compromise.',
+          },
+          {
+            id: 'b',
+            label: 'Because the line has not been trained long enough yet.',
+            reply: 'This boundary is not found by training steps — you dragged it. Moving or tilting it always misplaces at least one day.',
+          },
+          {
+            id: 'c',
+            label: 'Because the boundary is only allowed to be horizontal.',
+            reply: 'Tilted boundaries were allowed too — one can catch day 7, but then day 4 slips to the wrong side. Still 9 out of 10.',
+          },
+          {
+            id: 'd',
+            label: 'Because ten days is too few — with more days a straight line would split these ten perfectly.',
+            tag: 'CLS_PERFECT_SEPARATION',
+            reply: 'More days would not change where these ten sit. Day 7 is on the wrong side of the pattern for any straight line.',
+          },
+        ],
+      },
+      rubric: { type: 'choice', correct: 'a' },
+      hints: ['Try to tilt the line so it catches day 7. What happens to day 4?', 'A straight line can only divide the plane into two halves.'],
+      misconceptions: ['CLS_PERFECT_SEPARATION'],
+      feedback: {
+        correct: 'Right: the data is not perfectly separable by a straight line, so the best boundary is a compromise — 9 out of 10.',
+        partial: '',
+        incorrect: 'Think about tilting the line to catch day 7 — another day has to move to the wrong side.',
+      },
+      coach: false,
+      explanation:
+        'Day 7 (27 °C, $4.00) is a hot, expensive day that did not sell out, sitting among sold-out days. Any straight line that puts it on the "not sold out" side also puts at least one sold-out day there, so 9 out of 10 is the ceiling.',
+    },
   },
   {
     id: 'neuron',
@@ -419,6 +512,54 @@ export const LESSONS: Lesson[] = [
         coach: false,
       },
     ],
+    stretch: {
+      id: 'neuron.stretch',
+      kind: 'check',
+      title: 'Remove the squashing',
+      prompt:
+        'Two neurons are combined to get all ten days right: z₁ = temp − 23.5 and z₂ = temp − 3.5·price − 13.4. If we delete the activation and just add them, z = z₁ + z₂, what boundary do we get?',
+      conceptIds: ['neuron.activation', 'neuron.weights'],
+      interaction: {
+        type: 'pick_one',
+        options: [
+          {
+            id: 'a',
+            label: 'Still one straight line — adding two linear scores gives another linear score.',
+            reply: 'Exactly. z = 2·temp − 3.5·price − 36.9 is a single straight boundary: no corner, no bend.',
+          },
+          {
+            id: 'b',
+            label: 'A corner, like the two-neuron picture.',
+            tag: 'NEURON_ACTIVATION_COSMETIC',
+            reply: 'The corner came from the activation squashing each neuron before combining. Without it, the two lines simply add into one line.',
+          },
+          {
+            id: 'c',
+            label: 'A curve that gets all ten days right.',
+            reply: 'Adding two linear expressions cannot curve. Only the nonlinear activation makes bending possible.',
+          },
+          {
+            id: 'd',
+            label: 'No boundary at all — the neuron stops producing a number.',
+            reply: 'It still produces a number: z = z₁ + z₂ = 2·temp − 3.5·price − 36.9. It is just a single straight boundary again.',
+          },
+        ],
+      },
+      rubric: { type: 'choice', correct: 'a' },
+      hints: [
+        'Write z₁ + z₂ and collect the temp, price and constant terms.',
+        'Adding two expressions of the form a·temp + b·price + c gives another a·temp + b·price + c.',
+      ],
+      misconceptions: ['NEURON_ACTIVATION_COSMETIC'],
+      feedback: {
+        correct: 'Right: without the activation, stacking collapses back into a single straight boundary.',
+        partial: '',
+        incorrect: 'Add the two scores term by term and look at the shape of the result.',
+      },
+      coach: false,
+      explanation:
+        'z₁ + z₂ = (temp − 23.5) + (temp − 3.5·price − 13.4) = 2·temp − 3.5·price − 36.9 — a single straight boundary. The activation is what makes stacking nonlinear.',
+    },
   },
   {
     id: 'training',
@@ -517,6 +658,52 @@ export const LESSONS: Lesson[] = [
         coach: true,
       },
     ],
+    stretch: {
+      id: 'training.stretch',
+      kind: 'check',
+      title: 'Why does it blow up?',
+      prompt: 'At learning rate 2.0 the loss climbs higher with every step instead of falling. Why does a huge learning rate make the loss diverge?',
+      conceptIds: ['train.lr', 'train.gradient'],
+      interaction: {
+        type: 'pick_one',
+        options: [
+          {
+            id: 'a',
+            label: 'Each step is wider than the valley, so it lands higher on the far side where the slope is steeper — the next step overshoots even further.',
+            reply: 'Exactly. Overshoot feeds on itself: a bigger overshoot gives a steeper slope, which gives a bigger next step.',
+          },
+          {
+            id: 'b',
+            label: 'Bigger steps always reach the bottom faster, so the loss only looks higher at first.',
+            tag: 'TRAIN_LR_ALWAYS_FASTER',
+            reply: 'A bigger step is only faster until it overshoots. At 2.0 every step lands higher than the one before it.',
+          },
+          {
+            id: 'c',
+            label: 'The loss is really accuracy, so a rising loss just means the steps were large.',
+            tag: 'TRAIN_LOSS_IS_ACCURACY',
+            reply: 'Loss measures how far off the predictions are, so higher is worse. Here the predictions really are getting worse.',
+          },
+          {
+            id: 'd',
+            label: 'The gradient already points at the answer, so the step size cannot change where it lands.',
+            tag: 'TRAIN_GRADIENT_IS_THE_ANSWER',
+            reply: 'The gradient only points downhill from where you are. With a step of 2.0 you go past the bottom, and the gradient at the new spot points back the other way.',
+          },
+        ],
+      },
+      rubric: { type: 'choice', correct: 'a' },
+      hints: ['Picture the loss valley: what happens if one step is wider than the valley?', 'After an overshoot, is the next gradient bigger or smaller?'],
+      misconceptions: ['TRAIN_LR_ALWAYS_FASTER', 'TRAIN_LOSS_IS_ACCURACY', 'TRAIN_GRADIENT_IS_THE_ANSWER'],
+      feedback: {
+        correct: 'Right: overshoot feeds on itself — bigger overshoot, steeper slope, bigger next step.',
+        partial: '',
+        incorrect: 'Follow one step past the bottom of the valley: where do you land, and what does the next gradient look like?',
+      },
+      coach: false,
+      explanation:
+        'Gradient descent moves by −learning rate × gradient. When the rate is too large, one step crosses the bottom and lands higher up the other wall; the slope there is steeper, so the next step is even bigger. The loss grows step after step until it diverges.',
+    },
   },
   {
     id: 'next-token',
@@ -633,6 +820,54 @@ export const LESSONS: Lesson[] = [
         coach: true,
       },
     ],
+    stretch: {
+      id: 'next-token.stretch',
+      kind: 'check',
+      title: 'Temperature zero',
+      prompt: 'You set temperature to 0 and generate three times from the same prompt. All three outputs are identical. Why does temperature 0 make the output deterministic?',
+      conceptIds: ['tok.sampling', 'tok.distribution'],
+      interaction: {
+        type: 'pick_one',
+        options: [
+          {
+            id: 'a',
+            label: 'As temperature approaches 0, the top token takes essentially all the probability, so every sample picks the same word.',
+            reply: 'Exactly. Temperature sharpens the bars until the tallest one is about 100% — the draw always lands there.',
+          },
+          {
+            id: 'b',
+            label: 'At temperature 0 the model stops sampling and plans the whole sentence in advance.',
+            tag: 'TOK_HAS_A_PLAN',
+            reply: 'There is still no plan: it predicts one token at a time, appends it, and predicts again. The bars just become certain at each step.',
+          },
+          {
+            id: 'c',
+            label: 'It is a coincidence — the model stays random at every temperature.',
+            reply: 'At higher temperatures it is random; at 0 the distribution becomes so sharp that the top token is picked almost every time.',
+          },
+          {
+            id: 'd',
+            label: 'At temperature 0 the model understands which word fits best, so it always chooses that one.',
+            tag: 'TOK_UNDERSTANDS_MEANING',
+            reply: 'It is not understanding — it is the maths of temperature reshaping the bars until one token holds all the probability.',
+          },
+        ],
+      },
+      rubric: { type: 'choice', correct: 'a' },
+      hints: [
+        'Remember how temperature reshapes the bars: lower makes the tallest bar taller.',
+        'What happens to the other tokens’ probabilities as temperature reaches 0?',
+      ],
+      misconceptions: ['TOK_HAS_A_PLAN', 'TOK_UNDERSTANDS_MEANING'],
+      feedback: {
+        correct: 'Right: temperature 0 collapses the distribution onto the top token, so sampling becomes deterministic.',
+        partial: '',
+        incorrect: 'Think about the bars: what does temperature do to the gap between the tallest bar and the rest?',
+      },
+      coach: false,
+      explanation:
+        'Temperature divides the log-probabilities before re-normalising, so p ∝ p^(1/T). As T approaches 0 the tallest bar approaches probability 1 and the others approach 0, so the draw always returns the same token — and the same text follows.',
+    },
   },
 ];
 

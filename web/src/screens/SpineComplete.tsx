@@ -1,11 +1,34 @@
+import { useState } from 'react';
 import { CONCEPT_LABELS, LESSONS } from '../content';
+import { buildJourneySummary, shareJourney, type ShareOutcome } from '../journey';
 import { MasteryRow } from './MasteryRow';
 import { conceptMastery } from '../math';
-import type { AttemptRecord } from '../types';
+import type { AttemptRecord, LessonId } from '../types';
 import { SpinePicture } from '../visuals';
 
-export function SpineComplete({ attempts, onMap }: { attempts: AttemptRecord[]; onMap: () => void }) {
+/** Planned tracks — NOT built yet. Plain list items: no buttons, no navigation. */
+const ROADMAP: { title: string; description: string }[] = [
+  { title: 'Deep Learning', description: 'Planned: layers, backpropagation, and training a small network.' },
+  { title: 'NLP', description: 'Planned: embeddings, attention, and transformers.' },
+  { title: 'Computer Vision', description: 'Planned: images as numbers, convolutions, and vision models.' },
+];
+
+const SHARE_MESSAGES: Record<ShareOutcome, string> = {
+  shared: 'Shared.',
+  copied: 'Copied — paste it anywhere.',
+  cancelled: 'Sharing cancelled.',
+  unavailable: 'Sharing isn’t available in this browser. Select the text below to copy it.',
+};
+
+export function SpineComplete({ completed, attempts, onMap }: { completed: LessonId[]; attempts: AttemptRecord[]; onMap: () => void }) {
   const mastery = conceptMastery(attempts, LESSONS);
+  const [shareOutcome, setShareOutcome] = useState<ShareOutcome | null>(null);
+  const summary = buildJourneySummary(completed, attempts);
+
+  async function onShare() {
+    setShareOutcome(await shareJourney(summary));
+  }
+
   return (
     <div className="screen spine-done">
       <main className="welcome-body">
@@ -20,6 +43,38 @@ export function SpineComplete({ attempts, onMap }: { attempts: AttemptRecord[]; 
             <MasteryRow key={c} label={CONCEPT_LABELS[c] ?? c} value={v} />
           ))}
         </ul>
+
+        <section className="share-block" aria-labelledby="share-title">
+          <h2 id="share-title">Share your journey</h2>
+          <p className="caption">A short summary built from your own progress — nothing you didn’t demonstrate.</p>
+          <button type="button" className="btn secondary wide" onClick={() => void onShare()} aria-label="Share your journey summary">
+            Share your journey
+          </button>
+          <p className={`share-status${shareOutcome === 'copied' || shareOutcome === 'shared' ? ' ok' : ''}`} role="status" aria-live="polite">
+            {shareOutcome ? SHARE_MESSAGES[shareOutcome] : ''}
+          </p>
+          {shareOutcome === 'unavailable' && (
+            <p className="share-fallback-text" tabIndex={0} aria-label="Journey summary to copy">
+              {summary}
+            </p>
+          )}
+        </section>
+
+        <section className="roadmap" aria-labelledby="roadmap-title">
+          <h2 id="roadmap-title">What’s next on the spine</h2>
+          <p className="caption">Planned only — these lessons are not built yet and can’t be played.</p>
+          <ul className="roadmap-list">
+            {ROADMAP.map((r) => (
+              <li key={r.title} className="roadmap-card">
+                <div className="roadmap-head">
+                  <h3>{r.title}</h3>
+                  <span className="chip chip-muted">Planned</span>
+                </div>
+                <p>{r.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
       <footer className="action-bar">
         <button type="button" className="btn primary wide" onClick={onMap}>

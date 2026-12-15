@@ -9,6 +9,7 @@ import { bucketMastery, conceptMastery } from './math';
 import { MasteryRow } from './screens/MasteryRow';
 import { canSubmit, initialAnswer, StepBody } from './screens/StepViews';
 import { newId, type Store } from './storage';
+import { StretchView } from './StretchView';
 import type { AttemptRecord, CoachState, FeedbackRequest, FeedbackResponse, Lesson, MisconceptionTag, Session } from './types';
 
 export interface LessonPlayerProps {
@@ -31,6 +32,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
   const step = lesson.steps[Math.min(session.stepIndex, 2)];
   const [coach, setCoach] = useState<CoachState>({ status: 'idle' });
   const [retryTip, setRetryTip] = useState<string | null>(null);
+  const [stretchOpen, setStretchOpen] = useState(false);
   const coachToken = useRef(0);
   const attemptIdRef = useRef<string | null>(null);
   const startedAt = useRef(Date.now());
@@ -44,6 +46,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
     coachToken.current++;
     setCoach({ status: 'idle' });
     setRetryTip(null);
+    setStretchOpen(false);
     startedAt.current = Date.now();
     window.scrollTo({ top: 0 });
   }, [lesson.id, session.stepIndex]);
@@ -155,7 +158,27 @@ export function LessonPlayer(props: LessonPlayerProps) {
   // ---------------------------------------------------------------- render
 
   if (session.phase === 'complete') {
-    return <LessonComplete lesson={lesson} attempts={props.attempts} onReview={() => dispatch({ type: 'GOTO', stepIndex: 1 })} onDone={(n) => props.onComplete(lesson.id, n)} />;
+    if (stretchOpen && lesson.stretch) {
+      return (
+        <StretchView
+          lesson={lesson}
+          stretch={lesson.stretch}
+          learnerId={props.learnerId}
+          attempts={props.attempts}
+          onAttempt={props.onAttempt}
+          onClose={() => setStretchOpen(false)}
+        />
+      );
+    }
+    return (
+      <LessonComplete
+        lesson={lesson}
+        attempts={props.attempts}
+        onReview={() => dispatch({ type: 'GOTO', stepIndex: 1 })}
+        onStretch={lesson.stretch ? () => setStretchOpen(true) : undefined}
+        onDone={(n) => props.onComplete(lesson.id, n)}
+      />
+    );
   }
 
   const r = session.result;
@@ -317,7 +340,19 @@ export function CoachCard({ state, online, wasOffline, onRetry }: { state: Coach
 
 // ------------------------------------------------------------------ Lesson complete sheet
 
-function LessonComplete({ lesson, attempts, onReview, onDone }: { lesson: Lesson; attempts: AttemptRecord[]; onReview: () => void; onDone: (n: 'map' | 'next') => void }) {
+function LessonComplete({
+  lesson,
+  attempts,
+  onReview,
+  onStretch,
+  onDone,
+}: {
+  lesson: Lesson;
+  attempts: AttemptRecord[];
+  onReview: () => void;
+  onStretch?: () => void;
+  onDone: (n: 'map' | 'next') => void;
+}) {
   const mastery = conceptMastery(attempts, LESSONS);
   const concepts = [...new Set(lesson.steps.flatMap((s) => s.conceptIds))];
   const weak = concepts.filter((c) => (mastery[c] ?? 0) < 0.6);
@@ -336,6 +371,11 @@ function LessonComplete({ lesson, attempts, onReview, onDone }: { lesson: Lesson
         {weak.length > 0 && (
           <button type="button" className="btn secondary wide" onClick={onReview}>
             Review: {CONCEPT_LABELS[weak[0]]}
+          </button>
+        )}
+        {onStretch && (
+          <button type="button" className="btn secondary wide" onClick={onStretch}>
+            Try a harder one
           </button>
         )}
         <div className="btn-col">

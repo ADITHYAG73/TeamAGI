@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { findStep, LESSONS } from './content';
+import { findStep, LESSON_BY_ID, LESSONS } from './content';
 import { evaluate, localFallbackResponse } from './evaluator';
-import { MISCONCEPTION_TAGS } from './types';
+import { conceptMastery } from './math';
+import { MISCONCEPTION_TAGS, type AttemptRecord } from './types';
 
 const step = (id: string) => {
   const s = findStep(id);
@@ -101,5 +102,85 @@ describe('local evaluator', () => {
     const wrong = evaluate(s, { kind: 'choice', optionId: 'a' });
     expect(wrong.tags).toEqual(['REG_BEST_FIT_MUST_TOUCH_ALL']);
     expect(evaluate(s, { kind: 'choice', optionId: 'b' }, { hintsUsed: 1, attempt: 1 }).score).toBeCloseTo(0.9);
+  });
+});
+
+describe('stretch challenges', () => {
+  it('every lesson has a well-formed pick_one stretch, separate from the 3 core steps', () => {
+    for (const l of LESSONS) {
+      expect(l.steps).toHaveLength(3);
+      const s = l.stretch;
+      expect(s, `${l.id} stretch`).toBeDefined();
+      if (!s) continue;
+      expect(s.id).toBe(`${l.id}.stretch`);
+      expect(s.interaction.type).toBe('pick_one');
+      expect(s.rubric.type).toBe('choice');
+      expect(s.title.length).toBeGreaterThan(0);
+      expect(s.prompt.length).toBeGreaterThan(20);
+      expect(s.explanation.length).toBeGreaterThan(20);
+      expect(s.hints.length).toBeGreaterThan(0);
+      expect(s.coach).toBe(false); // never calls /api/feedback
+      for (const t of s.misconceptions) expect(MISCONCEPTION_TAGS).toContain(t);
+      if (s.interaction.type !== 'pick_one' || s.rubric.type !== 'choice') continue;
+      const ids = s.interaction.options.map((o) => o.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids).toContain(s.rubric.correct);
+      for (const o of s.interaction.options) {
+        expect(o.label.length).toBeGreaterThan(0);
+        expect(o.reply.length).toBeGreaterThan(0);
+        if (o.tag) expect(MISCONCEPTION_TAGS).toContain(o.tag);
+      }
+      // The stretch is not one of the graded lesson steps, so findStep/session logic ignores it.
+      expect(findStep(s.id)).toBeNull();
+      expect(l.steps.map((st) => st.id)).not.toContain(s.id);
+    }
+  });
+
+  it('the local evaluator grades stretches: correct option correct, wrong options incorrect with their own reply/tag', () => {
+    for (const l of LESSONS) {
+      const s = l.stretch;
+      if (!s || s.interaction.type !== 'pick_one' || s.rubric.type !== 'choice') throw new Error('missing stretch ' + l.id);
+      const correct = s.rubric.correct;
+      const right = s.interaction.options.find((o) => o.id === correct);
+      const r = evaluate(s, { kind: 'choice', optionId: correct });
+      expect(r.outcome).toBe('correct');
+      expect(r.message).toBe(right?.reply);
+      for (const o of s.interaction.options.filter((x) => x.id !== correct)) {
+        const w = evaluate(s, { kind: 'choice', optionId: o.id });
+        expect(w.outcome).toBe('incorrect');
+        expect(w.message).toBe(o.reply);
+        expect(w.tags).toEqual(o.tag ? [o.tag] : []);
+      }
+    }
+  });
+
+  it('a recorded stretch attempt counts toward mastery, and skipping the stretch does not dilute it', () => {
+    const reg = LESSON_BY_ID.regression;
+    const stretch = reg.stretch;
+    if (!stretch) throw new Error('missing regression stretch');
+    const none = conceptMastery([], LESSONS);
+    expect(none['reg.error']).toBe(0);
+    const attempt: AttemptRecord = {
+      id: 's1',
+      learnerId: 'x',
+      lessonId: 'regression',
+      stepId: stretch.id,
+      conceptIds: stretch.conceptIds,
+      attemptNumber: 1,
+      answer: { kind: 'choice', optionId: stretch.rubric.type === 'choice' ? stretch.rubric.correct : 'a' },
+      outcome: 'correct',
+      score: 1,
+      misconceptionTags: [],
+      hintsUsed: 0,
+      latencyMs: 1,
+      evaluator: 'local',
+      contentHash: 't',
+      at: 1,
+    };
+    const withStretch = conceptMastery([attempt], LESSONS);
+    // reg.error is on 2 core steps; the attempted stretch adds a third, fully-correct step.
+    expect(withStretch['reg.error']).toBeCloseTo(1 / 3);
+    // Concepts the stretch doesn't tag are untouched.
+    expect(withStretch['tok.sampling']).toBe(0);
   });
 });

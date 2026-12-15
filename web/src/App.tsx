@@ -172,7 +172,7 @@ export function App() {
       />
     );
   } else if (r.name === 'done') {
-    screen = <SpineComplete attempts={attempts} onMap={() => go('#/map')} />;
+    screen = <SpineComplete completed={progress.completed} attempts={attempts} onMap={() => go('#/map')} />;
   } else if (r.name === 'lesson') {
     const lessonId = r.id;
     const session = progress.session?.lessonId === lessonId ? progress.session : null;

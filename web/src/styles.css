@@ -1260,6 +1260,79 @@ button.bar-row {
   z-index: 25;
 }
 
+/* ---------------------------------------------------------------- stretch challenge + spine complete extras */
+.stretch-explain {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 8px;
+  display: grid;
+  gap: 4px;
+}
+.stretch-explain h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.stretch-explain p {
+  font-size: 15px;
+}
+
+.share-block,
+.roadmap {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+.share-block h2,
+.roadmap h2 {
+  font-size: 18px;
+}
+.share-status {
+  min-height: 1.45em;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.share-fallback-text {
+  font-size: 14px;
+  white-space: pre-line;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.roadmap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.roadmap-card {
+  border: 1px dashed var(--line);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+}
+.roadmap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.roadmap-head h3 {
+  font-size: 16px;
+}
+.roadmap-card p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
 @media (min-width: 521px) {
   .sheet {
     border-radius: 20px;

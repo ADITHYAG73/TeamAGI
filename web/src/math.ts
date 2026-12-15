@@ -317,7 +317,11 @@ export function stepScores(attempts: AttemptRecord[]): Map<string, number> {
   return m;
 }
 
-/** conceptMastery = mean(best step score) over steps tagged with the concept (unattempted = 0). */
+/**
+ * conceptMastery = mean(best step score) over steps tagged with the concept (unattempted = 0).
+ * Optional stretch challenges are included only when attempted, so skipping one never lowers
+ * mastery, while a recorded stretch attempt does count toward its concepts.
+ */
 export function conceptMastery(attempts: AttemptRecord[], lessons: Lesson[]): Record<ConceptId, number> {
   const best = stepScores(attempts);
   const sums = new Map<ConceptId, { s: number; n: number }>();
@@ -328,6 +332,17 @@ export function conceptMastery(attempts: AttemptRecord[], lessons: Lesson[]): Re
         e.s += best.get(st.id) ?? 0;
         e.n += 1;
         sums.set(c, e);
+      }
+    }
+    if (l.stretch) {
+      const sc = best.get(l.stretch.id);
+      if (sc !== undefined) {
+        for (const c of l.stretch.conceptIds) {
+          const e = sums.get(c) ?? { s: 0, n: 0 };
+          e.s += sc;
+          e.n += 1;
+          sums.set(c, e);
+        }
       }
     }
   }

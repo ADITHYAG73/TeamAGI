@@ -141,6 +141,13 @@ export interface Step {
   coach: boolean;
 }
 
+/**
+ * Optional "Try a harder one" challenge after a lesson. Same shape as a Step (pick_one + choice
+ * rubric, per-option reply, hints) so the existing local evaluator grades it unchanged — plus a
+ * short explanation. Stretches are never sent to the Coach and never gate lesson completion.
+ */
+export type StretchQuestion = Step & { explanation: string };
+
 export interface Lesson {
   id: LessonId;
   number: number;
@@ -149,6 +156,7 @@ export interface Lesson {
   summary: string;
   steps: [Step, Step, Step];
   aha: string;
+  stretch?: StretchQuestion;
 }
 
 // ---------- Evaluation & learner model ----------
