@@ -23,6 +23,7 @@ Full rule quotes, judging weights and the per-teammate eligibility gates live in
   - **02 Your walkthrough** — 0:18–0:52, incl. Claude Code via `nexus login` → `nexus claude` (Nexus Auto) and one real diff
   - **03 A working demo** — 0:52–2:42, incl. the L2 deliberately-wrong-answer Coach moment and the airplane-mode failure → recovery moment
   - **04 "My favorite feature about Fireworks Nexus is…"** — 2:42–3:00, with end card (live URL, repo URL, QR)
+  - **Optional:** the video may also show the ~20-second multiplayer beat (create profile → weekly leaderboard → squad invite link → LinkedIn share card; [`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md) §3b) if there is time — skip it if time is tight; the 3:00 core stands on its own.
 - [ ] **Check every frame for secrets/PII** (no API key, no `.env`, no email, no billing fields, notifications off).
 - [ ] **Upload the video to HackerSquad** and confirm it plays back (check processing finished, captions visible). Keep the original file.
 

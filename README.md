@@ -38,6 +38,8 @@ make dev
 
 Keys live only in the server environment. The browser never sees them.
 
+Optional multiplayer env vars (defaults shown): `SOCIAL_ENABLED=true`, `DATA_DIR=var/data` (set `memory` — or an explicit empty value — for in-memory storage), `PUBLIC_BASE_URL=http://localhost:8080` (used for share-card `og:url`), and the optional social write rate limits `SOCIAL_RATE_LIMIT_PER_MIN=10` / `SOCIAL_RATE_LIMIT_BURST=10`. Set `PUBLIC_BASE_URL` to the public HTTPS origin when deployed so LinkedIn/X share previews resolve.
+
 ## What it does
 
 - **One continuous spine** — the same 10 days, same colours, same shapes across five lessons:
@@ -49,6 +51,12 @@ Keys live only in the server environment. The browser never sees them.
 - **Adaptive Coach** — on three Explain steps a model reads the learner's own words, names the specific misconception and replies in ≤ 55 words. Every step has an authored fallback keyed to a misconception tag.
 - **Instant local verdicts** — correctness is deterministic and on-device (< 100 ms); the model only adds diagnosis and prose.
 - **Offline-first PWA** — installable, service-worker cached; progress and mastery live in IndexedDB on the device. No account, no email, no tracking.
+- **Optional multiplayer (opt-in, no email or password)** — a display handle plus a server-issued secret token kept on the device; the spine keeps working offline and without a profile:
+  - **Anonymous leaderboard profile** — pick a handle (3–20 characters) to appear on the weekly leaderboard; edit or delete it any time.
+  - **Squads + invite links** — create a squad (up to 20 members) or join with a 6-character code; share a link `…/#/join/<CODE>` that creates a profile and joins in one step.
+  - **Weekly leaderboard** — Global and Squad tabs, resets Monday 00:00 UTC. Points are awarded by the server, never trusted from the client: lesson complete +10, stretch solved +5, explain correct +3, daily visit +1 (deduplicated per lesson / per UTC day).
+  - **LinkedIn / native share** — a public server-rendered OpenGraph card at `/share/<playerId>` (handle, badges, weekly points), opened from Lesson Complete, Spine Complete and the profile sheet, with native share and copy fallbacks.
+  - **Badges** — ten achievements computed from real progress (each lesson, spine complete, stretch solver/master, 3-day streak, squad starter).
 
 ## Architecture
 
@@ -62,8 +70,9 @@ Phone PWA (React + Vite + TS)  ──POST /api/feedback──►  Go single bina
 ```
 
 - `GET /api/healthz` · `GET /api/readyz` · `GET /api/config` · `POST /api/feedback` · `GET /api/metrics`
+- Social API: `POST /api/players` · `GET|PATCH|DELETE /api/players/me` · `POST /api/players/me/events` · `POST /api/squads` · `POST /api/squads/join` · `POST /api/squads/leave` · `GET /api/squads/me` · `GET /api/leaderboard` · `GET /share/{playerId}` (public HTML share card). "Me" routes take `Authorization: Bearer <token>`; the full contract is in [`docs/MULTIPLAYER.md`](docs/MULTIPLAYER.md).
 - Server builds prompts from its embedded content manifest; the client sends only `lesson_id`, `step_id` and the answer. The endpoint cannot be used as a general LLM proxy.
-- No database. In-memory TTL+LRU cache, per-IP token buckets, global daily live-call cap, circuit breaker.
+- No database. In-memory TTL+LRU cache, per-IP token buckets, global daily live-call cap, circuit breaker. Optional multiplayer state is one JSON file (`DATA_DIR/social.json`, atomic writes); only the sha256 hash of each player token is stored.
 
 Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/PRODUCT.md`](docs/PRODUCT.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) · [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md) · visual one-pager [`docs/architecture.html`](docs/architecture.html).
 
@@ -99,6 +108,10 @@ Single binary on Fly.io (`fly.toml`, 256 MB shared-cpu-1x, always on, HTTPS). `m
 - The stub/fallback keyword rules are heuristics; the live model path is more nuanced.
 - Live-provider behaviour (e.g. whether `auto` accepts `response_format: json_object`) is untested without a key; the adapter drops the field automatically if rejected.
 - No gzip on static assets.
+- Multiplayer state is a JSON file on disk (`DATA_DIR/social.json`): on Fly.io it is **ephemeral without a persistent volume** (resets on redeploy) and single-instance only.
+- Leaderboard profiles are handle-only with **no auth recovery** — the secret token lives only in this browser; clearing site data loses access to that profile (delete it first to free the handle).
+- Leaderboard points are server-awarded and fixed (lesson +10, stretch +5, explain +3, daily +1), deduplicated per lesson / per UTC day; there are no client-supplied scores.
+- LinkedIn/X share previews need a public `PUBLIC_BASE_URL` pointing at the deployed server; localhost links will not render a preview card.
 
 ## AI assistance & prior work
 

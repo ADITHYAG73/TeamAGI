@@ -139,6 +139,22 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 
 ---
 
+## 3b. Optional multiplayer beat (~20 s) — only if you have slack
+
+**Optional — skip it if time is tight.** The 3:00 core above stays intact; this beat is an add-on (it makes the video ~3:20, or fits inside Part 03 if you shorten another beat by 20 s). It needs a network connection and a deployed `PUBLIC_BASE_URL` for the share-card preview. No email or password appears on screen — only a display handle.
+
+**On screen, in order (≈20 s):**
+1. **Create profile** — on the Map, tap the card **"Join the weekly leaderboard"** (kicker: *"Optional · no email or password"*) → the **"Leaderboard profile"** sheet → type a handle (e.g. `Aditya`) → **"Create profile"**. The Map card now reads **"Playing as Aditya"** with **"pts this week"** and **"day streak"**, plus **Leaderboard / Squad / Profile** buttons.
+2. **Leaderboard** — tap **Leaderboard**: **"Weekly leaderboard"**, tabs **Global | Squad**, a row highlighted **"you"**, and the countdown **"Resets in …"**. Footer: *"Points: lesson +10 · stretch +5 · explain +3 · daily visit +1. Resets Monday 00:00 UTC."*
+3. **Squad invite link** — tap **Squad** → type a squad name → **"Create squad"** → the sheet shows the 6-character code and **"Invite link"** `…/#/join/<CODE>` with **Copy link / Share / LinkedIn**. (Optionally open the link on a second device: **"Join squad <CODE>"** → **"Create profile & join <CODE>"** → **"You're in <Name>."**)
+4. **LinkedIn share card** — open **Spine Complete** (or a Lesson Complete sheet) → **"Share on LinkedIn"** opens the public card `/share/<playerId>` (OpenGraph title **"<handle> on TeamAGI"**, description **"<N> lessons · <N>/5 mastery · <P> points this week — learn AI by doing, from a line of best fit to a generated token."**). Show the card page, then close the LinkedIn tab without posting.
+
+**VO:** "Optional and opt-in: just a handle, no email or password. Points are awarded by the server, squads join through a link, and the weekly leaderboard resets Monday midnight UTC — and the spine still works offline without any of it."
+
+**Honesty notes for this beat:** say "opt-in" and "no email or password"; points are server-awarded (+10 lesson, +5 stretch, +3 explain, +1 daily); multiplayer state is a small JSON file on the server, so it is demo-scale. Do not show a real LinkedIn post or any personal account details.
+
+---
+
 ## 4. The Nexus connection — what to show and where
 
 | Where | What | Notes |
@@ -175,6 +191,7 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 - [ ] L5: three words added and two temperatures run → **Check** passes.
 - [ ] Spine Complete → Back to map → **"Spine complete — Replay any lesson below."** → reopen tab → state persists.
 - [ ] No API key, email, billing field or notification visible in any frame.
+- [ ] (Only if recording the optional §3b multiplayer beat) online: Map card → create a handle → Leaderboard rows + countdown → Squad invite link `#/join/<CODE>` → "Share on LinkedIn" card at `/share/<playerId>` loads with its OpenGraph title.
 - [ ] Captions reviewed for exact strings (numbers, "Nexus Auto", "POST /api/feedback").
 
 **If the live model is unavailable during recording:** the **Saved** chip (cache hit) or **Quick take** chip (authored fallback) shows honestly — do not hide it; say "the Coach is serving its authored fallback right now; the lesson still completes." That is the product's claim, demonstrated.

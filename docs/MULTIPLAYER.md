@@ -136,3 +136,21 @@ Base: same origin. Auth header for "me" routes: `Authorization: Bearer <token>`.
 
 - Update `docs/PRODUCT.md` features (F12 multiplayer/squads, F13 weekly leaderboard, F14 LinkedIn share/badges), `docs/ARCHITECTURE.md` (social package, endpoints, persistence caveat: JSON file needs a volume on Fly), `docs/ROADMAP.md` (mark multiplayer built), `docs/DEMO_SCRIPT.md` (optional 20-second multiplayer beat), `docs/architecture.html` (add social API box), `README.md` (feature bullets, API list, env vars).
 - Compliance: no PII collected (handle only), no external auth; disclose in README privacy note.
+
+---
+
+## 6. As built (2026-12-16)
+
+Verified against the implemented code (`server/internal/social/{social,store}.go`, `server/internal/httpapi/social.go`, `server/internal/httpapi/router.go`, `server/internal/config/config.go`, `server/cmd/server/main.go`, `web/src/social.ts`, `web/src/socialStore.ts`). Implementation matches the contract above with these differences:
+
+- **`DATA_DIR` sentinel**: the default is `var/data` (`FileStore` at `<DATA_DIR>/social.json`, atomic temp file + fsync + rename, mode `0600`). Because `config.Load` cannot tell unset from empty through `os.Getenv`, the literal values `memory`, `none`, `-` and `:memory:` select the in-memory store; `main.go` additionally treats an explicitly empty `DATA_DIR` env var (via `os.LookupEnv`) as in-memory.
+- **Optional social rate-limit env vars**: `SOCIAL_RATE_LIMIT_PER_MIN` (default `10`) and `SOCIAL_RATE_LIMIT_BURST` (default `10`) were added for the social write bucket. They are validated at startup but not listed in `.env.example`.
+- **Leaderboard `limit`**: a non-integer value returns 400; integers are clamped to `1..50`; absent = 50. The service defaults `limit < 1` to 50 when called directly. The web client always requests 50.
+- **Event dedupe**: idempotency is keyed by `(kind, ref)` in `Player.Awarded` and kept permanently — lesson/stretch/explain are once-ever per player, `daily_active` once per UTC day (its `YYYY-MM-DD` ref). `event_id` is validated (non-empty, ≤ 100 chars, no control chars) but is not the dedupe key.
+- **Handle validation**: in addition to the contract rules, a handle must contain at least one letter or digit (Unicode letters/digits are accepted).
+- **Leaderboard entries**: `LeaderboardEntry` has no `badges` field on the server. The client parser tolerates an optional `badges` array and, for the `is_you` row only, renders badges from the local cached profile.
+- **Squads**: creating or joining a squad sets `squad_starter`; a squad is deleted when its last member leaves; member lists are sorted by weekly points, then handle. Joining the squad you are already in is a no-op that returns the summary.
+- **Social disabled**: with `SOCIAL_ENABLED=false`, `/api/*` social routes return 503 `social_disabled` and `/share/` serves the HTML 404 card.
+- **Config & metrics**: `GET /api/config` exposes `features.social`; `social_requests_total{route,status}` is counted on every social route and included in `/api/metrics`.
+- **Persistence caveat**: `fly.toml` declares no volume, so on Fly.io the JSON file is ephemeral across deploys/restarts unless a volume is attached and `DATA_DIR` points at it.
+- **Frontend**: profile + pending event queue live in IndexedDB `meta` key `social` (queue capped at 200; dedupes pending events by `event_id` or `(kind, ref)`; a transient failure stops the flush pass). `daily_active` is queued on boot and on profile creation. Share buttons appear on Lesson Complete, Spine Complete and the profile sheet; the map shows the opt-in `SocialCard`.

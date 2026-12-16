@@ -151,21 +151,39 @@ server/
                  build.go · prompt.go · parse.go · rules.go · cache.go · stub.go · breaker.go
     cache/       in-memory TTL+LRU
     ratelimit/   token bucket per key + global cap + concurrency semaphore
+    social/      anonymous players, squads, weekly leaderboard, share-card data
+                 (social.go service + store.go FileStore/MemoryStore)
     content/     go:embed of manifest.json + cache_seed.json (step ids, prompts, rubrics)
     obs/         slog logger + atomic metrics counters
     web/         //go:embed all:dist
 ```
 
-#### API surface (5 endpoints + static)
+#### API surface (5 core endpoints + static + social API)
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/healthz` | liveness, always 200 |
 | GET | `/api/readyz` | config + provider wired; never calls upstream (no cost) |
-| GET | `/api/config` | public client bootstrap: provider name, limits, feature flags, content version |
+| GET | `/api/config` | public client bootstrap: provider name, limits, feature flags (`features.social`), content version |
 | POST | `/api/feedback` | the one expensive endpoint — adaptive feedback |
-| GET | `/api/metrics` | JSON counters/histograms, no PII (Bearer token if `METRICS_TOKEN` set) |
+| GET | `/api/metrics` | JSON counters/histograms, no PII (Bearer token if `METRICS_TOKEN` set); includes `social_requests_total{route,status}` |
 | GET | `/*` | static PWA from embedded FS; SPA fallback to `index.html`; `/api/*` unknown → 404 JSON |
+
+**Social / multiplayer API** (contract: [`MULTIPLAYER.md`](./MULTIPLAYER.md); all JSON except `/share/`). "Me" routes require `Authorization: Bearer <token>`; the token is stored only as a sha256 hash on the server. When `SOCIAL_ENABLED=false`, `/api/*` social routes return 503 `social_disabled` and `/share/` returns the HTML 404 card.
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/players` | — | create a profile from a display handle; returns the one-time token |
+| GET | `/api/players/me` | Bearer | caller's summary + squad |
+| PATCH | `/api/players/me` | Bearer | rename the handle |
+| DELETE | `/api/players/me` | Bearer | delete profile and leave the squad (204) |
+| POST | `/api/players/me/events` | Bearer | report a learning event; server awards fixed points and dedupes |
+| POST | `/api/squads` | Bearer | create a squad (name 2–24 chars) and join it |
+| POST | `/api/squads/join` | Bearer | join by 6-char code (case-insensitive; max 20 members) |
+| POST | `/api/squads/leave` | Bearer | leave the current squad |
+| GET | `/api/squads/me` | Bearer | caller's squad with members and weekly points |
+| GET | `/api/leaderboard` | optional | `?scope=global\|squad&code=&limit=1..50`; weekly ranking with `is_you` when a token is sent |
+| GET | `/share/{playerId}` | — | public server-rendered HTML card with OpenGraph/Twitter meta for LinkedIn/X previews |
 
 **`POST /api/feedback` — request**
 
@@ -284,7 +302,18 @@ interface AttemptRecord {
 
 **Mastery** is a pure, explainable function: `stepScore = max(attemptScore)` over a step's attempts (correct 1.0 minus small hint/retry penalties, partial 0.5, incorrect 0); `conceptMastery = mean(stepScore)` over all steps tagged with the concept (unattempted = 0). Bands: `< 0.5` Shaky · `0.5–0.8` Getting it · `≥ 0.8` Solid. It drives (1) one repair step after a lesson if a concept is < 0.6, (2) unlocking the next lesson (based on attempts, never mastery), (3) the hint chosen after a retry, (4) the learner context sent to the LLM.
 
-**Server-side persistence:** none. The feedback cache is in-memory (bounded TTL+LRU, seeded at startup from the embedded file). A managed Postgres is a later option behind an interface, only if cross-device sync is ever needed.
+**Server-side persistence:** none for lessons. The feedback cache is in-memory (bounded TTL+LRU, seeded at startup from the embedded file). A managed Postgres is a later option behind an interface, only if cross-device sync is ever needed. Optional multiplayer state uses a single JSON file — see §3.7.
+
+### 3.7 Social / multiplayer (optional, opt-in)
+
+`server/internal/social` is a self-contained service behind one `sync.Mutex`; `httpapi/social.go` exposes it over HTTP. No PII is collected — a player is a display handle plus `sha256(token)`; there is no email, password or external auth.
+
+- **Service** (`social.go`): `Player`, `Squad`, weekly points, badges computed from real progress, ISO-week rollover at Monday 00:00 UTC (`WeekStart`/`WeekLabel`), streak from UTC activity days. Points are fixed server-side rules: `lesson_complete` +10, `stretch_solved` +5, `explain_correct` +3, `daily_active` +1, deduplicated by `kind|ref` (once-ever per lesson / once per UTC day). `Now func() time.Time` is injectable for tests.
+- **Store** (`store.go`): `Store` interface with two implementations. `FileStore` persists the whole snapshot to `DATA_DIR/social.json`; every save writes a temp file in the same directory, `fsync`s, closes and atomically renames over the target (mode `0600`). `MemoryStore` is used when `DATA_DIR` is empty. `DATA_DIR` defaults to `var/data`; the literal values `memory`, `none`, `-`, `:memory:` — or an explicitly empty `DATA_DIR` env var (checked in `main.go` via `os.LookupEnv`) — select the in-memory store.
+- **Security**: tokens are 32 random bytes (64 hex chars) returned once on profile creation; the server stores only `sha256(token)` and compares in constant time. Bearer auth on all "me" routes. Social write routes have their own per-IP token bucket (`SOCIAL_RATE_LIMIT_PER_MIN`/`SOCIAL_RATE_LIMIT_BURST`, default 10/min, burst 10 — separate from the feedback limiter), `OriginCheck`, a 16 KiB body cap, and `social_requests_total{route,status}` metrics. `/share/{playerId}` is rendered with `html/template` auto-escaping and never includes a token or secret.
+- **Share cards**: `GET /share/{playerId}` is public HTML (not SPA fallback) with `og:title`, `og:description`, `og:url` (`PUBLIC_BASE_URL/share/<playerId>`), `og:type=profile` and Twitter tags. `PUBLIC_BASE_URL` must be the public HTTPS origin for LinkedIn/X previews to resolve; the client builds `https://www.linkedin.com/sharing/share-offsite/?url=<encoded share URL>` and also offers `navigator.share` / copy fallback. Unknown ids get an HTML 404 card.
+- **Persistence caveat**: the JSON file is single-instance and lives on local disk. `fly.toml` declares no Fly volume, so on Fly.io multiplayer state is **ephemeral across deploys/restarts** unless a volume is attached and `DATA_DIR` points at its mount path.
+- **Client** (`web/src/social.ts`, `socialStore.ts`): typed `/api` client (8 s timeout), pure helpers (handle/invite-code validation, share URLs, countdown, badges) and a `SocialController` that keeps the profile + a pending-event queue in IndexedDB `meta` key `social` and flushes events sequentially when online. Screens: `ProfileSheet`, `SquadSheet`, `JoinScreen` (`#/join/<CODE>`), `LeaderboardScreen` (`#/leaderboard`), `SocialShare`, `Badges`, `SocialCard` on the Lesson Map. Sharing is offered on Lesson Complete and Spine Complete.
 
 ---
 
@@ -313,6 +342,10 @@ All via env vars, validated at startup (fail fast, print variable *names* only).
 | `FALLBACK_TO_STUB` | `true` | |
 | `LOG_LEVEL` / `LOG_FORMAT` | `info` / `json` prod, `text` dev | |
 | `METRICS_TOKEN` | — | protects `/api/metrics` if set |
+| `SOCIAL_ENABLED` | `true` | enables players/squads/leaderboard/share routes; `false` → 503 `social_disabled` |
+| `DATA_DIR` | `var/data` | social snapshot dir (`social.json`); `memory`/`none`/`-`/`:memory:` or empty = in-memory |
+| `PUBLIC_BASE_URL` | `http://localhost:8080` | public origin used in share-card `og:url`; set to the deployed HTTPS URL |
+| `SOCIAL_RATE_LIMIT_PER_MIN` / `SOCIAL_RATE_LIMIT_BURST` | `10` / `10` | per-IP bucket for social write endpoints (optional; separate from feedback limits) |
 
 **Never committed:** provider keys, `METRICS_TOKEN`, `.env`. The Vite bundle contains only `VITE_API_BASE_URL` (empty = same-origin). CI never receives a key — all tests run `PROVIDER=stub`. Before the repo is flipped public: `git log -p --all | grep -E 'fw_|FIREWORKS_API_KEY=.+'` and rotate the key first if anything is found.
 
@@ -436,3 +469,4 @@ Verified against the implemented code. Where this section and the design above d
 | **Repo layout** | `web/src/{content,runtime,primitives,viz,screens}` | Flat `web/src/` files + `web/src/screens/` (see §3.1); `.github/workflows/ci.yml` only | `web/src/` |
 | **Service worker** | static cache-first shell | `vite.config.ts` stamps a content-hashed `BUILD_ID` and the exact hashed asset list into `dist/sw.js` at build time; page loads are served from the worker's own cache (no background overwrite), `/sw.js` is always network, `addAll` is all-or-nothing. Verified in Chrome: offline reload renders, and a new build shows "Update ready" → Refresh | `web/vite.config.ts`, `web/public/sw.js`, `web/src/swManifest.ts` |
 | **`make dev` and `.env`** | `make dev` forces `PROVIDER=stub` | `make dev` builds then runs the binary and lets config decide: default is stub, and a `PROVIDER=nexus` set in `.env` now takes effect. `make build`/`test`/`lint` install web deps automatically on a fresh clone | `Makefile` |
+| **Multiplayer** | Contract in `MULTIPLAYER.md`: players, events, squads, leaderboard, share card; `DATA_DIR` empty = in-memory | **Built** in `server/internal/social` + `httpapi/social.go` + `web/src/social*.ts` and screens. `DATA_DIR` defaults to `var/data` (FileStore, atomic temp+fsync+rename, `social.json`); `memory`/`none`/`-`/`:memory:` or an explicitly empty env var select `MemoryStore`. Optional `SOCIAL_RATE_LIMIT_PER_MIN`/`_BURST` (10/10) added. Leaderboard `limit`: non-integer → 400, values clamped to 1..50, absent = 50. Events dedupe by `(kind, ref)` (event_id is validated but not the dedupe key). `LeaderboardEntry` carries no badges field; the UI shows badges for the `is_you` row from the local profile. No Fly volume in `fly.toml`, so state is ephemeral on deploy | `server/internal/social/{social,store}.go`, `server/internal/httpapi/social.go`, `web/src/social.ts`, `web/src/socialStore.ts`, `web/src/screens/{ProfileSheet,SquadSheet,JoinScreen,LeaderboardScreen,SocialShare,Badges,SocialCard}.tsx` |

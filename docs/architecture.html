@@ -107,6 +107,7 @@
     <span class="chip"><b>Deadline</b> Dec 21 · 07:59 UTC = Dec 20 · 11:59 PM PST</span>
     <span class="chip"><b>Branch</b> ag-nexus-hakcathon</span>
     <span class="chip"><b>Team</b> Aditya G · Tushar K</span>
+    <span class="chip"><b>Multiplayer</b> opt-in profiles · squads · weekly leaderboard · share cards</span>
     <span class="chip warn">Repo is private today → must go public before submitting</span>
   </div>
 </header>
@@ -117,6 +118,7 @@
   <a href="#spine">Lesson spine</a>
   <a href="#flow">User flow</a>
   <a href="#arch">System architecture</a>
+  <a href="#social">Multiplayer</a>
   <a href="#ladder">Feedback ladder</a>
   <a href="#stack">Stack &amp; repo</a>
   <a href="#judging">Judging alignment</a>
@@ -126,11 +128,11 @@
 <!-- ─────────────────────────── AT A GLANCE ─────────────────────────── -->
 <section id="glance">
   <h2><span class="n">01</span> At a glance</h2>
-  <p class="sub">What we built, in numbers. (Implemented 2026-12-16 — L1–L5 playable end to end.)</p>
+  <p class="sub">What we built, in numbers. (Implemented 2026-12-16 — L1–L5 playable end to end, plus optional opt-in multiplayer.)</p>
   <div class="grid g4">
     <div class="card"><div class="stat accent-amber">5</div><small>lessons · 15 steps · ~8 min end to end</small></div>
     <div class="card"><div class="stat accent-green">≤ 3</div><small>model calls per learner run — only on Explain steps</small></div>
-    <div class="card"><div class="stat accent-blue">1</div><small>Go binary · 5 API endpoints · no database · no auth</small></div>
+    <div class="card"><div class="stat accent-blue">1</div><small>Go binary · 5 core endpoints + social API · no database · no account required</small></div>
     <div class="card"><div class="stat accent-violet">3</div><small>commands for a judge to run it locally, no API key</small></div>
   </div>
 </section>
@@ -444,9 +446,9 @@
 
     <!-- bottom notes -->
     <rect class="box" x="26" y="584" width="652" height="72" rx="12"/>
-    <text class="tt" x="42" y="608">No database · no auth · no servers to babysit</text>
+    <text class="tt" x="42" y="608">No database · no required account · one binary</text>
     <text class="ss" x="42" y="626">Progress lives in IndexedDB on the device. Server cache is in-memory (bounded TTL+LRU).</text>
-    <text class="ss" x="42" y="642">Managed Postgres is a later option behind an interface, only if cross-device sync is ever needed.</text>
+    <text class="ss" x="42" y="642">Optional multiplayer: one JSON file (DATA_DIR/social.json) · share cards at /share/&lt;playerId&gt;</text>
 
     <!-- key note -->
     <rect class="boxa" x="26" y="672" width="1070" height="74" rx="12"/>
@@ -455,6 +457,86 @@
     <text class="ss" x="42" y="726">with the default Fireworks endpoint but only supports model auto — for user-end inference in an application they recommend a Fireworks Platform key instead.</text>
     <text class="ss" x="42" y="740">The provider chain supports both; which one ships as primary is one env var.</text>
   </svg>
+  </div>
+</section>
+
+<!-- ─────────────────────────── MULTIPLAYER ─────────────────────────── -->
+<section id="social">
+  <h2><span class="n">05b</span> Optional multiplayer — players, squads, weekly leaderboard, share cards</h2>
+  <p class="sub">Opt-in and PII-free: a display handle plus a server-issued secret token kept on the device. No email, no password, no external auth. The learning spine keeps working offline and without a profile; points are awarded by the server, never trusted from the client.</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 1120 330" role="img" aria-label="Multiplayer architecture diagram">
+    <defs>
+      <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5c6b7e"/></marker>
+      <style>
+        .sbox{fill:#111821;stroke:#2a3a4d;stroke-width:1.2}
+        .sboxb{fill:#0b1524;stroke:#1d3a63;stroke-width:1.2}
+        .sboxg{fill:#0c1a14;stroke:#1d4d38;stroke-width:1.2}
+        .stt{fill:#e6edf3;font-size:13px;font-weight:650}
+        .sss{fill:#8b9bb0;font-size:10.5px}
+        .smm{fill:#c9d6e3;font-size:10.5px;font-family:ui-monospace,Menlo,Consolas,monospace}
+        .sar{stroke:#5c6b7e;stroke-width:1.4;fill:none;marker-end:url(#a3)}
+      </style>
+    </defs>
+
+    <!-- Phone PWA -->
+    <rect class="sboxb" x="26" y="20" width="262" height="250" rx="14"/>
+    <text class="stt" x="157" y="46" text-anchor="middle">Phone · PWA (opt-in)</text>
+    <text class="sss" x="157" y="63" text-anchor="middle">IndexedDB meta "social": profile + event queue</text>
+    <line x1="46" y1="76" x2="268" y2="76" stroke="#1d3a63"/>
+    <text class="smm" x="46" y="98">ProfileSheet · SquadSheet</text>
+    <text class="sss" x="46" y="114">handle only · edit / delete · badges</text>
+    <text class="smm" x="46" y="140">JoinScreen #/join/&lt;CODE&gt;</text>
+    <text class="sss" x="46" y="156">create profile → join squad in one step</text>
+    <text class="smm" x="46" y="182">LeaderboardScreen #/leaderboard</text>
+    <text class="sss" x="46" y="198">Global | Squad · countdown · cached offline</text>
+    <text class="smm" x="46" y="224">SocialShare · Badges · SocialCard</text>
+    <text class="sss" x="46" y="240">LinkedIn / native share · copy fallback</text>
+    <text class="sss" x="46" y="260" fill="#34d399">Bearer token in header only — never in URLs</text>
+
+    <path class="sar" d="M288,145 L358,145"/>
+    <text class="smm" x="323" y="134" text-anchor="middle" style="font-size:9.5px">/api/* · /share/</text>
+    <text class="sss" x="323" y="162" text-anchor="middle" style="font-size:9px">8 s timeout · queued events</text>
+
+    <!-- Go social package -->
+    <rect class="sbox" x="360" y="20" width="372" height="250" rx="14"/>
+    <text class="stt" x="546" y="46" text-anchor="middle">Go backend — internal/social</text>
+    <text class="sss" x="546" y="63" text-anchor="middle">httpapi/social.go · one mutex · atomic JSON store</text>
+    <line x1="380" y1="76" x2="712" y2="76" stroke="#2a3a4d"/>
+    <text class="smm" x="380" y="98">POST /api/players · GET|PATCH|DELETE /api/players/me</text>
+    <text class="smm" x="380" y="120">POST /api/players/me/events</text>
+    <text class="sss" x="380" y="136">server awards points · dedupe by (kind, ref)</text>
+    <text class="smm" x="380" y="158">POST /api/squads · /join · /leave · GET /api/squads/me</text>
+    <text class="sss" x="380" y="174">6-char code · max 20 members · one squad per player</text>
+    <text class="smm" x="380" y="196">GET /api/leaderboard?scope=global|squad&amp;limit=1..50</text>
+    <text class="smm" x="380" y="218">GET /share/{playerId} — public HTML + OpenGraph</text>
+    <text class="sss" x="380" y="234">html/template escaped · og:url = PUBLIC_BASE_URL/share/&lt;id&gt;</text>
+    <text class="sss" x="380" y="258" fill="#f5a623">sha256(token) at rest · Bearer auth · own per-IP rate limit · 16 KiB cap</text>
+
+    <path class="sar" d="M732,145 L800,145"/>
+    <text class="smm" x="766" y="134" text-anchor="middle" style="font-size:9.5px">Store</text>
+    <text class="sss" x="766" y="162" text-anchor="middle" style="font-size:9px">iface</text>
+
+    <!-- Store -->
+    <rect class="sboxg" x="802" y="20" width="294" height="250" rx="14"/>
+    <text class="stt" x="949" y="46" text-anchor="middle">Store — DATA_DIR/social.json</text>
+    <text class="sss" x="949" y="63" text-anchor="middle">FileStore · temp + fsync + atomic rename (0600)</text>
+    <line x1="822" y1="76" x2="1076" y2="76" stroke="#1d4d38"/>
+    <text class="smm" x="822" y="98">points (fixed, server-awarded)</text>
+    <text class="sss" x="822" y="114">lesson +10 · stretch +5 · explain +3 · daily +1</text>
+    <text class="smm" x="822" y="140">weekly reset</text>
+    <text class="sss" x="822" y="156">ISO week, Monday 00:00 UTC</text>
+    <text class="smm" x="822" y="182">badges (10, computed from real progress)</text>
+    <text class="sss" x="822" y="198">lessons · stretches · 3-day streak · squad starter</text>
+    <text class="smm" x="822" y="224">DATA_DIR empty / memory / none / -</text>
+    <text class="sss" x="822" y="240">→ in-memory MemoryStore (tests, local)</text>
+    <text class="sss" x="822" y="260" fill="#f87171">no Fly volume → ephemeral across deploys</text>
+  </svg>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3 class="accent-green">Opt-in &amp; offline</h3><p>No profile is needed to learn. The Map shows a “Join the weekly leaderboard” card; points events queue in IndexedDB and flush when online. The leaderboard falls back to the last cached snapshot offline.</p></div>
+    <div class="card"><h3 class="accent-blue">Honest scoring</h3><p>The client sends an event; the server decides the points and dedupes per lesson / per UTC day. Ties break on lessons completed, then stretches solved, then earliest update.</p></div>
+    <div class="card"><h3 class="accent-amber">Security</h3><p>32-byte random token returned once, stored only as sha256; constant-time compare; Bearer on “me” routes; separate per-IP bucket for social writes (<code>SOCIAL_RATE_LIMIT_PER_MIN</code>/<code>_BURST</code>, 10/10); share cards escape all player text and never include secrets.</p></div>
   </div>
 </section>
 
@@ -488,11 +570,11 @@ TeamAGI/
 ├── Makefile             <span class="c"># single entry point</span>
 ├── Dockerfile · fly.toml
 ├── <span class="k">web/</span>                 <span class="c"># Vite + React + TS PWA; content in src/content.ts</span>
-│   └── src/{content.ts, types.ts, machine.ts, evaluator.ts, math.ts, api.ts, storage.ts, primitives.tsx, plots.tsx, visuals.tsx, screens/}
+│   └── src/{content.ts, types.ts, machine.ts, evaluator.ts, math.ts, api.ts, storage.ts, social.ts, socialStore.ts, primitives.tsx, plots.tsx, visuals.tsx, screens/}
 ├── <span class="k">server/</span>              <span class="c"># Go module, stdlib net/http</span>
 │   ├── cmd/server/main.go
-│   └── internal/{httpapi,provider,cache,ratelimit,content,obs,web}
-├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · DEMO_SCRIPT · SUBMISSION · COMPLIANCE</span>
+│   └── internal/{httpapi,provider,cache,ratelimit,social,content,obs,web}
+├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · MULTIPLAYER · DEMO_SCRIPT · SUBMISSION · COMPLIANCE</span>
 ├── scripts/             <span class="c"># smoke · seed-cache · check-secrets</span>
 └── .github/workflows/   <span class="c"># ci.yml</span></pre>
     </div>
@@ -575,8 +657,8 @@ TeamAGI/
 </section>
 
 <footer>
-  <div>TeamAGI · branch <span class="mono">ag-nexus-hakcathon</span> · docs: ARCHITECTURE.md · PRODUCT.md · DEMO_SCRIPT.md · SUBMISSION.md · COMPLIANCE.md</div>
-  <div>Design agreed 2026-12-15 · Implemented 2026-12-16 · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
+  <div>TeamAGI · branch <span class="mono">ag-nexus-hakcathon</span> · docs: ARCHITECTURE.md · PRODUCT.md · MULTIPLAYER.md · DEMO_SCRIPT.md · SUBMISSION.md · COMPLIANCE.md</div>
+  <div>Design agreed 2026-12-15 · Implemented 2026-12-16 (incl. optional multiplayer) · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
 </footer>
 
 </div>

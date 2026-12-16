@@ -32,8 +32,14 @@ Target user: a student or early-career developer who has been told to "learn AI"
 | F9 | **Explainable mastery** | Per-concept mastery bars and open misconception chips | User value |
 | F10 | **Resume anywhere** | Every step transition saved; reopen → one-tap resume | User value |
 | F11 | **Share + what's next** | **[As built]** Spine Complete builds a plain-text journey summary from real progress/attempts and shares it via `navigator.share`, falling back to clipboard copy with a visible "Copied" confirmation. A clearly labelled "What's next on the spine" section lists three **planned-only** tracks (Deep Learning, NLP, Computer Vision) — not built, not playable | User value |
+| F12 | **Anonymous leaderboard profile + badges** | **[As built]** Opt-in profile from a display handle only (3–20 chars; no email, no password). The server returns a one-time secret token stored on the device; lessons work offline and without a profile. Ten badges are computed server-side from real progress (each lesson, spine complete, stretch solver/master, 3-day streak, squad starter) and shown in the profile sheet, Lesson Complete and Spine Complete. Edit handle / delete profile from the profile sheet | User value |
+| F13 | **Squads + invite links** | **[As built]** Create a squad (2–24 char name, up to 20 members) or join with a 6-character code; one squad per player. The squad sheet shows the code, an invite link `…/#/join/<CODE>`, Copy, native Share and LinkedIn buttons. Opening the invite link (`#/join/<CODE>`) creates a profile if needed and joins in one step. Needs a connection | User value |
+| F14 | **Weekly leaderboard** | **[As built]** Global and Squad tabs (`#/leaderboard`) with rank, handle, weekly points, lessons, streak, "you" highlight, and a countdown to Monday 00:00 UTC. Points are server-awarded and fixed: lesson +10, stretch +5, explain correct +3, daily visit +1 (deduplicated per lesson / per UTC day). Offline shows the last cached snapshot with a note | User value |
+| F15 | **LinkedIn / native share card** | **[As built]** When a profile exists, Lesson Complete, Spine Complete and the profile sheet offer "Share on LinkedIn" (via the public server-rendered OpenGraph card `/share/<playerId>`), native share (`navigator.share`) and copy-link fallback. Without a profile, the button prompts to create one. Tokens never appear in URLs. Previews need a public `PUBLIC_BASE_URL` | User value |
 
-Deliberately absent: onboarding carousel, sign-in, profile, streaks, glossary, leaderboard, chat screen, lesson editor, CMS.
+Deliberately absent: onboarding carousel, sign-in, email/password auth, chat screen, lesson editor, CMS. (F12–F15 are optional and opt-in — a learner can use the whole spine with no profile.)
+
+**Multiplayer as built notes:** the profile lives in IndexedDB `meta` key `social` alongside a queue of pending point events (max 200, flushed in order when online; a transient failure stops the pass and keeps events queued). `daily_active` is queued on boot and on profile creation. The Lesson Map shows either a "Join the weekly leaderboard" opt-in card or the player's weekly standing with Leaderboard / Squad / Profile buttons. Server state is one JSON file on disk (`DATA_DIR/social.json`) — ephemeral on Fly without a volume; handles only, no auth recovery. See [`MULTIPLAYER.md`](./MULTIPLAYER.md) for the contract and [`ARCHITECTURE.md`](./ARCHITECTURE.md) §3.7 for implementation details.
 
 ---
 
@@ -119,7 +125,7 @@ Launch (service worker cache first)
                           (one picture: dot → line → boundary → neuron → weights → next word)
 ```
 
-**Screens (6):** Welcome · Lesson Map · Lesson Player (with inline Feedback card and Next-step card) · Spine Complete · Lesson Complete sheet · Settings & About sheet. Persistent non-screens: offline pill, save-failed banner, update toast.
+**Screens (6 core + 2 optional multiplayer routes + sheets):** Welcome · Lesson Map (with the opt-in multiplayer card) · Lesson Player (with inline Feedback card and Next-step card) · Spine Complete · Lesson Complete sheet · Settings & About sheet; optional Leaderboard (`#/leaderboard`) and Squad Join (`#/join/<CODE>`) screens, plus Profile and Squad sheets. Persistent non-screens: offline pill, save-failed banner, update toast.
 
 **Key states the learner sees (never stack-trace language):**
 
