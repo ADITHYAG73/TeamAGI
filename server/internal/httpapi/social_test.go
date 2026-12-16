@@ -528,7 +528,8 @@ func TestShareCardHTML(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		`<meta property="og:title" content="Aditya on TeamAGI">`,
-		`<meta property="og:description" content="1 lessons · 1/5 mastery · 10 points this week — learn AI by doing, from a line of best fit to a generated token.">`,
+		`<meta property="og:description" content="1/10 lessons · 10 points this week. Learn AI by doing, from a line of best fit to generated text and images.">`,
+		"1/10 lessons", // card body uses the real curriculum size
 		`<meta property="og:url" content="http://localhost:8080/share/` + p.PlayerID + `">`,
 		`<meta property="og:type" content="profile">`,
 		`<meta name="twitter:card"`,
@@ -548,6 +549,15 @@ func TestShareCardHTML(t *testing.T) {
 	}
 	if strings.Contains(body, "<script") {
 		t.Fatal("share HTML must not need JS")
+	}
+	// Stale five-lesson copy from before the four-track curriculum must be gone.
+	for _, stale := range []string{"/5", "mastery", "generated token", "Spine", "spine"} {
+		if strings.Contains(body, stale) {
+			t.Errorf("share HTML still contains stale copy %q", stale)
+		}
+	}
+	if social.TotalLessons != 10 {
+		t.Fatalf("TotalLessons = %d, want 10", social.TotalLessons)
 	}
 
 	// Custom PUBLIC_BASE_URL is used for og:url.

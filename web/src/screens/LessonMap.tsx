@@ -181,7 +181,8 @@ export function LessonMap({
   onDone?: () => void;
 }) {
   const mastery = conceptMastery(attempts, LESSONS);
-  const s = progress.session;
+  // A finished session (completion sheet left without tapping Next/Back) is not resumable.
+  const s = progress.session && progress.session.phase !== 'complete' ? progress.session : null;
   const resumeLesson = s ? LESSONS.find((l) => l.id === s.lessonId) : null;
   const next = nextLessonId(progress.completed);
   const nextLesson = next ? LESSON_BY_ID[next] : null;

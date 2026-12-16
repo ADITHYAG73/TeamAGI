@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchPublicConfig } from './api';
 import { LESSON_BY_ID } from './content';
 import { initAudio } from './feedbackFx';
-import { completeLesson, isUnlocked, nextLessonId, sessionReducer, startSession, type SessionEvent } from './machine';
+import { completeLesson, isUnlocked, nextLessonId, reconcileCompletion, sessionReducer, startSession, type SessionEvent } from './machine';
 import { BottomNav, type NavTab } from './screens/BottomNav';
 import { JoinScreen } from './screens/JoinScreen';
 import { JourneyComplete } from './screens/JourneyComplete';
@@ -198,6 +198,18 @@ export function App() {
       return { ...p, session: s, carried: { ...(p.carried ?? {}), ...s.carried } };
     });
   }, []);
+
+  // Save completion as soon as a lesson's last step is done (not only when the learner taps
+  // Next / Back to map on the completion sheet), and post the lesson_complete event once.
+  useEffect(() => {
+    if (!progress) return;
+    const reconciled = reconcileCompletion(progress);
+    if (reconciled === progress) return;
+    const id = progress.session!.lessonId;
+    console.debug('[app] lesson complete', id);
+    ctrlRef.current?.recordEvent('lesson_complete', id);
+    setProgress(reconciled);
+  }, [progress]);
 
   // Deep link / reload into a lesson with no matching session: start that lesson.
   const routeLesson = route?.name === 'lesson' ? route.id : null;

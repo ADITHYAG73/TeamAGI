@@ -6,6 +6,7 @@ import { feedbackCacheKey, requestFeedback, type CoachFailure } from './api';
 import { CONCEPT_LABELS, CONTENT_VERSION, LESSONS, MISCONCEPTION_LABELS } from './content';
 import { evaluate, fallbackText, localFallbackResponse, verdictLabel } from './evaluator';
 import { haptic, playComplete, playCorrect, playWrong } from './feedbackFx';
+import { InlineCode } from './inlineCode';
 import type { SessionEvent } from './machine';
 import { bucketMastery, conceptMastery } from './math';
 import { Mascot, type MascotMood } from './Mascot';
@@ -56,7 +57,12 @@ export function LessonPlayer(props: LessonPlayerProps) {
   const [coach, setCoach] = useState<CoachState>({ status: 'idle' });
   const [retryTip, setRetryTip] = useState<string | null>(null);
   const [stretchOpen, setStretchOpen] = useState(false);
-  const [codeText, setCodeText] = useState<string | null>(null);
+  // Latest editor text, kept in a ref (not state): re-rendering the whole player on every keystroke
+  // made the sandbox's controlled <textarea> drop characters under fast typing.
+  const codeTextRef = useRef<string | null>(null);
+  const onCodeChange = useCallback((code: string) => {
+    codeTextRef.current = code;
+  }, []);
   const [codeResult, setCodeResult] = useState<SandboxResult | null>(null);
   const [codeFailed, setCodeFailed] = useState(false);
   const coachToken = useRef(0);
@@ -73,7 +79,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
     setCoach({ status: 'idle' });
     setRetryTip(null);
     setStretchOpen(false);
-    setCodeText(null);
+    codeTextRef.current = null;
     setCodeResult(null);
     setCodeFailed(false);
     startedAt.current = Date.now();
@@ -191,7 +197,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
         return;
       }
       setCodeFailed(false);
-      const code = codeText ?? '';
+      const code = codeTextRef.current ?? '';
       const codeAnswer: AnswerPayload = { kind: 'free_text', text: code };
       const result = evaluate(step, codeAnswer, { hintsUsed: session.hintsUsed, attempt: session.attempt });
       console.debug('[player] code verdict', step.id, result.outcome, `${res.passed}/${res.total}`);
@@ -220,7 +226,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
       haptic('correct');
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isCode, codeText, step, session.hintsUsed, session.attempt, lesson.id, props.learnerId, dispatch, props.onAttempt],
+    [isCode, step, session.hintsUsed, session.attempt, lesson.id, props.learnerId, dispatch, props.onAttempt],
   );
 
   function retryCoach() {
@@ -309,7 +315,9 @@ export function LessonPlayer(props: LessonPlayerProps) {
       <main className="player-body" key={step.id}>
         <p className="step-kind">{STEP_KIND_LABEL[step.kind] ?? step.kind}</p>
         <h1 className="step-title">{step.title}</h1>
-        <p className="step-prompt">{step.prompt}</p>
+        <p className="step-prompt">
+          <InlineCode text={step.prompt} />
+        </p>
 
         {retryTip && session.phase === 'answering' && (
           <div className="tip" role="note">
@@ -324,7 +332,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
             tests={step.interaction.tests}
             solution={step.interaction.solution}
             hints={step.hints}
-            onCodeChange={setCodeText}
+            onCodeChange={onCodeChange}
             onResult={onCodeResult}
           />
         ) : (
@@ -335,7 +343,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
           <div className="hints" aria-live="polite">
             {step.hints.slice(0, session.hintsUsed).map((h, i) => (
               <p key={i} className="hint">
-                <span className="hint-tag">Hint {i + 1}</span> {h}
+                <span className="hint-tag">Hint {i + 1}</span> <InlineCode text={h} />
               </p>
             ))}
           </div>

@@ -394,7 +394,7 @@ export const LESSONS: Lesson[] = [
           starter: `def mean_squared_error(pred, actual):
     """Average of (p - a) ** 2 over all pairs."""
     total = 0.0
-    # Fill in:loop over pred and actual, add each squared gap to total
+    # Fill in: loop over pred and actual, add each squared gap to total
     return total / len(pred)`,
           tests: [
             { name: 'perfect predictions give zero error', code: 'assert abs(mean_squared_error([1, 2, 3], [1, 2, 3])) < 1e-9' },
@@ -589,12 +589,12 @@ export const LESSONS: Lesson[] = [
 
 def sigmoid(z):
     """Squash any score z into a probability between 0 and 1."""
-    # Fill in:return 1 / (1 + math.exp(-z))
+    # Fill in: return 1 / (1 + math.exp(-z))
     return 0.0
 
 def accuracy(pred_labels, true_labels):
     """Fraction of predictions that match the true labels."""
-    # Fill in:count matches and divide by len(true_labels)
+    # Fill in: count matches and divide by len(true_labels)
     return 0.0`,
           tests: [
             { name: 'sigmoid(0) is 0.5 and large z approaches 1', code: 'assert abs(sigmoid(0) - 0.5) < 1e-9\nassert abs(sigmoid(20) - 1.0) < 1e-6' },
@@ -766,8 +766,8 @@ def accuracy(pred_labels, true_labels):
 
 def neuron_predict(temp, price, w_temp, w_price, bias):
     """Return the neuron's probability of selling out for one day."""
-    # Fill in:z = w_temp * temp + w_price * price + bias
-    # Fill in:return 1 / (1 + math.exp(-z))
+    # Fill in: z = w_temp * temp + w_price * price + bias
+    # Fill in: return 1 / (1 + math.exp(-z))
     return 0.5`,
           tests: [
             { name: 'weights times inputs plus bias, squashed by sigmoid', code: 'p = neuron_predict(30, 3, 1, -2, -20)\nassert abs(p - (1 / (1 + math.exp(-4)))) < 1e-9' },
@@ -952,7 +952,7 @@ def neuron_predict(temp, price, w_temp, w_price, bias):
           ],
           starter: `def gradient_descent_step(w, grad, lr):
     """Return the updated weight after one gradient-descent step."""
-    # Fill in:step against the gradient by lr
+    # Fill in: step against the gradient by lr
     return w`,
           tests: [
             { name: 'moves opposite the gradient', code: 'assert abs(gradient_descent_step(10.0, 2.0, 0.1) - 9.8) < 1e-9' },
@@ -1153,7 +1153,7 @@ def neuron_predict(temp, price, w_temp, w_price, bias):
 def softmax_temperature(logits, temperature):
     """Return probabilities for logits at the given temperature."""
     scaled = [z / temperature for z in logits]
-    # Fill in:subtract max, exponentiate, and normalise so the probabilities sum to 1
+    # Fill in: subtract max, exponentiate, and normalise so the probabilities sum to 1
     return [0.0 for _ in logits]`,
           tests: [
             { name: 'probabilities sum to 1', code: 'p = softmax_temperature([2.0, 1.0, 0.0], 1.0)\nassert abs(sum(p) - 1.0) < 1e-9' },
@@ -1377,7 +1377,7 @@ def softmax_temperature(logits, temperature):
     n = len(xs)
     dw = 0.0
     db = 0.0
-    # Fill in:loop over xs and ys, accumulate the chain-rule terms
+    # Fill in: loop over xs and ys, accumulate the chain-rule terms
     return dw / n, db / n`,
           tests: [
             { name: 'zero error gives zero gradient', code: 'assert linear_grad([1, 2], [3, 4], 1, 2) == (0.0, 0.0)' },
@@ -1594,7 +1594,7 @@ def softmax_temperature(logits, temperature):
 def cosine_similarity(a, b):
     """Return the cosine of the angle between vectors a and b."""
     dot = 0.0
-    # Fill in:compute the dot product and both lengths, then divide
+    # Fill in: compute the dot product and both lengths, then divide
     # return 0.0 if either vector has zero length
     return 0.0`,
           tests: [
@@ -1833,7 +1833,7 @@ def cosine_similarity(a, b):
 def attention_weights(query, keys):
     """Return softmax(dot(query, key)) for each key."""
     scores = [0.0 for _ in keys]
-    # Fill in:fill scores with dot(query, key), then apply softmax
+    # Fill in: fill scores with dot(query, key), then apply softmax
     return []`,
           tests: [
             {
@@ -2072,7 +2072,7 @@ def attention_weights(query, keys):
     """Return the valid 2-D convolution of image with kernel."""
     kh, kw = len(kernel), len(kernel[0])
     out = []
-    # Fill in:loop over every valid top-left position, sum the elementwise product
+    # Fill in: loop over every valid top-left position, sum the elementwise product
     return out`,
           tests: [
             { name: 'a 1x1 kernel scales every pixel', code: 'img = [[1, 2], [3, 4]]\nassert convolve2d(img, [[2]]) == [[2, 4], [6, 8]]' },
@@ -2312,7 +2312,7 @@ def attention_weights(query, keys):
 
 def forward_noise(image, noise, alpha):
     """Mix an image with noise: sqrt(alpha) * image + sqrt(1 - alpha) * noise."""
-    # Fill in:compute both square-root weights, then mix element by element
+    # Fill in: compute both square-root weights, then mix element by element
     return list(image)`,
           tests: [
             { name: 'alpha = 1 returns the clean image', code: 'assert forward_noise([10.0, 20.0], [3.0, 4.0], 1.0) == [10.0, 20.0]' },

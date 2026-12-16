@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { CONTENT_VERSION, MISCONCEPTION_LABELS } from './content';
 import { evaluate } from './evaluator';
+import { InlineCode } from './inlineCode';
 import { PickOne } from './primitives';
 import { newId } from './storage';
 import type { AttemptRecord, EvalResult, Lesson, StretchQuestion } from './types';
@@ -82,7 +83,9 @@ export function StretchView({ lesson, stretch, learnerId, attempts, onAttempt, o
         <h1 className="step-title" id="stretch-title">
           {stretch.title}
         </h1>
-        <p className="step-prompt">{stretch.prompt}</p>
+        <p className="step-prompt">
+          <InlineCode text={stretch.prompt} />
+        </p>
 
         <PickOne
           name={stretch.id}
@@ -97,7 +100,7 @@ export function StretchView({ lesson, stretch, learnerId, attempts, onAttempt, o
           <div className="hints" aria-live="polite">
             {stretch.hints.slice(0, hintsUsed).map((h, i) => (
               <p key={i} className="hint">
-                <span className="hint-tag">Hint {i + 1}</span> {h}
+                <span className="hint-tag">Hint {i + 1}</span> <InlineCode text={h} />
               </p>
             ))}
           </div>

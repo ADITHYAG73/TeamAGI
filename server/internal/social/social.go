@@ -61,14 +61,18 @@ func PointsAward(kind string) (int, bool) {
 // SpineLessons are the five lesson ids of the learning spine, in order.
 var SpineLessons = []string{"regression", "classification", "neuron", "training", "next-token"}
 
-// DeepLessons are the follow-on lesson ids after the spine, in order. They
-// count toward points and the leaderboard but not toward spine badges
-// (spine_complete / stretch_master stay defined over SpineLessons).
+// DeepLessons are the follow-on lesson ids after the original five, in order.
+// Together with SpineLessons they make up the full curriculum (KnownLessons).
 var DeepLessons = []string{"backprop", "embeddings", "attention", "convolution", "diffusion"}
 
 // KnownLessons is every lesson id accepted as an event ref for lesson-scoped
-// event kinds (lesson_complete, stretch_solved, explain_correct).
+// event kinds (lesson_complete, stretch_solved, explain_correct). It is also
+// the set spine_complete ("Journey complete") and stretch_master are defined
+// over, matching the client's badge copy ("all ten lessons/stretches").
 var KnownLessons = append(copyStrings(SpineLessons), DeepLessons...)
+
+// TotalLessons is the number of lessons in the curriculum.
+var TotalLessons = len(KnownLessons)
 
 // Badge ids (contract §1).
 const (
@@ -519,7 +523,7 @@ func Badges(p *Player) []string {
 		out = append(out, BadgeTokenTeller)
 	}
 	allLessons := true
-	for _, id := range SpineLessons {
+	for _, id := range KnownLessons {
 		if !lesson(id) {
 			allLessons = false
 			break
@@ -532,7 +536,7 @@ func Badges(p *Player) []string {
 		out = append(out, BadgeStretchSolver)
 	}
 	allStretches := true
-	for _, id := range SpineLessons {
+	for _, id := range KnownLessons {
 		if !containsString(p.Stretches, id) {
 			allStretches = false
 			break

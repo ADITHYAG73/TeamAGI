@@ -268,8 +268,7 @@ func TestEventValidation(t *testing.T) {
 			t.Fatalf("lesson %q: %v", lesson, err)
 		}
 	}
-	// The five deep lessons are accepted for every lesson-scoped kind, but do
-	// not earn spine badges.
+	// The five deep lessons are accepted for every lesson-scoped kind.
 	for _, lesson := range DeepLessons {
 		for _, kind := range []string{KindLessonComplete, KindStretchSolved, KindExplainCorrect} {
 			if _, err := svc.AwardEvent(id, Event{EventID: "d-" + kind + "-" + lesson, Kind: kind, Ref: lesson}); err != nil {
@@ -396,6 +395,14 @@ func TestStreakAndBadges(t *testing.T) {
 	p, tok2 := mustCreate(t, svc2, "Builder")
 	id2, _ := svc2.Authenticate(tok2)
 	for _, l := range SpineLessons {
+		mustEvent(t, svc2, id2, Event{EventID: "l-" + l, Kind: KindLessonComplete, Ref: l})
+		mustEvent(t, svc2, id2, Event{EventID: "s-" + l, Kind: KindStretchSolved, Ref: l})
+	}
+	// The first five lessons alone do not finish the journey (client copy: "all ten").
+	if p5, _, _ := svc2.GetMe(id2); containsString(p5.Badges, BadgeSpineComplete) || containsString(p5.Badges, BadgeStretchMaster) {
+		t.Fatalf("journey badges after 5 of %d lessons: %v", TotalLessons, p5.Badges)
+	}
+	for _, l := range DeepLessons {
 		mustEvent(t, svc2, id2, Event{EventID: "l-" + l, Kind: KindLessonComplete, Ref: l})
 		mustEvent(t, svc2, id2, Event{EventID: "s-" + l, Kind: KindStretchSolved, Ref: l})
 	}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CONCEPT_LABELS, CONTENT_VERSION, LESSONS, MISCONCEPTION_LABELS } from '../content';
 import { haptic, isHapticsEnabled, isSoundEnabled, playTap, setHapticsEnabled, setSoundEnabled } from '../feedbackFx';
 import { MasteryRow } from './MasteryRow';
+import { TRACKS } from '../tracks';
 import { conceptMastery } from '../math';
 import type { Store } from '../storage';
 import type { AttemptRecord, MisconceptionTag } from '../types';
@@ -108,7 +109,7 @@ export function SettingsSheet({
         </div>
         <h2 className="sheet-sub">About</h2>
         <p className="small-print">
-          TeamAGI teaches machine learning on one ten-day lemonade dataset. Every answer is graded on this device. Only the three Explain answers are sent to the
+          TeamAGI teaches AI in {LESSONS.length} hands-on lessons across {TRACKS.length} tracks. Every answer is graded on this device. Only the three Explain answers are sent to the
           Coach — with step ids and bucketed progress, never your name, email or device details. No account; progress lives in this browser ({store.backend}).
           Content {CONTENT_VERSION}.
         </p>

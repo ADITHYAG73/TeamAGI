@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { feedbackCacheKey, fetchPublicConfig, parseFeedbackResponse, requestFeedback } from './api';
 import { evaluate } from './evaluator';
 import { LESSON_BY_ID, LESSONS } from './content';
-import { completeLesson, isUnlocked, nextLessonId, sessionReducer, startSession } from './machine';
+import { completeLesson, isUnlocked, nextLessonId, reconcileCompletion, sessionReducer, startSession } from './machine';
 import { Store } from './storage';
 import type { EvalResult, FeedbackRequest } from './types';
 
@@ -65,6 +65,26 @@ describe('session state machine', () => {
     expect(nextLessonId(p.completed)).toBe('training');
     expect(nextLessonId(['regression', 'training', 'classification', 'neuron'])).toBe('backprop');
     expect(nextLessonId(LESSONS.map((l) => l.id))).toBeNull();
+  });
+
+  it('a lesson counts as completed as soon as its session reaches complete (no Next/Back tap needed)', () => {
+    // Regression: completion used to be saved only from the completion sheet's buttons, so leaving
+    // via browser back / bottom nav / opening another lesson kept "4/4 steps done" but locked the next lesson.
+    let s = startSession('regression', LESSON_BY_ID.regression.steps.length - 1);
+    s = sessionReducer(s, { type: 'SET_ANSWER', answer: { kind: 'free_text', text: 'def f(): pass' } });
+    s = sessionReducer(s, { type: 'SUBMITTED', result: ok });
+    s = sessionReducer(s, { type: 'ADVANCE' });
+    expect(s.phase).toBe('complete');
+    const before = { learnerId: 'x', welcomeSeen: true, completed: [], session: s };
+    const after = reconcileCompletion(before);
+    expect(after.completed).toEqual(['regression']);
+    expect(after.session).toBe(s); // completion sheet stays on screen
+    expect(isUnlocked('training', after.completed)).toBe(true);
+    // Idempotent and a no-op for unfinished sessions.
+    expect(reconcileCompletion(after)).toBe(after);
+    const mid = { ...before, session: startSession('regression', 1) };
+    expect(reconcileCompletion(mid)).toBe(mid);
+    expect(reconcileCompletion({ ...before, session: null })).toEqual({ ...before, session: null });
   });
 });
 

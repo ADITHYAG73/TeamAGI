@@ -376,7 +376,7 @@ var shareBadgeLabels = map[string]string{
 	social.BadgeNeuronWhisperer: "Neuron Whisperer",
 	social.BadgeDownhill:        "Downhill",
 	social.BadgeTokenTeller:     "Token Teller",
-	social.BadgeSpineComplete:   "Spine Complete",
+	social.BadgeSpineComplete:   "Journey Complete",
 	social.BadgeStretchSolver:   "Stretch Solver",
 	social.BadgeStretchMaster:   "Stretch Master",
 	social.BadgeStreak3:         "3-Day Streak",
@@ -389,12 +389,17 @@ type sharePage struct {
 	URL         string
 	Handle      string
 	Lessons     int
-	Mastery     int
+	Total       int
 	PointsWeek  int
 	PointsTotal int
 	Streak      int
 	Badges      []string
+	Tagline     string
 }
+
+// shareTagline sums up the curriculum (four tracks: classical ML, deep learning,
+// language and vision) for the share card body and its og:description.
+const shareTagline = "Learn AI by doing, from a line of best fit to generated text and images."
 
 const shareTemplateHTML = `<!DOCTYPE html>
 <html lang="en">
@@ -449,13 +454,13 @@ const shareTemplateHTML = `<!DOCTYPE html>
 <main class="card">
   <p class="eyebrow">TeamAGI · Weekly progress</p>
   <h1>{{.Handle}}</h1>
-  <p class="stats"><strong>{{.PointsWeek}}</strong> points this week · {{.Lessons}} lessons · {{.Mastery}}/5 mastery</p>
+  <p class="stats"><strong>{{.PointsWeek}}</strong> points this week · {{.Lessons}}/{{.Total}} lessons</p>
   <p class="streak">{{.Streak}}-day streak · {{.PointsTotal}} lifetime points</p>
   <ul class="badges">
     {{- range .Badges}}<li class="badge">{{.}}</li>{{else}}<li class="badge muted">No badges yet</li>{{end -}}
   </ul>
   <a class="cta" href="/">Learn AI by doing on TeamAGI</a>
-  <p class="foot">Learn AI by doing, from a line of best fit to a generated token.</p>
+  <p class="foot">{{.Tagline}}</p>
 </main>
 </body>
 </html>
@@ -493,15 +498,16 @@ func renderShareHTML(p social.PlayerSummary, baseURL string) string {
 	lessons := len(p.LessonsCompleted)
 	page := sharePage{
 		Title: p.Handle + " on TeamAGI",
-		Description: fmt.Sprintf("%d lessons · %d/5 mastery · %d points this week — learn AI by doing, from a line of best fit to a generated token.",
-			lessons, lessons, p.PointsWeek),
+		Description: fmt.Sprintf("%d/%d lessons · %d points this week. %s",
+			lessons, social.TotalLessons, p.PointsWeek, shareTagline),
 		URL:         base + "/share/" + url.PathEscape(p.PlayerID),
 		Handle:      p.Handle,
 		Lessons:     lessons,
-		Mastery:     lessons,
+		Total:       social.TotalLessons,
 		PointsWeek:  p.PointsWeek,
 		PointsTotal: p.PointsTotal,
 		Streak:      p.Streak,
+		Tagline:     shareTagline,
 	}
 	for _, id := range p.Badges {
 		if label, ok := shareBadgeLabels[id]; ok {

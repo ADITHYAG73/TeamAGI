@@ -3,6 +3,7 @@
 // Python comes from Pyodide, loaded lazily on mount via ./pyodide (never in the initial bundle).
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import { loadPyodideRuntime, type PythonRuntime } from './pyodide';
+import { InlineCode } from './inlineCode';
 import { describeFailure } from './sandbox/describeFailure';
 import { PYSANDBOX_CSS } from './sandbox/styles';
 
@@ -272,7 +273,9 @@ export function PySandbox(props: PySandboxProps): JSX.Element {
           <h3 className="pysb-h">Hints</h3>
           <ol className="pysb-hints">
             {hints.slice(0, hintsShown).map((h, i) => (
-              <li key={i}>{h}</li>
+              <li key={i}>
+                <InlineCode text={h} />
+              </li>
             ))}
           </ol>
         </div>

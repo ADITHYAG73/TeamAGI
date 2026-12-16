@@ -91,6 +91,18 @@ export function completeLesson(p: Progress, lessonId: LessonId): Progress {
 }
 
 /**
+ * Record a lesson as completed the moment its session reaches the 'complete' phase, keeping the
+ * session so the completion sheet stays on screen. Without this, completion was only saved when
+ * the learner pressed Next / Back to map on that sheet; leaving any other way (browser back,
+ * bottom nav, reload, opening another lesson) lost it. Returns the same object when nothing changes.
+ */
+export function reconcileCompletion(p: Progress): Progress {
+  const s = p.session;
+  if (!s || s.phase !== 'complete' || p.completed.includes(s.lessonId)) return p;
+  return { ...p, completed: [...p.completed, s.lessonId] };
+}
+
+/**
  * The lesson to point the learner at next: the first incomplete, unlocked lesson walking the
  * tracks in order. Null once every lesson in every track is complete.
  */

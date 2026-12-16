@@ -158,6 +158,28 @@ describe('multiplayer UI', () => {
     expect(document.querySelectorAll('.bottom-nav .nav-item')).toHaveLength(4);
   });
 
+  it('a finished lesson left without tapping Next/Back still counts as completed on the map', async () => {
+    // Regression: completion used to be saved only from the completion sheet's buttons.
+    localStorage.setItem(
+      'teamagi:sessions:progress',
+      JSON.stringify({
+        learnerId: 'x',
+        welcomeSeen: true,
+        completed: [],
+        session: { lessonId: 'regression', stepIndex: 3, phase: 'complete', answer: null, result: null, attempt: 1, hintsUsed: 0, carried: {} },
+      }),
+    );
+    await mount('#/map');
+    const line = await waitFor(() => document.querySelector('[aria-label^="Lesson 1: The Line"][aria-label$="Completed"]'));
+    expect(line).toBeTruthy();
+    const training = document.querySelector('[aria-label^="Lesson 4: Downhill"]') as HTMLButtonElement;
+    expect(training.getAttribute('aria-label')).not.toMatch(/Locked/);
+    expect(training.disabled).toBe(false);
+    // A finished session is not offered as "pick up where you left off".
+    expect(document.body.textContent).not.toMatch(/Pick up where you left off/i);
+    expect(requests.some((r) => r.url === '/api/players/me/events')).toBe(false); // no profile -> no network
+  });
+
   it('map -> join the weekly leaderboard -> creates a profile and shows the standing card', async () => {
     await mount();
     const joinBtn = await waitFor(() => document.querySelector('.social-card.join') as HTMLElement | null);

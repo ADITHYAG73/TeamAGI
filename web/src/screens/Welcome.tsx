@@ -51,7 +51,7 @@ export function Welcome({ onStart }: { onStart: () => void }) {
             <span className="point-icon point-teal" aria-hidden="true">
               ✦
             </span>
-            Works offline. No account — progress stays on this device.
+            Lessons work offline — code labs load Python once. No account — progress stays on this device.
           </li>
         </ul>
       </main>
