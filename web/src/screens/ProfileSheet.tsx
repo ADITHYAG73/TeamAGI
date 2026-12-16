@@ -1,7 +1,7 @@
 // Opt-in leaderboard profile: create (handle only), view points/badges, edit handle, delete.
 import { useEffect, useState } from 'react';
 import { HANDLE_ERROR_TEXT, HANDLE_MAX, socialErrorMessage, validateHandle } from '../social';
-import type { SocialController, SocialProfile } from '../socialStore';
+import type { LocalProgressSnapshot, SocialController, SocialProfile } from '../socialStore';
 import { Badges } from './Badges';
 import { SocialShare } from './SocialShare';
 
@@ -9,12 +9,14 @@ export interface ProfileSheetProps {
   ctrl: SocialController;
   profile: SocialProfile | null;
   online: boolean;
+  /** Local progress/attempts, replayed as events when a profile is created. */
+  local?: LocalProgressSnapshot | null;
   onClose: () => void;
   onOpenSquad: () => void;
   onLeaderboard: () => void;
 }
 
-export function ProfileSheet({ ctrl, profile, online, onClose, onOpenSquad, onLeaderboard }: ProfileSheetProps) {
+export function ProfileSheet({ ctrl, profile, online, local, onClose, onOpenSquad, onLeaderboard }: ProfileSheetProps) {
   const [handle, setHandle] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function ProfileSheet({ ctrl, profile, online, onClose, onOpenSquad, onLe
     if (!check.ok || busy) return;
     setBusy(true);
     setError(null);
-    const res = await ctrl.createProfile(check.value);
+    const res = await ctrl.createProfile(check.value, local);
     setBusy(false);
     if (!res.ok) setError(socialErrorMessage(res.reason));
   }

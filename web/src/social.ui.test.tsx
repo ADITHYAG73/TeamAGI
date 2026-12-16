@@ -66,7 +66,7 @@ function installFetch() {
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     requests.push({ url, method, body, auth: headers.Authorization });
     if (url === '/api/players' && method === 'POST') {
-      return jsonRes(201, { player: player({ handle: body.handle, points_week: 0, badges: [] }), token: 'tok_123', squad: null });
+      return jsonRes(201, { player: player({ handle: body.handle, points_week: 0, badges: [], lessons_completed: [] }), token: 'tok_123', squad: null });
     }
     if (url === '/api/players/me/events') return jsonRes(200, { awarded: 10, duplicate: false, player: player() });
     if (url === '/api/players/me' && method === 'GET') return jsonRes(200, { player: player(), squad: null });
@@ -165,6 +165,54 @@ describe('multiplayer UI', () => {
     expect(evCall?.auth).toBe('Bearer tok_123');
     expect(evCall?.body).toMatchObject({ kind: 'daily_active' });
     expect(evCall?.url).not.toContain('tok_123');
+  });
+
+  it('creating a profile after local progress replays past lessons, stretches and explain steps', async () => {
+    localStorage.setItem(
+      'teamagi:sessions:progress',
+      JSON.stringify({ learnerId: 'x', welcomeSeen: true, completed: ['regression', 'classification'], session: null }),
+    );
+    const attempt = (id: string, lessonId: string, stepId: string, outcome: string) => ({
+      id,
+      learnerId: 'x',
+      lessonId,
+      stepId,
+      conceptIds: [],
+      attemptNumber: 1,
+      answer: { kind: 'choice', optionId: 'a' },
+      outcome,
+      score: 1,
+      misconceptionTags: [],
+      hintsUsed: 0,
+      latencyMs: 10,
+      evaluator: 'local',
+      contentHash: 'h',
+      at: 1,
+    });
+    localStorage.setItem('teamagi:attempts:a1', JSON.stringify(attempt('a1', 'regression', 'regression.stretch', 'correct')));
+    localStorage.setItem('teamagi:attempts:a2', JSON.stringify(attempt('a2', 'classification', 'classification.explain', 'correct')));
+    localStorage.setItem('teamagi:attempts:a3', JSON.stringify(attempt('a3', 'classification', 'classification.hook', 'correct')));
+
+    await mount();
+    const joinBtn = await waitFor(() => document.querySelector('.social-card.join') as HTMLElement | null);
+    await act(async () => joinBtn.click());
+    const input = await waitFor(() => document.getElementById('profile-handle') as HTMLInputElement | null);
+    await act(async () => setInput(input, 'Aditya'));
+    await act(async () => buttonByText('Create profile').click());
+
+    await waitFor(() => requests.filter((r) => r.url === '/api/players/me/events').length >= 5);
+    const events = requests.filter((r) => r.url === '/api/players/me/events').map((r) => r.body as { kind: string; ref: string });
+    expect(events.map((e) => `${e.kind}:${e.ref}`).sort()).toEqual(
+      [
+        'lesson_complete:regression',
+        'lesson_complete:classification',
+        'stretch_solved:regression',
+        'explain_correct:classification',
+        `daily_active:${new Date().toISOString().slice(0, 10)}`,
+      ].sort(),
+    );
+    // Nothing was sent for the non-explain hook step or twice for the same achievement.
+    expect(new Set(events.map((e) => `${e.kind}:${e.ref}`)).size).toBe(events.length);
   });
 
   it('rejects an invalid handle inline before calling the server', async () => {

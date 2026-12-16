@@ -25,7 +25,16 @@ import {
   type PlayerSummary,
   type SocialEvent,
 } from './social';
-import { enqueueEvent, flushQueue, MAX_PENDING_EVENTS, sanitizeProfile, SocialController, type SocialProfile } from './socialStore';
+import {
+  deriveProgressEvents,
+  enqueueEvent,
+  flushQueue,
+  MAX_PENDING_EVENTS,
+  sanitizeProfile,
+  SocialController,
+  type LocalProgressSnapshot,
+  type SocialProfile,
+} from './socialStore';
 import { Store } from './storage';
 
 // ---------------------------------------------------------------- fixtures
@@ -420,24 +429,37 @@ describe('event queue', () => {
 
 // ---------------------------------------------------------------- controller + persistence
 
-describe('social controller', () => {
-  function setup(handler: (call: Call) => Response | Promise<Response>, opts: { online?: () => boolean } = {}) {
-    const store = Store.inMemory();
-    const { impl, calls } = mockFetch(handler);
-    const api = new SocialApi({ fetchImpl: impl, online: opts.online ?? (() => true) });
-    const ctrl = new SocialController(store, { api, online: opts.online ?? (() => true) });
-    return { store, ctrl, calls };
-  }
+function setup(handler: (call: Call) => Response | Promise<Response>, opts: { online?: () => boolean } = {}) {
+  const store = Store.inMemory();
+  const { impl, calls } = mockFetch(handler);
+  const api = new SocialApi({ fetchImpl: impl, online: opts.online ?? (() => true) });
+  const ctrl = new SocialController(store, { api, online: opts.online ?? (() => true) });
+  return { store, ctrl, calls };
+}
 
-  const createHandler = (call: Call): Response => {
-    if (call.url === '/api/players' && call.method === 'POST') {
-      return fakeResponse(201, { player: player({ handle: (call.body as { handle: string }).handle, points_week: 0, badges: [] }), token: 'tok_123', squad: null });
-    }
-    if (call.url === '/api/players/me/events') {
-      return fakeResponse(200, { awarded: 1, duplicate: false, player: player({ points_week: 1 }) });
-    }
-    return fakeResponse(404, { error: { code: 'not_found', message: 'no', request_id: 'r' } });
-  };
+const createHandler = (call: Call): Response => {
+  if (call.url === '/api/players' && call.method === 'POST') {
+    // A brand-new player starts with no recorded achievements.
+    return fakeResponse(201, {
+      player: player({
+        handle: (call.body as { handle: string }).handle,
+        points_week: 0,
+        badges: [],
+        lessons_completed: [],
+        stretches_solved: [],
+        explains_correct: [],
+      }),
+      token: 'tok_123',
+      squad: null,
+    });
+  }
+  if (call.url === '/api/players/me/events') {
+    return fakeResponse(200, { awarded: 1, duplicate: false, player: player({ points_week: 1 }) });
+  }
+  return fakeResponse(404, { error: { code: 'not_found', message: 'no', request_id: 'r' } });
+};
+
+describe('social controller', () => {
 
   it('creates a profile, persists it, and queues daily_active once', async () => {
     const { store, ctrl, calls } = setup(createHandler);
@@ -558,5 +580,130 @@ describe('social controller', () => {
     const res = await ctrl.fetchLeaderboard('squad');
     expect(res).toMatchObject({ ok: false, reason: 'no_squad' });
     expect(calls).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------- progress backfill
+
+describe('progress backfill (profile created after local progress)', () => {
+  const attempt = (lessonId: string, stepId: string, outcome: 'correct' | 'partial' | 'incorrect') => ({
+    lessonId: lessonId as 'regression',
+    stepId,
+    outcome,
+  });
+
+  it('derives lesson_complete only from completed lessons, plus correct stretch/explain attempts', () => {
+    const local: LocalProgressSnapshot = {
+      completed: ['regression', 'classification'],
+      attempts: [
+        attempt('regression', 'regression.stretch', 'correct'),
+        attempt('regression', 'regression.stretch', 'correct'), // repeated correct attempt -> once
+        attempt('classification', 'classification.explain', 'correct'),
+        attempt('classification', 'classification.explain', 'partial'), // not correct -> ignored
+        attempt('neuron', 'neuron.explain', 'correct'), // lesson not completed but correct attempt
+        attempt('training', 'training.hook', 'correct'), // ordinary step -> no event
+        attempt('bogus', 'bogus.stretch', 'correct'), // unknown lesson -> ignored
+        attempt('regression', 'classification.stretch', 'correct'), // mismatched lesson/step -> ignored
+      ],
+    };
+    expect(deriveProgressEvents(local)).toEqual([
+      { kind: 'lesson_complete', ref: 'regression' },
+      { kind: 'lesson_complete', ref: 'classification' },
+      { kind: 'stretch_solved', ref: 'regression' },
+      { kind: 'explain_correct', ref: 'classification' },
+      { kind: 'explain_correct', ref: 'neuron' },
+    ]);
+  });
+
+  it('never invents lesson_complete from attempts or for uncompleted lessons', () => {
+    expect(deriveProgressEvents({ completed: [], attempts: [attempt('regression', 'regression.stretch', 'correct')] })).toEqual([
+      { kind: 'stretch_solved', ref: 'regression' },
+    ]);
+    expect(deriveProgressEvents({ completed: ['neuron'], attempts: [] })).toEqual([{ kind: 'lesson_complete', ref: 'neuron' }]);
+    expect(deriveProgressEvents(null)).toEqual([]);
+    expect(deriveProgressEvents({})).toEqual([]);
+  });
+
+  it('createProfile replays local progress events and daily_active in one flush, once each', async () => {
+    const { ctrl, calls } = setup(createHandler);
+    await ctrl.init();
+    const local: LocalProgressSnapshot = {
+      completed: ['regression', 'classification'],
+      attempts: [attempt('regression', 'regression.stretch', 'correct'), attempt('classification', 'classification.explain', 'correct')],
+    };
+    const res = await ctrl.createProfile('Aditya', local);
+    expect(res.ok).toBe(true);
+    await ctrl.flush();
+    const posted = calls.filter((c) => c.url === '/api/players/me/events').map((c) => c.body as { kind: string; ref: string });
+    expect(posted.map((e) => `${e.kind}:${e.ref}`).sort()).toEqual(
+      [
+        'lesson_complete:regression',
+        'lesson_complete:classification',
+        'stretch_solved:regression',
+        'explain_correct:classification',
+        `daily_active:${todayUtc()}`,
+      ].sort(),
+    );
+    expect(ctrl.getProfile()!.pendingEvents).toHaveLength(0);
+    // The player summary now records everything, so a reconcile does not re-queue anything.
+    expect(ctrl.reconcileProgress(local)).toBe(0);
+    await ctrl.flush();
+    expect(calls.filter((c) => c.url === '/api/players/me/events')).toHaveLength(posted.length);
+  });
+
+  it('reconcileProgress skips events the synced player summary already has', async () => {
+    const store = Store.inMemory();
+    // Server summary already records lesson_complete regression.
+    await store.putSocial({
+      playerId: 'p_ab12cd34ef56',
+      token: 'tok_123',
+      handle: 'Aditya',
+      pendingEvents: [],
+      player: player({ lessons_completed: ['regression'], stretches_solved: [], explains_correct: [] }),
+    } satisfies SocialProfile);
+    const { impl, calls } = mockFetch(createHandler);
+    const ctrl = new SocialController(store, { api: new SocialApi({ fetchImpl: impl, online: () => true }), online: () => true });
+    await ctrl.init();
+    const added = ctrl.reconcileProgress({
+      completed: ['regression', 'classification'],
+      attempts: [attempt('regression', 'regression.stretch', 'correct')],
+    });
+    expect(added).toBe(2);
+    await ctrl.flush();
+    const posted = calls.filter((c) => c.url === '/api/players/me/events').map((c) => c.body as { kind: string; ref: string });
+    expect(posted.map((e) => `${e.kind}:${e.ref}`).sort()).toEqual(['lesson_complete:classification', 'stretch_solved:regression']);
+  });
+
+  it('reconcileProgress without a profile is a no-op', async () => {
+    const { ctrl, calls } = setup(createHandler);
+    await ctrl.init();
+    expect(ctrl.reconcileProgress({ completed: ['regression'], attempts: [] })).toBe(0);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('flush sends events enqueued while a request is in flight', async () => {
+    const store = Store.inMemory();
+    await store.putSocial({ playerId: 'p_1', token: 'tok_123', handle: 'Aditya', pendingEvents: [] } satisfies SocialProfile);
+    let release: (() => void) | null = null;
+    const gate = new Promise<void>((r) => (release = r));
+    const posted: string[] = [];
+    const impl: typeof fetch = async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { kind: string; ref: string };
+      posted.push(`${body.kind}:${body.ref}`);
+      if (posted.length === 1) await gate;
+      return fakeResponse(200, { awarded: 10, duplicate: false, player: player() });
+    };
+    const ctrl = new SocialController(store, { api: new SocialApi({ fetchImpl: impl, online: () => true }), online: () => true });
+    await ctrl.init();
+    ctrl.recordEvent('lesson_complete', 'regression');
+    const flushing = ctrl.flush();
+    // Enqueue while the first request is still in flight.
+    await new Promise((r) => setTimeout(r, 0));
+    ctrl.recordEvent('stretch_solved', 'regression');
+    release!();
+    await flushing;
+    await ctrl.flush();
+    expect(posted).toEqual(['lesson_complete:regression', 'stretch_solved:regression']);
+    expect(ctrl.getProfile()!.pendingEvents).toHaveLength(0);
   });
 });

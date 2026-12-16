@@ -1,18 +1,20 @@
 // #/join/<CODE> — accepts a squad invite. Creates a profile first when needed, then joins.
 import { useState } from 'react';
 import { HANDLE_ERROR_TEXT, HANDLE_MAX, normalizeInviteCode, socialErrorMessage, validateHandle, type SquadSummary } from '../social';
-import type { SocialController, SocialProfile } from '../socialStore';
+import type { LocalProgressSnapshot, SocialController, SocialProfile } from '../socialStore';
 
 export interface JoinScreenProps {
   rawCode: string;
   ctrl: SocialController;
   profile: SocialProfile | null;
   online: boolean;
+  /** Local progress/attempts, replayed as events when a profile is created. */
+  local?: LocalProgressSnapshot | null;
   onMap: () => void;
   onLeaderboard: () => void;
 }
 
-export function JoinScreen({ rawCode, ctrl, profile, online, onMap, onLeaderboard }: JoinScreenProps) {
+export function JoinScreen({ rawCode, ctrl, profile, online, local, onMap, onLeaderboard }: JoinScreenProps) {
   const code = normalizeInviteCode(rawCode);
   const [handle, setHandle] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ export function JoinScreen({ rawCode, ctrl, profile, online, onMap, onLeaderboar
     if (!check.ok || busy) return;
     setBusy(true);
     setError(null);
-    const created = await ctrl.createProfile(check.value);
+    const created = await ctrl.createProfile(check.value, local);
     if (!created.ok) {
       setBusy(false);
       setError(socialErrorMessage(created.reason));

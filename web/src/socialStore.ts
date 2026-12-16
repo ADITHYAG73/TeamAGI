@@ -3,6 +3,7 @@
 // Store's fallbacks). Events are queued locally and flushed sequentially when online; the UI
 // never waits on the network.
 import { newId, type Store } from './storage';
+import { LESSON_IDS, type AttemptRecord } from './types';
 import {
   isTransientFailure,
   SocialApi,
@@ -74,6 +75,63 @@ export function enqueueEvent(pending: readonly SocialEvent[], event: SocialEvent
 
 export function makeEvent(kind: SocialEventKind, ref: string): SocialEvent {
   return { event_id: newId(), kind, ref };
+}
+
+// ---------------------------------------------------------------- backfill from local progress
+
+/** The subset of local progress/attempts needed to derive achievement events. */
+export interface LocalProgressSnapshot {
+  completed?: readonly string[];
+  attempts?: readonly Pick<AttemptRecord, 'lessonId' | 'stepId' | 'outcome'>[];
+}
+
+export type ProgressEventKind = Exclude<SocialEventKind, 'daily_active'>;
+export interface ProgressEvent {
+  kind: ProgressEventKind;
+  ref: string;
+}
+
+const LESSON_ID_SET: ReadonlySet<string> = new Set<string>(LESSON_IDS);
+
+/**
+ * Derive the achievement events implied by local progress and attempts, for replay when a
+ * leaderboard profile is created after the learner already has progress (or when reconciling).
+ *
+ * - `lesson_complete` only for lessons in `progress.completed` (never inferred from attempts).
+ * - `stretch_solved` for a correct `<lesson>.stretch` attempt (once per lesson).
+ * - `explain_correct` for a correct `<lesson>.explain` attempt (once per lesson).
+ *
+ * Mirrors the live recording rules in App.tsx; the server dedupes by (kind, ref) so replaying
+ * events it already awarded is safe. Output is deduped and deterministic.
+ */
+export function deriveProgressEvents(local: LocalProgressSnapshot | null | undefined): ProgressEvent[] {
+  if (!local) return [];
+  const out: ProgressEvent[] = [];
+  const seen = new Set<string>();
+  const push = (kind: ProgressEventKind, ref: string) => {
+    const key = `${kind}:${ref}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ kind, ref });
+  };
+
+  for (const id of local.completed ?? []) {
+    if (typeof id === 'string' && LESSON_ID_SET.has(id)) push('lesson_complete', id);
+  }
+  for (const a of local.attempts ?? []) {
+    if (!a || a.outcome !== 'correct' || !LESSON_ID_SET.has(a.lessonId)) continue;
+    if (a.stepId === `${a.lessonId}.stretch`) push('stretch_solved', a.lessonId);
+    else if (a.stepId === `${a.lessonId}.explain`) push('explain_correct', a.lessonId);
+  }
+  return out;
+}
+
+/** True when the server's latest PlayerSummary for this player already records the event. */
+function isSynced(player: PlayerSummary | undefined, ev: ProgressEvent): boolean {
+  if (!player) return false;
+  if (ev.kind === 'lesson_complete') return player.lessons_completed.includes(ev.ref);
+  if (ev.kind === 'stretch_solved') return player.stretches_solved.includes(ev.ref);
+  return player.explains_correct.includes(ev.ref);
 }
 
 export interface FlushOutcome {
@@ -211,8 +269,12 @@ export class SocialController {
     return { ...next, squad: undefined, squadCode: player.squad?.code };
   }
 
-  /** Create a profile (opt-in). On success stores the token locally and queues daily_active. */
-  async createProfile(rawHandle: string): Promise<SocialResult<{ player: PlayerSummary; token: string }>> {
+  /**
+   * Create a profile (opt-in). On success stores the token locally, queues daily_active, and
+   * replays achievement events derived from any local progress/attempts the learner already has
+   * (so past lessons, stretches and explain steps count on the new profile).
+   */
+  async createProfile(rawHandle: string, local?: LocalProgressSnapshot | null): Promise<SocialResult<{ player: PlayerSummary; token: string }>> {
     const res = await this.api.createPlayer(rawHandle);
     if (!res.ok) return res;
     const { player, token, squad } = res.value;
@@ -226,7 +288,10 @@ export class SocialController {
       pendingEvents: [],
     };
     this.setProfile(profile);
-    this.recordEvent('daily_active', todayUtc(this.now()));
+    // Queue everything before flushing so one pass sends backfill + daily_active together.
+    const backfilled = this.enqueueProgress(local);
+    const daily = this.recordEvent('daily_active', todayUtc(this.now()));
+    if (backfilled > 0 && !daily) void this.flush();
     return { ok: true, value: { player, token } };
   }
 
@@ -284,6 +349,35 @@ export class SocialController {
     return true;
   }
 
+  /** Enqueue achievement events derived from local progress that the server hasn't recorded. */
+  private enqueueProgress(local: LocalProgressSnapshot | null | undefined): number {
+    const p = this.profile;
+    if (!p) return 0;
+    let pending = p.pendingEvents;
+    let added = 0;
+    for (const ev of deriveProgressEvents(local)) {
+      if (isSynced(p.player, ev)) continue;
+      const next = enqueueEvent(pending, makeEvent(ev.kind, ev.ref));
+      if (next !== pending) {
+        pending = next;
+        added++;
+      }
+    }
+    if (added > 0) this.setProfile({ ...p, pendingEvents: pending });
+    return added;
+  }
+
+  /**
+   * Replay local achievements not yet reflected in the synced player summary (e.g. progress made
+   * before a profile existed, or events lost before a fix). Server dedupes by (kind, ref), so
+   * repeat sends are safe. Returns the number of events newly queued.
+   */
+  reconcileProgress(local: LocalProgressSnapshot | null | undefined): number {
+    const added = this.enqueueProgress(local);
+    if (added > 0) void this.flush();
+    return added;
+  }
+
   /** Flush queued events once; concurrent callers share the same pass. Never throws. */
   flush(): Promise<void> {
     if (this.flushPromise) return this.flushPromise;
@@ -297,19 +391,30 @@ export class SocialController {
   private async runFlush(): Promise<void> {
     try {
       if (!this.profile || !this.isOnline()) return;
-      const token = this.profile.token;
-      await flushQueue(this.profile.pendingEvents, async (ev) => {
-        const res = await this.api.postEvent(token, ev);
-        if (res.ok) {
-          const cur = this.profile;
-          if (cur && cur.token === token) {
-            // Remove only the event that was just awarded; keep anything recorded concurrently.
-            const pending = cur.pendingEvents.filter((e) => e.event_id !== ev.event_id);
-            this.setProfile({ ...this.withPlayer(cur, res.value.player), pendingEvents: pending });
+      const attempted = new Set<string>();
+      // Loop so events enqueued while a request is in flight are also sent in this pass.
+      for (let pass = 0; pass < 10; pass++) {
+        const p = this.profile;
+        if (!p || !this.isOnline()) return;
+        const batch = p.pendingEvents.filter((e) => !attempted.has(e.event_id));
+        if (batch.length === 0) return;
+        for (const e of batch) attempted.add(e.event_id);
+        const token = p.token;
+        const outcome = await flushQueue(batch, async (ev) => {
+          const res = await this.api.postEvent(token, ev);
+          if (res.ok) {
+            const cur = this.profile;
+            if (cur && cur.token === token) {
+              // Remove only the event that was just awarded; keep anything recorded concurrently.
+              const pending = cur.pendingEvents.filter((e) => e.event_id !== ev.event_id);
+              this.setProfile({ ...this.withPlayer(cur, res.value.player), pendingEvents: pending });
+            }
           }
-        }
-        return res;
-      });
+          return res;
+        });
+        // A transient failure stopped the pass: leave the rest queued for the next trigger.
+        if (outcome.stopped) return;
+      }
     } catch (err) {
       console.warn('[social] flush failed', err);
     }

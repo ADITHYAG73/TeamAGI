@@ -99,6 +99,8 @@ export function App() {
       if (prof) {
         // Once per UTC day, and only when the same-day event isn't already queued.
         c.recordEvent('daily_active', todayUtc());
+        // Replay any local achievements the server hasn't recorded yet (server dedupes).
+        c.reconcileProgress({ completed: p.completed, attempts: a });
         if (navigator.onLine) void c.refreshMe();
         void c.flush();
       }
@@ -249,7 +251,15 @@ export function App() {
     );
   } else if (r.name === 'join') {
     screen = ctrl ? (
-      <JoinScreen rawCode={r.code} ctrl={ctrl} profile={social} online={online} onMap={() => go('#/map')} onLeaderboard={() => go('#/leaderboard')} />
+      <JoinScreen
+        rawCode={r.code}
+        ctrl={ctrl}
+        profile={social}
+        online={online}
+        local={{ completed: progress.completed, attempts }}
+        onMap={() => go('#/map')}
+        onLeaderboard={() => go('#/leaderboard')}
+      />
     ) : (
       <div className="screen boot" aria-busy="true" />
     );
@@ -371,6 +381,7 @@ export function App() {
           ctrl={ctrl}
           profile={social}
           online={online}
+          local={{ completed: progress.completed, attempts }}
           onClose={() => setProfileOpen(false)}
           onOpenSquad={() => {
             setProfileOpen(false);
