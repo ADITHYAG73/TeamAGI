@@ -2,7 +2,7 @@
 
 > Status: design agreed Dec 16, 2026 (day-hack extension). This file is the source of truth shared by the backend and frontend agents. Keep both sides in sync with it.
 >
-> Principles: **no email, no password, no PII** — a display handle + a server-issued secret token stored on the device. Everything is opt-in; the learning spine keeps working offline and without a profile. The server never trusts client-computed points.
+> Principles: **no email, no password, no PII** — a display handle + a server-issued secret token stored on the device. Everything is opt-in; the lessons keep working offline and without a profile. The server never trusts client-computed points.
 
 ---
 
@@ -12,7 +12,7 @@
 - **Squad** — a small group (max 20) joined by a 6-character invite code. Users invite each other by sharing a link `…/#/join/<CODE>` or the code itself. Each player is in at most one squad.
 - **Weekly leaderboard** — resets every Monday 00:00 UTC. Two scopes: **Global** (top 50) and **Squad** (members of a squad, ranked). Ties broken by lessons completed, then stretches solved, then earliest update.
 - **Points (server-awarded, fixed rules)** — `lesson_complete` +10 (once per lesson), `stretch_solved` +5 (once per lesson), `explain_correct` +3 (once per lesson), `daily_active` +1 (once per UTC day). Client sends an event; server decides the points and dedupes.
-- **Achievements (badges, computed from real data)** — `first_line` (L1 done), `boundary_breaker` (L2), `neuron_whisperer` (L3), `downhill` (L4), `token_teller` (L5), `spine_complete` (all 5), `stretch_solver` (≥1 stretch), `stretch_master` (all 5), `streak_3` (3-day streak), `squad_starter` (created or joined a squad).
+- **Achievements (badges, computed from real data)** — `first_line` (The Line done), `boundary_breaker` (The Boundary), `neuron_whisperer` (The Neuron), `downhill` (Downhill), `token_teller` (Next Token), `spine_complete` (the original five lessons done), `stretch_solver` (≥1 stretch), `stretch_master` (all five original stretches), `streak_3` (3-day streak), `squad_starter` (created or joined a squad). Badge ids are unchanged by the four-track redesign.
 - **LinkedIn / share** — a public server-rendered share card `GET /share/<playerId>` with OpenGraph meta tags (no secrets) so LinkedIn/X previews render. The app's Share button uses `https://www.linkedin.com/sharing/share-offsite/?url=<encoded PUBLIC_BASE_URL>/share/<playerId>`, plus native share / copy fallback.
 
 ---
@@ -42,6 +42,7 @@ Base: same origin. Auth header for "me" routes: `Authorization: Bearer <token>`.
 {"event_id":"uuid-v4","kind":"lesson_complete|stretch_solved|explain_correct|daily_active","ref":"regression|classification|neuron|training|next-token|2026-12-16"}
 ```
 - `ref`: lesson id for the three lesson kinds; UTC date `YYYY-MM-DD` for `daily_active` (server validates it is today or yesterday, to tolerate timezone skew — award at most once per UTC day).
+- **Accepted lesson ids (redesign, commit `4172f22`):** all ten lessons — `regression`, `classification`, `neuron`, `training`, `next-token`, `backprop`, `embeddings`, `attention`, `convolution`, `diffusion` (`KnownLessons` = `SpineLessons` + `DeepLessons` in `server/internal/social/social.go`). The five newer ids count toward points and the leaderboard like the original five; the `spine_complete` and `stretch_master` badges are still computed over the original five (`SpineLessons`).
 - Server awards fixed points (above) only if this `(player, kind, ref)` has not been awarded in the current week (lesson/stretch/explain are once-ever per player; daily is once per day).
 - 200: `{"awarded": 10, "duplicate": false, "player": PlayerSummary}`
 - 400 `invalid_event`; 429 `rate_limited`.
@@ -125,7 +126,7 @@ Base: same origin. Auth header for "me" routes: `Authorization: Bearer <token>`.
 - **Invite link**: squad sheet shows code, `…/#/join/<CODE>` link, Copy button, Share button (native share / LinkedIn). Opening `#/join/<CODE>` shows a join card: create a handle if needed, then `POST /api/squads/join`. Works without an existing profile (create → join).
 - **Leaderboard screen** (`#/leaderboard`): tabs Global | Squad; rows with rank, handle, points, lessons, streak, badges, "you" highlight; countdown to Monday 00:00 UTC reset; refresh; offline shows cached snapshot with a note; empty states.
 - **Event sync**: after a local `AttemptRecord` is recorded / lesson completed / stretch solved, enqueue an event (`event_id` uuid) in IndexedDB and flush when online & profile exists. Never block the lesson; failures stay queued. `daily_active` on app boot (once per day).
-- **Share**: on Spine Complete and Lesson Complete, "Share on LinkedIn" uses `https://www.linkedin.com/sharing/share-offsite/?url=<encoded ${PUBLIC_BASE_URL}/share/${playerId}>` when a profile exists (prompt to create one if not), plus native share / copy text fallback. Never put tokens in URLs.
+- **Share**: on Journey Complete and Lesson Complete, "Share on LinkedIn" uses `https://www.linkedin.com/sharing/share-offsite/?url=<encoded ${PUBLIC_BASE_URL}/share/${playerId}>` when a profile exists (prompt to create one if not), plus native share / copy text fallback. Never put tokens in URLs.
 - **Badges**: render the badge list from PlayerSummary; show unlocked/locked states.
 - API base: same origin `/api`. Use existing `api.ts` style fetch wrapper; timeout 8 s; graceful offline fallbacks everywhere.
 - Add tests for: social client parsing, event queue dedupe/flush, leaderboard formatting/rank display, invite code parsing, share URL building, handle validation.
@@ -153,4 +154,5 @@ Verified against the implemented code (`server/internal/social/{social,store}.go
 - **Social disabled**: with `SOCIAL_ENABLED=false`, `/api/*` social routes return 503 `social_disabled` and `/share/` serves the HTML 404 card.
 - **Config & metrics**: `GET /api/config` exposes `features.social`; `social_requests_total{route,status}` is counted on every social route and included in `/api/metrics`.
 - **Persistence caveat**: `fly.toml` declares no volume, so on Fly.io the JSON file is ephemeral across deploys/restarts unless a volume is attached and `DATA_DIR` points at it.
-- **Frontend**: profile + pending event queue live in IndexedDB `meta` key `social` (queue capped at 200; dedupes pending events by `event_id` or `(kind, ref)`; a transient failure stops the flush pass). `daily_active` is queued on boot and on profile creation. Share buttons appear on Lesson Complete, Spine Complete and the profile sheet; the map shows the opt-in `SocialCard`.
+- **Frontend**: profile + pending event queue live in IndexedDB `meta` key `social` (queue capped at 200; dedupes pending events by `event_id` or `(kind, ref)`; a transient failure stops the flush pass). `daily_active` is queued on boot and on profile creation. Share buttons appear on Lesson Complete, Journey Complete (formerly Spine Complete) and the profile sheet; the map shows the opt-in `SocialCard`, and the bottom nav (Learn · Leaderboard · Squad · Profile) links to the leaderboard, squad and profile sheets.
+- **Lesson ids (redesign, commit `4172f22`)**: `server/internal/social/social.go` accepts the five new lesson ids (`backprop`, `embeddings`, `attention`, `convolution`, `diffusion`) as event refs via `KnownLessons`; no API shape changed. The client's `SocialController.reconcileProgress` replays completion/attempt events for all ten lessons.

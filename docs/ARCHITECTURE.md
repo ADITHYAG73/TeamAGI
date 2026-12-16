@@ -2,8 +2,8 @@
 
 > **Event:** Fireworks Ultra-fast Buildathon (Dec 14–20, 2026) · **Track:** Indie
 > **Deadline:** Mon Dec 21, 07:59 UTC = Sun Dec 20, 11:59 PM PST
-> **Product:** a mobile-first PWA that teaches AI/ML through one continuous interactive spine — regression → classification → neuron → training → next-token generation — with per-learner adaptive feedback.
-> **Status:** design agreed Dec 15, 2026; **implemented Dec 16, 2026** — L1–L5 playable end to end, Go server + provider chain + PWA built. Working branch `ag-nexus-hakcathon`. See §11 "As built" for where the implementation differs from this design.
+> **Product:** a mobile-first PWA that teaches AI/ML through four interactive tracks and ten lessons — Classical ML, Deep Learning, Generative AI · Language, Generative AI · Vision — each ending in an in-browser Python code lab, with per-learner adaptive feedback.
+> **Status:** design agreed Dec 15, 2026; **implemented Dec 16, 2026**; **curriculum and UI redesigned in commit `4172f22`** — four tracks / ten lessons playable end to end, Python code lab (Pyodide), mascot/sound/haptics, track map and bottom nav, `PROVIDER=auto` + Ollama adapter, Go server + provider chain + PWA built. Working branch `ag-nexus-hakcathon`. See §11 "As built" for where the implementation differs from this design.
 
 This document is the single source of truth for *how the system is built*. Product behaviour, user flow and lessons live in [`PRODUCT.md`](./PRODUCT.md). Rules compliance lives in [`COMPLIANCE.md`](./COMPLIANCE.md).
 
@@ -38,10 +38,12 @@ BUILD PLANE — the hackathon requirement (Nexus use proof)
 RUNTIME PLANE — the product
 ┌─────────────────────────────────────────────────────────────────────┐
 │  Phone · PWA (React + Vite + TypeScript, service worker, IndexedDB) │
-│    ├─ lesson player: 8 interaction types, SVG canvas                 │
+│    ├─ 4 tracks / 10 lessons: Hook · Explore · Check · Python code    │
+│    ├─ PySandbox + Pyodide Web Worker (lazy CDN v314.0.8) for code    │
+│    ├─ mascot (Pip) · Web Audio sounds · haptics · track map · nav    │
 │    ├─ local deterministic evaluator (instant verdict, < 100 ms)      │
 │    ├─ IndexedDB: attempts, mastery, session restore, feedback cache  │
-│    └─ fetch POST /api/feedback (only on Explain steps, ≤ 3 per run)  │
+│    └─ fetch POST /api/feedback (only on 3 Explain steps, ≤ 3 / run)  │
 │                            │                                         │
 │                            ▼                                         │
 │  Go backend — one static binary (stdlib net/http, go:embed)          │
@@ -54,9 +56,10 @@ RUNTIME PLANE — the product
 │                            │                                         │
 │                            ▼                                         │
 │  Provider chain (behind one Go interface: Explainer)                 │
-│    1. Cache hit            (embedded seed + runtime write-through)   │
-│    2. Live primary         → Fireworks API, model `auto` (Nexus key) │
-│    3. Live secondary       → Fireworks platform key / free-tier      │
+│    PROVIDER=auto (default): nexus → fireworks → freealt → stub       │
+│    1. Cache hit            (seed + runtime write-through)            │
+│    2. Live primary         → Nexus auto / Fireworks / FreeAlt / Ollama│
+│    3. Live secondary       → FreeAlt (when primary isn't freealt)    │
 │    4. Archetype cache      → per-misconception precomputed feedback  │
 │    5. Stub                 → deterministic template, always works    │
 └─────────────────────────────────────────────────────────────────────┘
@@ -91,7 +94,7 @@ From official docs (`docs.fireworks.ai/nexus/apis-and-sdks.md`, `plans.md`, `aut
 | Styling | plain CSS + design tokens; system font stack (0 KB web fonts) |
 | Rendering | SVG for all lesson canvases; `requestAnimationFrame` loop paused offscreen |
 | PWA | manifest (`display: standalone`, maskable icons), service worker precaching shell + content; never caches `/api/feedback` |
-| Offline | whole spine playable offline; only Coach feedback needs the network |
+| Offline | all ten lessons' canvases, grading, mastery and resume work offline; only Coach feedback needs the network (and the Python code lab needs the network once to fetch Pyodide from CDN) |
 
 Hard performance budgets (CI-enforced): initial JS ≤ 100 KB gzip, CSS ≤ 15 KB, first load ≤ 250 KB, TTI ≤ 2.5 s on a mid-range phone, CLS ≤ 0.02, tap → verdict ≤ 100 ms, canvas ≤ 8 ms JS per frame.
 
@@ -99,20 +102,36 @@ Hard performance budgets (CI-enforced): initial JS ≤ 100 KB gzip, CSS ≤ 15 K
 
 ```
 web/src/
-  content.ts        typed content data: DAYS (lemonade-10), LESSONS (5 × 3 steps), FALLBACK_FEEDBACK
-  types.ts          shared types + closed enums (MisconceptionTag, Verdict, NextAction, FeedbackSource)
-  machine.ts        pure session reducer (unit-tested)
-  evaluator.ts      deterministic local checks + authored fallback builder (unit-tested)
-  math.ts           MSE, OLS fit, boundary/neuron accuracy, gradient descent (squared error), tinyLm (unit-tested)
-  api.ts            POST /api/feedback client, AbortController 10 s, response contract parser
+  content.ts        typed content data: DAYS (lemonade-10), LESSONS (10 × 4 steps incl. CodeInteraction),
+                    FALLBACK_FEEDBACK, MISCONCEPTION_LABELS, CONCEPT_LABELS
+  tracks.ts         TRACKS (4 tracks → units → lessonIds), TRACK_BY_ID, trackLessonIds/trackForLesson/unitForLesson
+  types.ts          shared types + closed enums (MisconceptionTag, ConceptId, Track, Unit, CodeInteraction,
+                    Verdict, NextAction, FeedbackSource)
+  machine.ts        pure session reducer + track-aware isUnlocked / nextLessonId (unit-tested)
+  evaluator.ts      deterministic local checks (incl. rubric type 'tests') + authored fallback builder
+  math.ts           MSE, OLS fit, boundary/neuron accuracy, gradient descent (squared error), tinyLm
+  api.ts            POST /api/feedback client, AbortController 10 s, response contract parser,
+                    fetchPublicConfig (features.coach_live)
   storage.ts        IndexedDB via `idb`, with localStorage then memory fallbacks
   primitives.tsx    PlotParamLine · PlotParamBoundary · PlotParamWeights · PickOne · TapToPredict ·
                     TrainExplorer · TokenReveal · ScrubSteps · Explain
   plots.tsx         CupsPlot · PlanePlot
-  visuals.tsx       ScatterPlot · ProbabilityBars · TokenStrip · LossCurve · LossSurface · SpinePicture
-  App.tsx           hash routing, persistence, offline pill, update toast
-  LessonPlayer.tsx  step view, Coach card, next-step card, lesson-complete sheet
-  screens/          Welcome · LessonMap · StepViews · SpineComplete · SettingsSheet · MasteryRow
+  visuals.tsx       ScatterPlot · ProbabilityBars · TokenStrip · LossCurve · LossSurface · JourneyPicture
+  Mascot.tsx        Pip the SVG mascot (idle | happy | oops | thinking | celebrate | sleepy) + mascot.css
+  feedbackFx.ts     Web Audio chimes (playCorrect/playWrong/playTap/playComplete), navigator.vibrate haptics,
+                    persisted sound/haptics preferences
+  PySandbox.tsx     Python code lab UI: pseudocode, editor (Tab indent, Ctrl/⌘+Enter), test rows, hints,
+                    solution after 2 failed runs; runs tests through pyodide.ts
+  pyodide.ts        lazy cached Pyodide runtime (v314.0.8, jsDelivr CDN), Blob-URL module Web Worker,
+                    serialised runs, per-run timeout + worker terminate/respawn, error summariser
+  sandbox/          workerSource.ts (worker source string: imports pyodide.mjs, loadPackagesFromImports,
+                    stdout/stderr capture) · describeFailure.ts · styles.ts
+  App.tsx           hash routing, persistence, offline pill, update toast, bottom nav, coachLive fetch
+  LessonPlayer.tsx  step view (incl. PySandbox for code steps), Coach card, next-step card,
+                    lesson-complete sheet; plays sounds/haptics on verdicts
+  screens/          Welcome · LessonMap · JourneyComplete · BottomNav · TrackIcon · StepViews ·
+                    SettingsSheet · MasteryRow · SocialCard · ProfileSheet · SquadSheet · JoinScreen ·
+                    LeaderboardScreen · SocialShare · Badges
 ```
 
 ### 3.2 Lesson runtime
@@ -123,7 +142,7 @@ One pure reducer per step: `(StepCtx, StepEvent) → StepCtx`. I/O lives in a th
 idle → interacting → submitted → evaluating → feedback → (retry | advance)
 ```
 
-- `evaluating` runs the **local evaluator synchronously** for every step; only `Explain` steps also call `/api/feedback`.
+- `evaluating` runs the **local evaluator synchronously** for every step; only the three `Explain` steps with `coach: true` (`classification.explain`, `training.explain`, `next-token.explain`) also call `/api/feedback`. Code steps run their tests through `PySandbox` and submit when all pass (no Coach call).
 - `LLM_TIMEOUT` (10 s client abort) or any error lands in `feedback` with fallback content — never an error screen.
 - Every transition write-throughs to IndexedDB, so a reload restores step, draft, hints used, attempt number.
 - Offline is an orthogonal flag, not a state: it only changes which evaluator answers.
@@ -134,7 +153,10 @@ Canonical lesson content is TypeScript data in `web/src/content.ts` (types and c
 
 - **Dataset `lemonade-10`** — the same 10 lemonade-stand days in every lesson: `day, tempC, price, cups, soldOut`. Day 7 (27 °C, $4.00, 22 cups, not sold out) is the deliberate outlier: the point the regression line misses and the point the boundary must account for with price.
 - **Visual language** — one `ScatterPlot` (dots = days), one `ProbabilityBars`, one `TokenStrip`. Temperature = amber, sales/positive = blue, model = ink, error = red, success = green.
-- **Five lessons × 3 steps** (Hook → Explore → Check/Explain): see [`PRODUCT.md`](./PRODUCT.md) for the full spine, misconception taxonomy and rubric schema.
+- **Ten lessons × 4 steps** (Hook → Explore → Check/Explain → Code), grouped into **4 tracks / 7 units** by `web/src/tracks.ts` (Classical ML: regression, training / classification, neuron; Deep Learning: backprop; Language: next-token, embeddings, attention; Vision: convolution, diffusion): see [`PRODUCT.md`](./PRODUCT.md) §4 for the full curriculum, misconception taxonomy and rubric schema.
+- **`CodeInteraction`** — `{ type: 'code', language: 'python', pseudocode: string[], starter: string, tests: { name, code }[], solution: string }`, with rubric `{ type: 'tests' }`. The client's `evaluate()` grades the submitted code as passed/failed based on the PySandbox result; code steps have `coach: false` and never call `/api/feedback`.
+- **Coach steps** — only `classification.explain`, `training.explain` and `next-token.explain` have `coach: true` (the three steps mirrored in the server manifest). `backprop.check` and `embeddings.check` are `kind: 'explain'` but graded locally.
+- **Unlocking** — track-aware: the first lesson of every track is unlocked from the start; within a track, lesson N+1 unlocks on completion of lesson N (`web/src/machine.ts`).
 
 ### 3.4 Backend — `server/` (Go, single binary)
 
@@ -164,7 +186,7 @@ server/
 |---|---|---|
 | GET | `/api/healthz` | liveness, always 200 |
 | GET | `/api/readyz` | config + provider wired; never calls upstream (no cost) |
-| GET | `/api/config` | public client bootstrap: provider name, limits, feature flags (`features.social`), content version |
+| GET | `/api/config` | public client bootstrap: resolved `provider`, `provider_requested`, `model`, limits, `features` (`coach`, `live_model`, `coach_live`, `fallback_stub`, `social`), content version |
 | POST | `/api/feedback` | the one expensive endpoint — adaptive feedback |
 | GET | `/api/metrics` | JSON counters/histograms, no PII (Bearer token if `METRICS_TOKEN` set); includes `social_requests_total{route,status}` |
 | GET | `/*` | static PWA from embedded FS; SPA fallback to `index.html`; `/api/*` unknown → 404 JSON |
@@ -253,9 +275,12 @@ Adapters all implement `Explainer`:
 |---|---|---|---|
 | `nexus` | `https://api.fireworks.ai/inference/v1` · `NEXUS_API_KEY` (Nexus-scoped) | `auto` (only) | primary when only the Nexus Pass key exists |
 | `fireworks` | same endpoint · `FIREWORKS_API_KEY` (platform) | explicit open model, e.g. `glm-latest` | primary if a platform key + credits exist |
-| `freealt` | any OpenAI-compatible free tier (Gemini/Groq/Cerebras/OpenRouter) | config | same `LLMExplainer` code, different config — **candidates, limits unverified** |
+| `freealt` | any OpenAI-compatible free tier (Gemini/Groq/Cerebras/OpenRouter) | config | same `LLMExplainer` code, different config — **candidates, limits unverified**; also wired as the secondary live rung when fully configured and not primary |
+| `ollama` | `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434/v1`) · no API key | `OLLAMA_MODEL` (default `llama3.2`) | local OpenAI-compatible Ollama; **only used when `PROVIDER=ollama`** (never auto-selected) |
 | `cache` | embedded `content/cache_seed.json` + runtime write-through | — | exact key hit, < 5 ms |
 | `stub` | none | — | deterministic rubric template, always succeeds, `degraded: true` |
+
+**Provider auto-selection (`PROVIDER=auto`, the default):** resolved once at config load (`server/internal/config/config.go` `resolveAuto`), in order: `NEXUS_API_KEY` → `nexus` (model forced to `auto`); `FIREWORKS_API_KEY` → `fireworks` (`FIREWORKS_MODEL`, default `auto`); `FREEALT_BASE_URL` + `FREEALT_API_KEY` + `FREEALT_MODEL` → `freealt`; otherwise `stub`. Ollama is never auto-selected because it needs no key. `PROVIDER=stub` forces offline mode even when keys are present. `/api/config` reports `provider_requested` (e.g. `auto`) separately from the resolved `provider`, and `features.coach_live` is `true` only when a live rung is configured **and** no circuit breaker is open — the client uses it to show "quick-take mode" honestly before the first Coach call.
 
 **Fallback ladder**
 
@@ -313,7 +338,7 @@ interface AttemptRecord {
 - **Security**: tokens are 32 random bytes (64 hex chars) returned once on profile creation; the server stores only `sha256(token)` and compares in constant time. Bearer auth on all "me" routes. Social write routes have their own per-IP token bucket (`SOCIAL_RATE_LIMIT_PER_MIN`/`SOCIAL_RATE_LIMIT_BURST`, default 10/min, burst 10 — separate from the feedback limiter), `OriginCheck`, a 16 KiB body cap, and `social_requests_total{route,status}` metrics. `/share/{playerId}` is rendered with `html/template` auto-escaping and never includes a token or secret.
 - **Share cards**: `GET /share/{playerId}` is public HTML (not SPA fallback) with `og:title`, `og:description`, `og:url` (`PUBLIC_BASE_URL/share/<playerId>`), `og:type=profile` and Twitter tags. `PUBLIC_BASE_URL` must be the public HTTPS origin for LinkedIn/X previews to resolve; the client builds `https://www.linkedin.com/sharing/share-offsite/?url=<encoded share URL>` and also offers `navigator.share` / copy fallback. Unknown ids get an HTML 404 card.
 - **Persistence caveat**: the JSON file is single-instance and lives on local disk. `fly.toml` declares no Fly volume, so on Fly.io multiplayer state is **ephemeral across deploys/restarts** unless a volume is attached and `DATA_DIR` points at its mount path.
-- **Client** (`web/src/social.ts`, `socialStore.ts`): typed `/api` client (8 s timeout), pure helpers (handle/invite-code validation, share URLs, countdown, badges) and a `SocialController` that keeps the profile + a pending-event queue in IndexedDB `meta` key `social` and flushes events sequentially when online. Screens: `ProfileSheet`, `SquadSheet`, `JoinScreen` (`#/join/<CODE>`), `LeaderboardScreen` (`#/leaderboard`), `SocialShare`, `Badges`, `SocialCard` on the Lesson Map. Sharing is offered on Lesson Complete and Spine Complete.
+- **Client** (`web/src/social.ts`, `socialStore.ts`): typed `/api` client (8 s timeout), pure helpers (handle/invite-code validation, share URLs, countdown, badges) and a `SocialController` that keeps the profile + a pending-event queue in IndexedDB `meta` key `social` and flushes events sequentially when online. Screens: `ProfileSheet`, `SquadSheet`, `JoinScreen` (`#/join/<CODE>`), `LeaderboardScreen` (`#/leaderboard`), `SocialShare`, `Badges`, `SocialCard` on the Lesson Map. Sharing is offered on Lesson Complete, Journey Complete and the profile sheet.
 
 ---
 
@@ -325,12 +350,13 @@ All via env vars, validated at startup (fail fast, print variable *names* only).
 |---|---|---|
 | `ENV` | `dev` | `dev` \| `prod` |
 | `PORT` | `8080` | |
-| `PROVIDER` | `stub` | `stub` \| `nexus` \| `fireworks` \| `freealt` |
+| `PROVIDER` | `auto` | `auto` \| `stub` \| `nexus` \| `fireworks` \| `freealt` \| `ollama`; `auto` resolves to nexus → fireworks → freealt → stub |
 | `NEXUS_API_KEY` | — | Nexus-scoped key; used with model `auto` only |
 | `FIREWORKS_API_KEY` | — | Fireworks platform key (if credits exist) |
 | `FIREWORKS_BASE_URL` | `https://api.fireworks.ai/inference/v1` | US accounts: `us.api.fireworks.ai` |
-| `FIREWORKS_MODEL` | `auto` (nexus) / explicit (platform) | never hardcoded in source |
-| `FREEALT_BASE_URL` / `FREEALT_API_KEY` / `FREEALT_MODEL` | — | free-tier OpenAI-compatible fallback |
+| `FIREWORKS_MODEL` | `auto` under `auto`/`nexus`; required for `PROVIDER=fireworks` | never hardcoded in source |
+| `FREEALT_BASE_URL` / `FREEALT_API_KEY` / `FREEALT_MODEL` | — | free-tier OpenAI-compatible fallback (primary under `auto` if all three set; secondary otherwise) |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | `http://127.0.0.1:11434/v1` / `llama3.2` | local Ollama, only when `PROVIDER=ollama` (no API key; raise `PRIMARY_TIMEOUT`/`LIVE_BUDGET` for slow local models) |
 | `ALLOWED_ORIGINS`, `ENFORCE_ORIGIN` | dev localhost; prod same-origin | |
 | `TRUST_PROXY` | `false` (prod `true`) | client IP from `X-Forwarded-For` |
 | `REQUEST_TIMEOUT` / `UPSTREAM_TIMEOUT` | `25s` / `20s` | |
@@ -390,7 +416,9 @@ TeamAGI/
 ├── content/                  empty placeholder — content lives in web/src/content.ts (see §3.3)
 ├── docs/
 │   ├── ARCHITECTURE.md       this file
-│   ├── PRODUCT.md            features, user flow, lesson spine
+│   ├── PRODUCT.md            features, user flow, 4-track curriculum
+│   ├── ROADMAP.md            built vs future platform ideas
+│   ├── MULTIPLAYER.md        players, squads, leaderboard, share cards contract
 │   ├── DEMO_SCRIPT.md        3-minute human-recorded demo script
 │   ├── SUBMISSION.md         one-page submission checklist
 │   ├── COMPLIANCE.md         rules checklist + judging matrix
@@ -413,7 +441,7 @@ make dev          # installs deps, builds web, runs the server with the stub pro
 open http://localhost:8080
 ```
 
-Prerequisites: Go ≥ 1.24, Node ≥ 22, `make`, macOS/Linux (Windows: WSL). Running with a live model: `cp .env.example .env`, set `PROVIDER` and the matching key, `make dev`. README covers: 3-command run, live-model setup, what it does, architecture link, API reference, layout, adding content, tests/CI, deployment, known limitations, AI-assistance disclosure, license.
+Prerequisites: Go ≥ 1.24, Node ≥ 22, `make`, macOS/Linux (Windows: WSL). Running with a live model: `cp .env.example .env`, leave `PROVIDER=auto` (the default) and set `NEXUS_API_KEY` (or `FIREWORKS_API_KEY` / `FREEALT_*`, or `PROVIDER=ollama`), `make dev`. README covers: 3-command run, live-model setup, what it does, architecture link, API reference, layout, tests/CI, deployment, known limitations, Nexus-usage proof, AI-assistance disclosure, license.
 
 ---
 
@@ -438,7 +466,7 @@ Prerequisites: Go ≥ 1.24, Node ≥ 22, `make`, macOS/Linux (Windows: WSL). Run
 
 | Risk | Mitigation |
 |---|---|
-| No usable runtime key / provider outage during judging | provider interface + free-tier adapters + pre-warmed cache + stub; demo script pre-cached; "Saved" vs "Live" shown honestly *(As built: no local Ollama adapter exists — adapters are nexus, fireworks, freealt, cache, archetype/stub)* |
+| No usable runtime key / provider outage during judging | provider interface + free-tier adapters + local Ollama adapter (`PROVIDER=ollama`) + pre-warmed cache + stub; "Saved" vs "Live" shown honestly; with no key, `/api/config` reports `coach_live: false` and the UI shows Quick take |
 | Public link + server-side key abused for cost | server-built prompts from manifest, 64 KiB body cap, per-IP + daily caps, concurrency semaphore, circuit breaker, account spend limit, secret scan before public |
 | Content authoring is the real bottleneck | schema frozen end of day 1; author L1 + L2 (the demo path) first, then L4/L5; 3-lesson cut ladder in PRODUCT.md |
 | Repo still private / secret in history at deadline | day-4 fresh-clone dry run by the second human; secret scan; flip public before submitting; tag the submitted commit |
@@ -457,7 +485,7 @@ Verified against the implemented code. Where this section and the design above d
 |---|---|---|---|
 | **Content storage** | Typed data + JSON at repo root, zod-validated at dev import/CI | TypeScript data in `web/src/content.ts` + `web/src/types.ts`, validated by vitest tests; server keeps `server/internal/content/manifest.json`, validated by Go tests. **No zod**; root `content/` is empty | `web/src/content.ts`, `web/src/types.ts`, `web/src/*.test.ts`, `server/internal/content/content_test.go` |
 | **L4 training loss** | Gradient descent on log loss | Gradient descent on **mean squared error** of `cups ≈ w·x + b` with `x = (temp − 25)/5` (temperature centred and scaled so the bowl is round). Learning rate 2.0 exceeds the divergence threshold (loss > 100,000) on the 3rd step; 0.3 converges to loss 12.3 in 10 steps | `web/src/math.ts` `trainLoss` / `trainGrad` / `gdStep` |
-| **Repair steps** | A separate single-step repair shown after a lesson when mastery < 0.6 | **No separate repair step in the player.** The server manifest keeps `*.repair` ids as the `remediation_step` the Coach may name, but the client renders 3 steps per lesson. On a non-correct Check/Explain the **"Review this idea"** button returns to that lesson's **Explore** step (`GOTO stepIndex 1`); the Lesson complete sheet offers **"Review: <concept>"** (also → Explore) when a concept's mastery < 0.6 | `web/src/LessonPlayer.tsx`, `server/internal/content/manifest.json` |
+| **Repair steps** | A separate single-step repair shown after a lesson when mastery < 0.6 | **No separate repair step in the player.** The server manifest keeps `*.repair` ids as the `remediation_step` the Coach may name, but the client renders 4 steps per lesson (Hook, Explore, Check/Explain, Code). On a non-correct Check/Explain the **"Review this idea"** button returns to that lesson's **Explore** step (`GOTO stepIndex 1`); the Lesson complete sheet offers **"Review: <concept>"** (also → Explore) when a concept's mastery < 0.6 | `web/src/LessonPlayer.tsx`, `server/internal/content/manifest.json` |
 | **Next-step card** | Continue · Review this idea · Try a harder one | Only **"Review this idea"** exists, and only on a non-correct answer to the 3rd step (or when the Coach returns `action: "remediate"`). **"Try a harder one" is not built.** Continue/Try again live in the bottom action bar and Continue is never blocked | `web/src/LessonPlayer.tsx` |
 | **Scrolling** | One step per screen, never scrolls | `.player` is `min-height: 100dvh` with a sticky action bar, so most steps fit one screen but **some Explore steps and feedback cards scroll on short screens** | `web/src/styles.css` `.player`, `.action-bar` |
 | **L2 new-day dot** | "the '?' dot, just above your line" | The new day is 26 °C at $2.50 (`DAY_11`), which **coincides with day 6** (26 °C, $2.50, sold out). In the Explore canvas the "?" dot sits on day 6; in Explain it is labelled `day 11 · N%` | `web/src/content.ts` `DAY_11`, `web/src/plots.tsx` |
@@ -469,4 +497,9 @@ Verified against the implemented code. Where this section and the design above d
 | **Repo layout** | `web/src/{content,runtime,primitives,viz,screens}` | Flat `web/src/` files + `web/src/screens/` (see §3.1); `.github/workflows/ci.yml` only | `web/src/` |
 | **Service worker** | static cache-first shell | `vite.config.ts` stamps a content-hashed `BUILD_ID` and the exact hashed asset list into `dist/sw.js` at build time; page loads are served from the worker's own cache (no background overwrite), `/sw.js` is always network, `addAll` is all-or-nothing. Verified in Chrome: offline reload renders, and a new build shows "Update ready" → Refresh | `web/vite.config.ts`, `web/public/sw.js`, `web/src/swManifest.ts` |
 | **`make dev` and `.env`** | `make dev` forces `PROVIDER=stub` | `make dev` builds then runs the binary and lets config decide: default is stub, and a `PROVIDER=nexus` set in `.env` now takes effect. `make build`/`test`/`lint` install web deps automatically on a fresh clone | `Makefile` |
-| **Multiplayer** | Contract in `MULTIPLAYER.md`: players, events, squads, leaderboard, share card; `DATA_DIR` empty = in-memory | **Built** in `server/internal/social` + `httpapi/social.go` + `web/src/social*.ts` and screens. `DATA_DIR` defaults to `var/data` (FileStore, atomic temp+fsync+rename, `social.json`); `memory`/`none`/`-`/`:memory:` or an explicitly empty env var select `MemoryStore`. Optional `SOCIAL_RATE_LIMIT_PER_MIN`/`_BURST` (10/10) added. Leaderboard `limit`: non-integer → 400, values clamped to 1..50, absent = 50. Events dedupe by `(kind, ref)` (event_id is validated but not the dedupe key). `LeaderboardEntry` carries no badges field; the UI shows badges for the `is_you` row from the local profile. No Fly volume in `fly.toml`, so state is ephemeral on deploy | `server/internal/social/{social,store}.go`, `server/internal/httpapi/social.go`, `web/src/social.ts`, `web/src/socialStore.ts`, `web/src/screens/{ProfileSheet,SquadSheet,JoinScreen,LeaderboardScreen,SocialShare,Badges,SocialCard}.tsx` |
+| **Multiplayer** | Contract in `MULTIPLAYER.md`: players, events, squads, leaderboard, share card; `DATA_DIR` empty = in-memory | **Built** in `server/internal/social` + `httpapi/social.go` + `web/src/social*.ts` and screens. `DATA_DIR` defaults to `var/data` (FileStore, atomic temp+fsync+rename, `social.json`); `memory`/`none`/`-`/`:memory:` or an explicitly empty env var select `MemoryStore`. Optional `SOCIAL_RATE_LIMIT_PER_MIN`/`_BURST` (10/10) added. Leaderboard `limit`: non-integer → 400, values clamped to 1..50, absent = 50. Events dedupe by `(kind, ref)` (event_id is validated but not the dedupe key). `LeaderboardEntry` carries no badges field; the UI shows badges for the `is_you` row from the local profile. No Fly volume in `fly.toml`, so state is ephemeral on deploy. `KnownLessons` accepts all ten lesson ids (`SpineLessons` + `DeepLessons`); `spine_complete` / `stretch_master` badges are still computed over the original five (`SpineLessons`) | `server/internal/social/{social,store}.go`, `server/internal/httpapi/social.go`, `web/src/social.ts`, `web/src/socialStore.ts`, `web/src/screens/{ProfileSheet,SquadSheet,JoinScreen,LeaderboardScreen,SocialShare,Badges,SocialCard}.tsx` |
+| **Curriculum (redesign)** | 5 lessons × 3 steps | **4 tracks / 7 units / 10 lessons × 4 steps** (Hook → Explore → Check/Explain → Code) in `web/src/content.ts` (`CONTENT_VERSION = 'tracks-v2'`) + `web/src/tracks.ts`. Lessons: regression, training, classification, neuron (Classical ML); backprop (Deep Learning); next-token, embeddings, attention (Language); convolution, diffusion (Vision). Track-aware unlocking: first lesson of each track open, next unlocks on completion. Each lesson has a stretch question. The Go manifest (`server/internal/content/manifest.json`) still holds the original five lessons' steps — including the three Coach Explain steps and their rubrics (`classification.explain`, `training.explain`, `next-token.explain`); the newer lessons' steps are graded locally | `web/src/content.ts`, `web/src/tracks.ts`, `web/src/machine.ts`, `server/internal/content/manifest.json` |
+| **Python code lab** | Not in the original design | Every lesson's 4th step is a `CodeInteraction` rendered by `PySandbox`. **Pyodide v314.0.8** loaded lazily on first code-lab mount from `https://cdn.jsdelivr.net/pyodide/v314.0.8/full/` (never in the app bundle), inside a **module Web Worker** started from a Blob URL (`sandbox/workerSource.ts` imports `pyodide.mjs`; `loadPackagesFromImports` pulls pure-Python/wasm packages from the same CDN). Runs are serialised; each test gets a 10 s timeout after which the worker is terminated and respawned on the next run; load timeout 60 s. Tests = learner code + assert snippet in a fresh namespace; failures summarised to one line + source line; "Show solution" after 2 failed runs; Continue unlocks when all tests pass. **The service worker does not cache the CDN**, so first use needs network; failure shows "Python unavailable" + Retry. Code steps never call `/api/feedback` | `web/src/PySandbox.tsx`, `web/src/pyodide.ts`, `web/src/sandbox/*`, `web/src/LessonPlayer.tsx` |
+| **Coach provider selection** | One env var switches provider | **`PROVIDER=auto` is the default** (`config.Load` → `resolveAuto`): nexus (`NEXUS_API_KEY`, model `auto`) → fireworks (`FIREWORKS_API_KEY`) → freealt (all three vars) → stub. **Ollama adapter added** (`PROVIDER=ollama`, `OLLAMA_BASE_URL`/`OLLAMA_MODEL`, no Authorization header, never auto-selected). `GET /api/config` exposes `features.live_model` and `features.coach_live` (live rung configured and no breaker open); with no keys, `provider=stub`, `coach_live=false`, and the UI shows the Quick take chip. Covered by `server/internal/httpapi/live_test.go` against a fake OpenAI-compatible server (auto+nexus, explicit nexus, upstream 500 fallback, no-keys stub, ollama) — not exercised against a real provider key | `server/internal/config/config.go`, `server/internal/provider/build.go`, `server/internal/httpapi/handlers.go`, `server/internal/httpapi/live_test.go`, `web/src/api.ts`, `web/src/LessonPlayer.tsx` |
+| **Mascot, sound, haptics** | Cut-ladder items | **Built**: `Mascot.tsx` renders Pip (inline SVG, six moods) on Welcome, map header, verdicts, Coach loading, Lesson Complete and Journey Complete. `feedbackFx.ts` synthesises Web Audio tones (correct/wrong/tap/complete) and `navigator.vibrate` haptics (tap/correct/wrong/complete); audio context unlocked on first pointer/key gesture; both preferences persisted in `localStorage` and toggleable in Settings → "Sound & feel" | `web/src/Mascot.tsx`, `web/src/mascot.css`, `web/src/feedbackFx.ts`, `web/src/screens/SettingsSheet.tsx` |
+| **Track map & navigation** | Lesson map + Spine Complete | `LessonMap` renders four track cards (icon, progress ring, mastery band, units, lessons with locked/up-next/done states and mastery pills), stat strip (weekly points, streak, lessons done), resume/start card, and the opt-in `SocialCard`; `JourneyComplete` replaces Spine Complete (mastery for all 20 concepts, badges, share, "Keep going" list of all four tracks — no planned cards); `BottomNav` (Learn · Leaderboard · Squad · Profile) is shown on map and leaderboard screens. Welcome copy: "Learn AI by doing it." / "Start learning" | `web/src/screens/LessonMap.tsx`, `web/src/screens/JourneyComplete.tsx`, `web/src/screens/BottomNav.tsx`, `web/src/App.tsx` |

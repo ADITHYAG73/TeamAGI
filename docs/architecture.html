@@ -47,16 +47,21 @@
   svg{display:block;width:100%;height:auto;min-width:900px}
   svg text{font-family:var(--sans)}
   .mono{font-family:var(--mono);font-size:11.5px}
-  /* lesson spine */
-  .spine{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;position:relative}
-  .lesson{background:linear-gradient(180deg,#121a24,#0d131a);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative}
-  .lesson .num{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.08em}
-  .lesson h4{margin:4px 0 2px;font-size:15px}
-  .lesson .concept{font-size:12.5px;color:var(--muted);min-height:54px}
-  .lesson .do{font-size:12px;color:#c7d3e0;border-top:1px dashed var(--line2);margin-top:10px;padding-top:9px}
+  /* tracks & lessons */
+  .tracks4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .track{background:linear-gradient(180deg,#121a24,#0d131a);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative}
+  .track .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--amber)}
+  .track h4{margin:4px 0 2px;font-size:15px}
+  .track .tagline{font-size:12px;color:var(--muted);margin:0 0 10px}
+  .track .unit{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase;margin:10px 0 5px;border-top:1px dashed var(--line2);padding-top:8px}
+  .lesson{background:#0d141c;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:6px 0;position:relative}
+  .lesson .num{font-family:var(--mono);font-size:10.5px;color:var(--amber);letter-spacing:.08em}
+  .lesson h5{margin:2px 0 2px;font-size:13.5px}
+  .lesson .concept{font-size:11.5px;color:var(--muted)}
+  .lesson .do{font-size:11px;color:#c7d3e0;margin-top:6px;padding-right:46px}
   .lesson .do b{color:var(--amber);font-weight:600}
-  .lesson .llm{position:absolute;top:10px;right:10px;font-size:10px;font-family:var(--mono);padding:2px 6px;border-radius:5px;background:#102a1f;color:var(--green);border:1px solid #1d4d38}
-  .spine-arrow{position:absolute;top:50%;right:-10px;z-index:2;color:var(--dim);font-size:14px}
+  .lesson .llm{position:absolute;top:8px;right:8px;font-size:9.5px;font-family:var(--mono);padding:1px 5px;border-radius:5px;background:#102a1f;color:var(--green);border:1px solid #1d4d38}
+  .lesson .code{position:absolute;bottom:8px;right:8px;font-size:9.5px;font-family:var(--mono);padding:1px 5px;border-radius:5px;background:#1a1408;color:#fbd38d;border:1px solid #4a3712}
   .spine-note{margin-top:12px;font-size:13px;color:var(--muted)}
   .spine-note code{font-family:var(--mono);font-size:12px;color:#fbd38d;background:#1a1408;padding:1px 6px;border-radius:5px}
   /* ladder */
@@ -91,8 +96,8 @@
   .note{margin-top:16px;font-size:12.5px;color:var(--dim)}
   .note b{color:var(--muted)}
   footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-  @media (max-width:980px){.g4,.g3{grid-template-columns:repeat(2,1fr)}.spine,.ladder{grid-template-columns:repeat(2,1fr)}.tl{grid-template-columns:repeat(2,1fr)}h1{font-size:34px}}
-  @media (max-width:640px){.g4,.g3,.g2,.spine,.ladder,.tl{grid-template-columns:1fr}}
+  @media (max-width:980px){.g4,.g3{grid-template-columns:repeat(2,1fr)}.tracks4,.ladder{grid-template-columns:repeat(2,1fr)}.tl{grid-template-columns:repeat(2,1fr)}h1{font-size:34px}}
+  @media (max-width:640px){.g4,.g3,.g2,.tracks4,.ladder,.tl{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -100,10 +105,11 @@
 
 <header class="hero">
   <div class="kicker"><span class="dot"></span> TeamAGI · Fireworks Ultra-fast Buildathon · Dec 14–20, 2026</div>
-  <h1>One thread from a line of best fit<br>to a <span>generated token</span>.</h1>
-  <p class="lede">A mobile-first PWA that teaches AI/ML by making you <em>do</em> it — five lessons on one lemonade-stand dataset, from regression to next-token generation — with a Coach that answers the learner's own words, not a canned hint.</p>
+  <h1>Four tracks from a line of best fit<br>to a <span>generated image</span>.</h1>
+  <p class="lede">A mobile-first PWA that teaches AI/ML by making you <em>do</em> it — ten lessons across four tracks on one lemonade-stand dataset, every lesson ending in a real Python code lab — with a Coach that answers the learner's own words, not a canned hint.</p>
   <div class="chips">
     <span class="chip"><b>Track</b> Indie</span>
+    <span class="chip"><b>Curriculum</b> 4 tracks · 10 lessons · 40 steps · Python code labs</span>
     <span class="chip"><b>Deadline</b> Dec 21 · 07:59 UTC = Dec 20 · 11:59 PM PST</span>
     <span class="chip"><b>Branch</b> ag-nexus-hakcathon</span>
     <span class="chip"><b>Team</b> Aditya G · Tushar K</span>
@@ -115,7 +121,7 @@
 <nav class="toc">
   <a href="#glance">At a glance</a>
   <a href="#different">Why it's different</a>
-  <a href="#spine">Lesson spine</a>
+  <a href="#tracks">Tracks &amp; lessons</a>
   <a href="#flow">User flow</a>
   <a href="#arch">System architecture</a>
   <a href="#social">Multiplayer</a>
@@ -128,10 +134,10 @@
 <!-- ─────────────────────────── AT A GLANCE ─────────────────────────── -->
 <section id="glance">
   <h2><span class="n">01</span> At a glance</h2>
-  <p class="sub">What we built, in numbers. (Implemented 2026-12-16 — L1–L5 playable end to end, plus optional opt-in multiplayer.)</p>
+  <p class="sub">What we built, in numbers. (Implemented 2026-12-16 — four tracks / ten lessons playable end to end, Python code labs, mascot/sounds, plus optional opt-in multiplayer.)</p>
   <div class="grid g4">
-    <div class="card"><div class="stat accent-amber">5</div><small>lessons · 15 steps · ~8 min end to end</small></div>
-    <div class="card"><div class="stat accent-green">≤ 3</div><small>model calls per learner run — only on Explain steps</small></div>
+    <div class="card"><div class="stat accent-amber">4 × 10</div><small>tracks × lessons · 40 steps · ~15 min end to end · every lesson has a Python code lab</small></div>
+    <div class="card"><div class="stat accent-green">≤ 3</div><small>model calls per learner run — only on the three Coach Explain steps</small></div>
     <div class="card"><div class="stat accent-blue">1</div><small>Go binary · 5 core endpoints + social API · no database · no account required</small></div>
     <div class="card"><div class="stat accent-violet">3</div><small>commands for a judge to run it locally, no API key</small></div>
   </div>
@@ -140,60 +146,127 @@
 <!-- ─────────────────────────── DIFFERENTIATION ─────────────────────────── -->
 <section id="different">
   <h2><span class="n">02</span> Why it's different</h2>
-  <p class="sub">Two things that must be visible on screen inside the first 60 seconds of the demo video.</p>
-  <div class="grid g2">
+  <p class="sub">Things that must be visible on screen early in the demo video.</p>
+  <div class="grid g3">
     <div class="card">
-      <h3 class="accent-amber">① One continuous spine</h3>
-      <p>Same 10 days, same colours, same shapes in every lesson. The line you drag in Lesson 1 <b>is</b> the boundary in Lesson 2, <b>is</b> the neuron in Lesson 3, <b>is</b> what training moves in Lesson 4, <b>is</b> the scorer of the next token in Lesson 5. No lesson resets the world.</p>
+      <h3 class="accent-amber">① One dataset, four tracks</h3>
+      <p>Same 10 days, same colours, same shapes in every lesson. The line you drag in The Line <b>is</b> the boundary in The Boundary, <b>is</b> the neuron in The Neuron, <b>is</b> what Downhill trains — and the same predictor idea carries into Next Token, Embeddings, Attention, Convolution and Diffusion. No lesson resets the world.</p>
     </div>
     <div class="card">
-      <h3 class="accent-green">② Adaptive Coach</h3>
-      <p>On Explain steps a model reads what the learner actually wrote, names the specific misconception from a closed taxonomy, and replies in ≤ 55 words quoting their own words. Offline or on error it degrades to a fallback hint — the lesson still completes. Correctness is always deterministic and local.</p>
+      <h3 class="accent-blue">② Python code lab in every lesson</h3>
+      <p>Step 4 of every lesson: pseudocode, a starter function, and real tests run in the browser with Pyodide inside a Web Worker (v314.0.8, lazy-loaded from CDN, 10 s timeout per test). The starter fails; the solution unlocks after two failed runs; Continue unlocks when every test passes. <code>mean_squared_error</code>, <code>sigmoid</code>, <code>neuron_predict</code>, <code>gradient_descent_step</code>, <code>softmax_temperature</code>, <code>linear_grad</code>, <code>cosine_similarity</code>, <code>attention_weights</code>, <code>convolve2d</code>, <code>forward_noise</code>.</p>
+    </div>
+    <div class="card">
+      <h3 class="accent-green">③ Adaptive Coach</h3>
+      <p>On three Explain steps (The Boundary, Downhill, Next Token) a model reads what the learner actually wrote, names the specific misconception from a closed taxonomy, and replies in ≤ 55 words quoting their own words. Live when a provider is configured (<code>PROVIDER=auto</code> → Nexus / Fireworks / FreeAlt, or Ollama); with no key or offline it degrades to an authored quick take — the lesson still completes. Correctness is always deterministic and local.</p>
     </div>
   </div>
 </section>
 
-<!-- ─────────────────────────── LESSON SPINE ─────────────────────────── -->
-<section id="spine">
-  <h2><span class="n">03</span> The lesson spine</h2>
-  <p class="sub">Dataset <code>lemonade-10</code> — ten days at a lemonade stand: temp °C, price $, cups sold, sold out? Day 7 (27 °C, $4.00, 22 cups, not sold out) is the deliberate outlier: the point the line misses and the point the boundary must explain with price.</p>
-  <div class="spine">
-    <div class="lesson">
-      <div class="num">L1 · REGRESSION</div><h4>The Line</h4>
-      <div class="concept">A model is a line with two knobs. “Best fit” means smallest total error, not zero error.</div>
-      <div class="do"><b>Do:</b> drag the line · scrub a temperature · watch MSE fall</div>
+<!-- ─────────────────────────── TRACKS & LESSONS ─────────────────────────── -->
+<section id="tracks">
+  <h2><span class="n">03</span> Four tracks, ten lessons</h2>
+  <p class="sub">Dataset <code>lemonade-10</code> — ten days at a lemonade stand: temp °C, price $, cups sold, sold out? Day 7 (27 °C, $4.00, 22 cups, not sold out) is the deliberate outlier: the point the line misses and the point the boundary must explain with price. The first lesson of every track is open from the start; within a track, lesson N+1 unlocks when lesson N is completed.</p>
+  <div class="tracks4">
+    <div class="track">
+      <div class="tag">TRACK 01 · CLASSICAL ML</div>
+      <h4>Classical ML</h4>
+      <p class="tagline">Lines, boundaries and neurons that learn from data.</p>
+      <div class="unit">Regression</div>
+      <div class="lesson">
+        <div class="num">L1 · REGRESSION</div><h5>The Line</h5>
+        <div class="concept">A model is a line with two knobs. “Best fit” = smallest total error.</div>
+        <div class="do"><b>Do:</b> drag the line · watch MSE fall</div>
+        <span class="code">PYTHON</span>
+      </div>
+      <div class="lesson">
+        <div class="num">L4 · TRAINING</div><h5>Downhill</h5>
+        <div class="concept">Gradient steps on squared error; learning rate 2.0 explodes.</div>
+        <div class="do"><b>Do:</b> take steps · <b>Explain</b></div>
+        <span class="llm">COACH</span><span class="code">PYTHON</span>
+      </div>
+      <div class="unit">Classification</div>
+      <div class="lesson">
+        <div class="num">L2 · CLASSIFICATION</div><h5>The Boundary</h5>
+        <div class="concept">A line in a plane makes a yes/no call — output is a probability.</div>
+        <div class="do"><b>Do:</b> drag the boundary · tap-to-predict · <b>Explain</b></div>
+        <span class="llm">COACH</span><span class="code">PYTHON</span>
+      </div>
+      <div class="lesson">
+        <div class="num">L3 · NEURON</div><h5>The Neuron</h5>
+        <div class="concept">z = w₁·temp + w₂·price + b; weights rotate, bias slides.</div>
+        <div class="do"><b>Do:</b> three sliders · scrub 1→2→many neurons</div>
+        <span class="code">PYTHON</span>
+      </div>
     </div>
-    <div class="lesson">
-      <div class="num">L2 · CLASSIFICATION</div><h4>The Boundary</h4>
-      <div class="concept">A classifier is a line in a plane making a yes/no call — and its output is a probability, not a fact.</div>
-      <div class="do"><b>Do:</b> drag the boundary · tap-to-predict · <b>Explain</b></div>
-      <span class="llm">COACH</span>
+
+    <div class="track">
+      <div class="tag">TRACK 02 · DEEP LEARNING</div>
+      <h4>Deep Learning</h4>
+      <p class="tagline">Stack neurons and learn every weight with the chain rule.</p>
+      <div class="unit">Networks</div>
+      <div class="lesson">
+        <div class="num">L6 · BACKPROP</div><h5>Backpropagation</h5>
+        <div class="concept">Each weight gets its share of the error via the chain rule.</div>
+        <div class="do"><b>Do:</b> follow the chain · explain non-linearity</div>
+        <span class="code">PYTHON</span>
+      </div>
     </div>
-    <div class="lesson">
-      <div class="num">L3 · NEURON</div><h4>The Neuron</h4>
-      <div class="concept">The boundary is computed: z = w₁·temp + w₂·price + b. Weights rotate, bias slides.</div>
-      <div class="do"><b>Do:</b> three sliders reproduce the L2 boundary · scrub 1→2→many neurons</div>
+
+    <div class="track">
+      <div class="tag">TRACK 03 · LANGUAGE</div>
+      <h4>Generative AI · Language</h4>
+      <p class="tagline">How machines turn words into tokens, vectors and context.</p>
+      <div class="unit">Tokens</div>
+      <div class="lesson">
+        <div class="num">L5 · NEXT TOKEN</div><h5>Next Token</h5>
+        <div class="concept">Context → distribution → sample → append → repeat.</div>
+        <div class="do"><b>Do:</b> tap the next token · temperature · <b>Explain</b></div>
+        <span class="llm">COACH</span><span class="code">PYTHON</span>
+      </div>
+      <div class="unit">Meaning</div>
+      <div class="lesson">
+        <div class="num">L7 · EMBEDDINGS</div><h5>Embeddings</h5>
+        <div class="concept">Words become vectors; meaning becomes direction (cosine).</div>
+        <div class="do"><b>Do:</b> cosine on king/queen/banana · analogy check</div>
+        <span class="code">PYTHON</span>
+      </div>
+      <div class="unit">Attention</div>
+      <div class="lesson">
+        <div class="num">L8 · ATTENTION</div><h5>Attention</h5>
+        <div class="concept">Queries match keys; softmax weights mix values.</div>
+        <div class="do"><b>Do:</b> weigh the keys · query/key/value roles</div>
+        <span class="code">PYTHON</span>
+      </div>
     </div>
-    <div class="lesson">
-      <div class="num">L4 · TRAINING</div><h4>Downhill</h4>
-      <div class="concept">Loss is a surface over the weights. The gradient points uphill — step against it. Learning rate = step size.</div>
-      <div class="do"><b>Do:</b> take gradient steps on squared error · set learning rate (2.0 explodes) · <b>Explain</b></div>
-      <span class="llm">COACH</span>
-    </div>
-    <div class="lesson">
-      <div class="num">L5 · NEXT TOKEN</div><h4>Next Token</h4>
-      <div class="concept">A language model is the same predictor over tokens: context → distribution → sample → append → repeat.</div>
-      <div class="do"><b>Do:</b> tap the next token · temperature ×3 generations · <b>Explain</b></div>
-      <span class="llm">COACH</span>
+
+    <div class="track">
+      <div class="tag">TRACK 04 · VISION</div>
+      <h4>Generative AI · Vision</h4>
+      <p class="tagline">From pixels and filters to denoising noise into images.</p>
+      <div class="unit">Seeing</div>
+      <div class="lesson">
+        <div class="num">L9 · CONVOLUTION</div><h5>Convolution</h5>
+        <div class="concept">A filter slides over pixels, multiplying and adding into a feature map.</div>
+        <div class="do"><b>Do:</b> convolve by hand · why share weights</div>
+        <span class="code">PYTHON</span>
+      </div>
+      <div class="unit">Generating</div>
+      <div class="lesson">
+        <div class="num">L10 · DIFFUSION</div><h5>Diffusion</h5>
+        <div class="concept">Learn to remove a little noise at a time; generating is denoising.</div>
+        <div class="do"><b>Do:</b> forward vs reverse · why small steps</div>
+        <span class="code">PYTHON</span>
+      </div>
     </div>
   </div>
-  <div class="spine-note">Each lesson: <code>Hook</code> (one prediction) → <code>Explore</code> (the interactive canvas) → <code>Check / Explain</code>. Every Explain step has an authored offline fallback keyed to a misconception tag. If a concept's mastery is below 0.6, the Lesson complete sheet offers a <code>Review</code> button that returns to that lesson's Explore step (no separate repair step is rendered in the player).</div>
+  <div class="spine-note">Every lesson has <b>4 steps</b>: <code>Hook</code> (one prediction) → <code>Explore</code> (the interactive canvas or worked example) → <code>Check / Explain</code> → <code>Code</code> (the Python code lab: pseudocode, starter, tests in a Pyodide Web Worker, solution after two failed runs). Only the three <b>COACH</b> Explain steps call the model; each has an authored offline fallback keyed to a misconception tag, and the other explain-kind steps are graded locally. If a concept's mastery is below 0.6, the Lesson complete sheet offers a <code>Review</code> button that returns to that lesson's Explore step. Each lesson also has one optional stretch question.</div>
 </section>
 
 <!-- ─────────────────────────── USER FLOW ─────────────────────────── -->
 <section id="flow">
   <h2><span class="n">04</span> User flow</h2>
-  <p class="sub">From cold open to completing the spine. No account, no email, no login. The model is an enhancement, never a dependency.</p>
+  <p class="sub">From cold open to completing all four tracks. No account, no email, no login. The model is an enhancement, never a dependency.</p>
   <div class="svgwrap">
   <svg viewBox="0 0 1120 600" role="img" aria-label="User flow diagram">
     <defs>
@@ -234,13 +307,20 @@
 
     <path class="e" d="M476,60 L514,60"/>
     <rect class="bx" x="516" y="34" width="130" height="52" rx="10"/>
-    <text class="t" x="581" y="56" text-anchor="middle">Lesson Map</text>
-    <text class="s" x="581" y="72" text-anchor="middle">resume card on top</text>
+    <text class="t" x="581" y="56" text-anchor="middle">Track map</text>
+    <text class="s" x="581" y="72" text-anchor="middle">4 tracks · resume card</text>
 
     <path class="e" d="M646,60 L684,60"/>
     <rect class="bx" x="686" y="34" width="170" height="52" rx="10"/>
     <text class="t" x="771" y="56" text-anchor="middle">Lesson Player</text>
-    <text class="s" x="771" y="72" text-anchor="middle">Hook · Explore · Check</text>
+    <text class="s" x="771" y="72" text-anchor="middle">Hook · Explore · Check · Code</text>
+
+    <!-- code lab branch -->
+    <path class="eb" d="M740,86 L740,170"/>
+    <text class="l" x="748" y="132" text-anchor="start">Code step</text>
+    <rect class="bxb" x="628" y="172" width="184" height="56" rx="10"/>
+    <text class="t" x="720" y="194" text-anchor="middle">Python code lab</text>
+    <text class="s" x="720" y="210" text-anchor="middle">PySandbox · Pyodide worker · tests</text>
 
     <path class="e" d="M856,60 L894,60"/>
     <rect class="bx" x="896" y="34" width="96" height="52" rx="10"/>
@@ -287,7 +367,7 @@
     <path class="er" d="M820,206 L784,206 L784,470 L818,470"/>
     <text class="l" x="778" y="300" text-anchor="end">timeout / 5xx / 429</text>
 
-    <!-- Lesson complete / spine complete -->
+    <!-- Lesson complete / journey complete -->
     <path class="e" d="M700,86 L700,560 L520,560"/>
     <rect class="bx" x="300" y="534" width="218" height="52" rx="10"/>
     <text class="t" x="409" y="556" text-anchor="middle">Lesson Complete sheet</text>
@@ -295,8 +375,8 @@
 
     <path class="e" d="M300,560 L250,560"/>
     <rect class="bxa" x="16" y="534" width="232" height="52" rx="10"/>
-    <text class="t" x="132" y="556" text-anchor="middle">Spine Complete</text>
-    <text class="s" x="132" y="572" text-anchor="middle">dot → line → boundary → neuron → next word</text>
+    <text class="t" x="132" y="556" text-anchor="middle">Journey Complete</text>
+    <text class="s" x="132" y="572" text-anchor="middle">mastery · badges · share · keep going</text>
 
     <!-- legend -->
     <circle cx="40" cy="470" r="5" fill="#34d399"/><text class="s" x="52" y="474">success path</text>
@@ -304,7 +384,7 @@
     <circle cx="320" cy="470" r="5" fill="#f87171"/><text class="s" x="332" y="474">degraded path — never an error screen</text>
   </svg>
   </div>
-  <div class="note"><b>Offline:</b> the entire spine, all canvases, all instant verdicts, mastery and resume work from IndexedDB. Only Coach feedback needs the network — and when it can't be reached the learner sees a fallback hint plus “Try Coach again”.</div>
+  <div class="note"><b>Offline:</b> all ten lessons, all canvases, all instant verdicts, mastery and resume work from IndexedDB. Only Coach feedback needs the network — and when it can't be reached the learner sees an authored quick take plus “Try Coach again”. The Python code lab loads Pyodide from CDN on first open (not cached by the service worker), so that step needs a connection once.</div>
 </section>
 
 <!-- ─────────────────────────── SYSTEM ARCHITECTURE ─────────────────────────── -->
@@ -370,16 +450,16 @@
     <text class="tt" x="157" y="268" text-anchor="middle">Phone · PWA</text>
     <text class="ss" x="157" y="285" text-anchor="middle">React + Vite + TypeScript</text>
     <line x1="46" y1="298" x2="268" y2="298" stroke="#1d3a63"/>
-    <text class="mm" x="46" y="320">lesson player</text>
-    <text class="ss" x="46" y="336">6 primitives · SVG canvas</text>
-    <text class="mm" x="46" y="362">local evaluator</text>
-    <text class="ss" x="46" y="378">instant verdict · &lt; 100 ms</text>
-    <text class="mm" x="46" y="404">IndexedDB</text>
-    <text class="ss" x="46" y="420">attempts · mastery · resume · cache</text>
-    <text class="mm" x="46" y="446">service worker</text>
-    <text class="ss" x="46" y="462">offline-first shell + content</text>
-    <text class="mm" x="46" y="488">manifest</text>
-    <text class="ss" x="46" y="504">standalone · maskable icons</text>
+    <text class="mm" x="46" y="320">lesson player · 4 tracks / 10 lessons</text>
+    <text class="ss" x="46" y="336">Hook · Explore · Check · Code · SVG canvas</text>
+    <text class="mm" x="46" y="362">Python code lab</text>
+    <text class="ss" x="46" y="378">PySandbox · Pyodide worker (lazy CDN)</text>
+    <text class="mm" x="46" y="404">local evaluator · IndexedDB</text>
+    <text class="ss" x="46" y="420">instant verdict · mastery · resume · cache</text>
+    <text class="mm" x="46" y="446">mascot · sound · haptics</text>
+    <text class="ss" x="46" y="462">Pip · Web Audio chimes · vibrate</text>
+    <text class="mm" x="46" y="488">track map · bottom nav</text>
+    <text class="ss" x="46" y="504">Learn · Leaderboard · Squad · Profile</text>
     <text class="ss" x="46" y="532" fill="#8b9bb0">no auth · no account · no tracking</text>
 
     <!-- arrow phone -> go -->
@@ -397,7 +477,7 @@
     <text class="mm" x="380" y="320">GET /api/healthz · readyz</text>
     <text class="ss" x="380" y="336">liveness · readiness (never calls upstream)</text>
     <text class="mm" x="380" y="362">GET /api/config</text>
-    <text class="ss" x="380" y="378">provider name · limits · feature flags</text>
+    <text class="ss" x="380" y="378">provider · coach_live · feature flags</text>
     <text class="mm" x="380" y="404">POST /api/feedback</text>
     <text class="ss" x="380" y="420">validate → cache → provider chain → store</text>
     <text class="mm" x="380" y="446">GET /api/metrics</text>
@@ -415,7 +495,7 @@
     <!-- Provider chain -->
     <rect class="boxg" x="748" y="242" width="348" height="310" rx="14"/>
     <text class="tt" x="922" y="268" text-anchor="middle">Provider chain</text>
-    <text class="ss" x="922" y="285" text-anchor="middle">one interface · swappable by one env var</text>
+    <text class="ss" x="922" y="285" text-anchor="middle">PROVIDER=auto → nexus → fireworks → freealt → stub · ollama on request</text>
     <line x1="768" y1="298" x2="1076" y2="298" stroke="#1d4d38"/>
 
     <rect class="box" x="768" y="310" width="308" height="44" rx="9"/>
@@ -423,12 +503,12 @@
     <text class="ss" x="780" y="345">embedded seed + runtime write-through · &lt; 5 ms</text>
 
     <rect class="boxb" x="768" y="362" width="308" height="44" rx="9"/>
-    <text class="mm" x="780" y="381" fill="#4f8ff7">2 · live primary — Fireworks API</text>
-    <text class="ss" x="780" y="397">Nexus-scoped key · model auto · 4.5 s</text>
+    <text class="mm" x="780" y="381" fill="#4f8ff7">2 · live primary — auto-resolved</text>
+    <text class="ss" x="780" y="397">Nexus auto / Fireworks / FreeAlt / local Ollama · 4.5 s</text>
 
     <rect class="boxb" x="768" y="414" width="308" height="44" rx="9"/>
     <text class="mm" x="780" y="433" fill="#a78bfa">3 · live secondary</text>
-    <text class="ss" x="780" y="449">platform key / free-tier OpenAI-compatible · 3.5 s</text>
+    <text class="ss" x="780" y="449">FreeAlt OpenAI-compatible (when not primary) · 3.5 s</text>
 
     <rect class="boxa" x="768" y="466" width="308" height="38" rx="9"/>
     <text class="mm" x="780" y="484" fill="#f5a623">4 · archetype cache</text>
@@ -441,7 +521,7 @@
     <rect class="boxa" x="748" y="584" width="348" height="72" rx="12"/>
     <text class="tt" x="922" y="610" text-anchor="middle">Fireworks API · api.fireworks.ai/inference/v1</text>
     <text class="ss" x="922" y="628" text-anchor="middle">OpenAI-compatible chat completions · model auto (Nexus key)</text>
-    <text class="ss" x="922" y="644" text-anchor="middle">or explicit open model (platform key) · JSON response · T 0.2</text>
+    <text class="ss" x="922" y="644" text-anchor="middle">or platform/free-tier/Ollama · JSON response · T 0.2 · no key → stub</text>
     <path class="arg" d="M922,552 L922,582"/>
 
     <!-- bottom notes -->
@@ -463,7 +543,7 @@
 <!-- ─────────────────────────── MULTIPLAYER ─────────────────────────── -->
 <section id="social">
   <h2><span class="n">05b</span> Optional multiplayer — players, squads, weekly leaderboard, share cards</h2>
-  <p class="sub">Opt-in and PII-free: a display handle plus a server-issued secret token kept on the device. No email, no password, no external auth. The learning spine keeps working offline and without a profile; points are awarded by the server, never trusted from the client.</p>
+  <p class="sub">Opt-in and PII-free: a display handle plus a server-issued secret token kept on the device. No email, no password, no external auth. The lessons keep working offline and without a profile; points are awarded by the server, never trusted from the client. All ten lesson ids are accepted as event refs.</p>
   <div class="svgwrap">
   <svg viewBox="0 0 1120 330" role="img" aria-label="Multiplayer architecture diagram">
     <defs>
@@ -546,8 +626,8 @@
   <p class="sub">Every <code>POST /api/feedback</code> walks this ladder. The response's <code>source</code> and <code>degraded</code> fields always tell the truth, and the UI shows “Live” only when it was live.</p>
   <div class="ladder">
     <div class="rung r0"><div class="tag">L0 · &lt; 5 ms</div><h4>Cache hit</h4><p>Exact cache key in the embedded seed or runtime store. Demo script pre-warmed.</p></div>
-    <div class="rung r1"><div class="tag">L1 · 4.5 s</div><h4>Live primary</h4><p>Fireworks API with the Nexus-scoped key, model <code>auto</code>. One retry on retryable errors, one repair turn on bad JSON.</p></div>
-    <div class="rung r2"><div class="tag">L2 · 3.5 s</div><h4>Live secondary</h4><p>Platform key with an explicit open model, or a free-tier OpenAI-compatible provider — same code path.</p></div>
+    <div class="rung r1"><div class="tag">L1 · 4.5 s</div><h4>Live primary</h4><p>Auto-resolved: Nexus-scoped key with model <code>auto</code>, Fireworks platform key, FreeAlt, or local Ollama (<code>PROVIDER=ollama</code>). One retry on retryable errors, one repair turn on bad JSON.</p></div>
+    <div class="rung r2"><div class="tag">L2 · 3.5 s</div><h4>Live secondary</h4><p>A configured free-tier OpenAI-compatible provider when it isn't already primary — same code path.</p></div>
     <div class="rung r3"><div class="tag">L3 · &lt; 5 ms</div><h4>Archetype cache</h4><p>Local keyword rules map the answer to a misconception tag; serves the precomputed feedback for that tag.</p></div>
     <div class="rung r4"><div class="tag">L4 · &lt; 1 ms</div><h4>Stub</h4><p>Deterministic template that still quotes the learner's words. Never fails. <code>degraded: true</code>.</p></div>
   </div>
@@ -570,17 +650,17 @@ TeamAGI/
 ├── Makefile             <span class="c"># single entry point</span>
 ├── Dockerfile · fly.toml
 ├── <span class="k">web/</span>                 <span class="c"># Vite + React + TS PWA; content in src/content.ts</span>
-│   └── src/{content.ts, types.ts, machine.ts, evaluator.ts, math.ts, api.ts, storage.ts, social.ts, socialStore.ts, primitives.tsx, plots.tsx, visuals.tsx, screens/}
+│   └── src/{content.ts, tracks.ts, types.ts, machine.ts, evaluator.ts, math.ts, api.ts, storage.ts, PySandbox.tsx, pyodide.ts, sandbox/, Mascot.tsx, feedbackFx.ts, social.ts, socialStore.ts, primitives.tsx, plots.tsx, visuals.tsx, screens/}
 ├── <span class="k">server/</span>              <span class="c"># Go module, stdlib net/http</span>
 │   ├── cmd/server/main.go
 │   └── internal/{httpapi,provider,cache,ratelimit,social,content,obs,web}
-├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · MULTIPLAYER · DEMO_SCRIPT · SUBMISSION · COMPLIANCE</span>
+├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · ROADMAP · MULTIPLAYER · DEMO_SCRIPT · SUBMISSION · COMPLIANCE</span>
 ├── scripts/             <span class="c"># smoke · seed-cache · check-secrets</span>
 └── .github/workflows/   <span class="c"># ci.yml</span></pre>
     </div>
     <div class="grid" style="grid-template-columns:1fr;gap:12px">
       <div class="card"><h3 class="accent-blue">Deploy — Fly.io</h3><p>One 256 MB <code>shared-cpu-1x</code> machine, always on (~$2–3/mo inside the Free plan allowance, per Fly docs). No cold start — judges open a phone link and it answers. Multi-stage Docker: node builds web → Go embeds it → distroless runs one binary. <code>fly secrets set</code> for the key.</p></div>
-      <div class="card"><h3 class="accent-amber">Judge reproducibility</h3><p><code>git clone … &amp;&amp; make dev</code> — runs with the stub provider, no API key needed. Live model: copy <code>.env.example</code> → <code>.env</code>, set <code>PROVIDER</code> and the key, <code>make dev</code>.</p></div>
+      <div class="card"><h3 class="accent-amber">Judge reproducibility</h3><p><code>git clone … &amp;&amp; make dev</code> — runs with <code>PROVIDER=auto</code> resolving to the stub provider, no API key needed. Live model: copy <code>.env.example</code> → <code>.env</code>, set <code>NEXUS_API_KEY</code> (or Fireworks / FreeAlt / <code>PROVIDER=ollama</code>), <code>make dev</code>.</p></div>
       <div class="card"><h3 class="accent-green">Observability</h3><p>JSON logs to stdout (request id on every line, never prompts/answers/keys); <code>/api/metrics</code> counters + histograms; <code>/api/readyz</code> for a one-screen health view; GitHub Actions uptime ping every 10 min.</p></div>
     </div>
   </div>
@@ -612,7 +692,7 @@ TeamAGI/
     <div class="card">
       <h3>What the demo must show, per criterion</h3>
       <ul class="clean">
-        <li><b>User value (40%)</b> — full spine on screen + Coach reacting to the learner's own words</li>
+        <li><b>User value (40%)</b> — four-track map, a full lesson with its Python code lab, mascot/sounds + Coach reacting to the learner's own words</li>
         <li><b>Technical execution (30%)</b> — live phone demo + the airplane-mode fallback → recovery moment</li>
         <li><b>Presentation (25%)</b> — the exact 4-part script, human voice, concrete Nexus connection</li>
         <li><b>Documentation (5%)</b> — 3-command run with no key, env names, model settings, disclosures</li>
@@ -623,12 +703,12 @@ TeamAGI/
 
 <!-- ─────────────────────────── PLAN ─────────────────────────── -->
 <section id="plan">
-  <h2><span class="n">09</span> Five-day plan</h2>
+  <h2><span class="n">09</span> Build timeline</h2>
   <p class="sub">Today is Tue Dec 15. Submissions open Fri Dec 18 16:00 UTC. Deadline Mon Dec 21 07:59 UTC.</p>
   <div class="tl">
     <div class="day today"><div class="d">TUE · DEC 15</div><h4>Architecture + scaffold</h4><p>Freeze schema; repo skeleton; CI; this page.</p></div>
-    <div class="day"><div class="d">WED · DEC 16</div><h4>L1 + L2 + runtime</h4><p>First primitives; local evaluator; Go /api/feedback with stub provider.</p></div>
-    <div class="day"><div class="d">THU · DEC 17</div><h4>L3–L5 + provider chain</h4><p>Remaining primitives; nexus + freealt + cache + stub; IndexedDB; PWA shell.</p></div>
+    <div class="day"><div class="d">WED · DEC 16</div><h4>Lessons + runtime + redesign</h4><p>First five lessons; local evaluator; Go /api/feedback; multiplayer; then four tracks / ten lessons, Python code lab (Pyodide), mascot/sound/haptics, track map + bottom nav, PROVIDER=auto + Ollama.</p></div>
+    <div class="day"><div class="d">THU · DEC 17</div><h4>Provider chain + deploy prep</h4><p>Provider chain hardening; cache; IndexedDB; PWA shell; Fly deploy; README and docs.</p></div>
     <div class="day"><div class="d">FRI · DEC 18</div><h4>Freeze + deploy</h4><p>Prompt freeze; pre-warm cache; Fly deploy; secret scan; repo public; README. Submissions open 16:00 UTC.</p></div>
     <div class="day"><div class="d">SAT · DEC 19</div><h4>Record + upload</h4><p>Phone dry run; 3-minute demo; upload to HackerSquad.</p></div>
     <div class="day dl"><div class="d">SUN · DEC 20</div><h4>Submit by 11:59 PM PST</h4><p>Final checks; Nexus screenshots from both builders; submit before 07:59 UTC Dec 21.</p></div>
@@ -637,9 +717,9 @@ TeamAGI/
     <div class="card">
       <h3 class="accent-red">Top risks</h3>
       <ul class="clean">
-        <li><b>No usable runtime key / provider outage</b> → provider interface, free-tier adapters, pre-warmed cache, local Ollama, stub</li>
+        <li><b>No usable runtime key / provider outage</b> → provider interface, <code>PROVIDER=auto</code> resolution, free-tier adapter, local Ollama, pre-warmed cache, stub + honest Quick take chip</li>
         <li><b>Public link + server key abused</b> → server-built prompts, caps, rate limits, circuit breaker, account spend limit</li>
-        <li><b>Content authoring is the bottleneck</b> → schema frozen day 1; L1 + L2 first; 3-lesson cut ladder</li>
+        <li><b>Pyodide CDN unreachable offline</b> → code lab shows “Python unavailable” + Retry; pseudocode and solution stay readable; everything else works offline</li>
         <li><b>Repo private / secret in history at deadline</b> → fresh-clone dry run; secret scan; flip public before submitting</li>
       </ul>
     </div>
@@ -658,7 +738,7 @@ TeamAGI/
 
 <footer>
   <div>TeamAGI · branch <span class="mono">ag-nexus-hakcathon</span> · docs: ARCHITECTURE.md · PRODUCT.md · MULTIPLAYER.md · DEMO_SCRIPT.md · SUBMISSION.md · COMPLIANCE.md</div>
-  <div>Design agreed 2026-12-15 · Implemented 2026-12-16 (incl. optional multiplayer) · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
+  <div>Design agreed 2026-12-15 · Implemented 2026-12-16 (four-track redesign, Python code lab, mascot/sounds, optional multiplayer) · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
 </footer>
 
 </div>

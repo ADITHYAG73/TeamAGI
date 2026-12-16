@@ -35,7 +35,7 @@ Indie track: "For independent builders working solo or with friends, classmates 
 
 | Criterion | Weight | Official "What to show" | What TeamAGI must demonstrate |
 |---|---|---|---|
-| **User value** | **40%** | "Who it helps and how much time or effort they save." | Name a concrete learner; run the full spine on screen; show the adaptive Coach changing based on the learner's actual words; state time/effort saved honestly as an estimate |
+| **User value** | **40%** | "Who it helps and how much time or effort they save." | Name a concrete learner; run the four-track map and a lesson with its Python code lab on screen; show the adaptive Coach changing based on the learner's actual words; state time/effort saved honestly as an estimate |
 | **Technical execution** | **30%** | "Run the project end to end. Explain your engineering choices and how you handle failures." | Live phone demo; explain TS PWA + Go single binary + provider chain; **show failure handling on screen** (airplane mode → fallback → recovery) |
 | **Presentation and demo** | **25%** | "Explain the problem and your approach, then demonstrate the solution yourself within the time limit." | Follow the 4-part script in order; human-recorded; show a concrete Nexus connection |
 | **Documentation** | **5%** | "Include setup steps, dependencies and model settings in your public repo so judges can reproduce your results." | README with 3-command run (`make dev`, stub provider, no key); env var names; model option + settings; AI-assistance disclosure; prior-work credits |
