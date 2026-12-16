@@ -1,4 +1,4 @@
-// Share buttons for Spine Complete and Lesson Complete: LinkedIn share card, native share, copy.
+// Share buttons for Journey Complete and Lesson Complete: LinkedIn share card, native share, copy.
 import { useState } from 'react';
 import { copyText, linkedinShareUrl, shareLink, shareUrlForPlayer, socialErrorMessage, type LinkShareOutcome } from '../social';
 import type { SocialProfile } from '../socialStore';

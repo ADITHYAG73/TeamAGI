@@ -1,6 +1,7 @@
 // Pure lesson-session reducer: (Session, Event) → Session. No I/O; persistence is a thin hook.
 // idle/interacting → submitted → feedback → (retry | advance) … → complete
-import { LESSONS, LESSON_BY_ID } from './content';
+import { LESSON_BY_ID } from './content';
+import { TRACKS } from './tracks';
 import type { AnswerPayload, EvalResult, LessonId, Progress, Session } from './types';
 
 export type SessionEvent =
@@ -60,10 +61,25 @@ export function sessionReducer(s: Session, e: SessionEvent): Session {
   }
 }
 
-/** Lessons unlock by attempts (completion), never by mastery. */
+/** Lesson order inside a track: units in order, lessons in unit order. */
+export const TRACK_LESSON_ORDER: readonly (readonly LessonId[])[] = TRACKS.map((t) =>
+  t.units.flatMap((u) => u.lessonIds),
+);
+
+/** The track's ordered lesson ids, or [] when the lesson is not in any track. */
+function trackOrderFor(lessonId: LessonId): readonly LessonId[] {
+  return TRACK_LESSON_ORDER.find((ids) => ids.includes(lessonId)) ?? [];
+}
+
+/**
+ * Track-aware unlocking: the first lesson of every track is open from the start; within a
+ * track, lesson N+1 unlocks once lesson N is completed. Completion (not mastery) is the gate.
+ */
 export function isUnlocked(lessonId: LessonId, completed: LessonId[]): boolean {
-  const i = LESSONS.findIndex((l) => l.id === lessonId);
-  return i === 0 || completed.includes(LESSONS[i - 1].id);
+  const order = trackOrderFor(lessonId);
+  const i = order.indexOf(lessonId);
+  if (i <= 0) return true;
+  return completed.includes(order[i - 1]);
 }
 
 export function completeLesson(p: Progress, lessonId: LessonId): Progress {
@@ -74,7 +90,15 @@ export function completeLesson(p: Progress, lessonId: LessonId): Progress {
   };
 }
 
-/** The lesson the Map should point at: first unlocked, not completed. */
+/**
+ * The lesson to point the learner at next: the first incomplete, unlocked lesson walking the
+ * tracks in order. Null once every lesson in every track is complete.
+ */
 export function nextLessonId(completed: LessonId[]): LessonId | null {
-  return LESSONS.find((l) => !completed.includes(l.id))?.id ?? null;
+  for (const order of TRACK_LESSON_ORDER) {
+    for (const id of order) {
+      if (!completed.includes(id) && isUnlocked(id, completed)) return id;
+    }
+  }
+  return null;
 }

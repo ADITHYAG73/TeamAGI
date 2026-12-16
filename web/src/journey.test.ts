@@ -22,11 +22,12 @@ const rec = (lessonId: LessonId, stepId: string, outcome: Outcome, conceptIds: s
   at: 1,
 });
 
-/** Attempts that complete the given lessons; `wrongStepId` marks one step incorrect. */
-function attemptsFor(lessonIds: LessonId[], wrongStepId?: string): AttemptRecord[] {
+/** Attempts that complete the given lessons; `wrongStepIds` marks steps incorrect. */
+function attemptsFor(lessonIds: LessonId[], wrongStepIds: string | string[] = []): AttemptRecord[] {
+  const wrong = new Set(Array.isArray(wrongStepIds) ? wrongStepIds : [wrongStepIds]);
   const out: AttemptRecord[] = [];
   for (const l of LESSONS.filter((x) => lessonIds.includes(x.id))) {
-    for (const s of l.steps) out.push(rec(l.id, s.id, s.id === wrongStepId ? 'incorrect' : 'correct', s.conceptIds));
+    for (const s of l.steps) out.push(rec(l.id, s.id, wrong.has(s.id) ? 'incorrect' : 'correct', s.conceptIds));
   }
   return out;
 }
@@ -34,21 +35,22 @@ function attemptsFor(lessonIds: LessonId[], wrongStepId?: string): AttemptRecord
 const ALL: LessonId[] = LESSONS.map((l) => l.id);
 
 describe('journey summary', () => {
-  it('full spine with one imperfect lesson: states 4/5 solid and never overclaims', () => {
-    const attempts = attemptsFor(ALL, 'next-token.explain');
+  it('full journey with one imperfect lesson: states 9/10 solid and never overclaims', () => {
+    const attempts = attemptsFor(ALL, ['next-token.explain', 'next-token.code']);
     const text = buildJourneySummary(ALL, attempts);
-    expect(text).toContain('I just finished the TeamAGI spine: line → boundary → neuron → training → next token.');
-    expect(text).toContain('4/5 lessons solid.');
+    expect(text).toContain('I just finished the TeamAGI journey: all 10 lessons across 4 tracks.');
+    expect(text).toContain('9/10 lessons solid.');
     expect(text).toContain('The Line — Solid');
     expect(text).toContain('Next Token — Getting it');
     expect(text).not.toContain('Next Token — Solid');
+    expect(text.toLowerCase()).not.toContain('spine');
   });
 
   it('partial progress lists only completed lessons and their real bands', () => {
     const attempts = attemptsFor(['regression']);
     const text = buildJourneySummary(['regression'], attempts);
-    expect(text).toContain("I'm working through the TeamAGI spine");
-    expect(text).toContain('1/5 lessons done · 1/5 lessons solid.');
+    expect(text).toContain("I'm working through the TeamAGI journey");
+    expect(text).toContain('1/10 lessons done · 1/10 lessons solid.');
     expect(text).toContain('The Line — Solid');
     expect(text).not.toContain('The Boundary');
     expect(text).not.toContain('Next Token');
@@ -56,9 +58,11 @@ describe('journey summary', () => {
 
   it('no completed lessons: no mastery claims at all', () => {
     const text = buildJourneySummary([], []);
-    expect(text).toContain("I'm starting the TeamAGI spine");
+    expect(text).toContain("I'm starting the TeamAGI journey");
+    expect(text).toContain('10 lessons');
     expect(text).not.toContain('Mastery:');
     expect(text).not.toContain('solid');
+    expect(text.toLowerCase()).not.toContain('spine');
   });
 
   it('mentions stretch challenges only when one was actually solved', () => {
@@ -68,14 +72,14 @@ describe('journey summary', () => {
     expect(buildJourneySummary(['regression'], wrong)).not.toContain('Stretch');
     const right = [...base, rec('regression', stretchId, 'correct', ['reg.fit', 'reg.error'])];
     const text = buildJourneySummary(['regression'], right);
-    expect(text).toContain('Stretch challenges solved: 1/5.');
+    expect(text).toContain('Stretch challenges solved: 1/10.');
     expect(lessonProgress(['regression'], right)[0].stretchPassed).toBe(true);
     expect(lessonProgress(['regression'], wrong)[0].stretchPassed).toBe(false);
   });
 });
 
 describe('shareJourney', () => {
-  const text = 'I just finished the TeamAGI spine.';
+  const text = 'I just finished the TeamAGI journey.';
 
   it('uses navigator.share when available and reports cancellation honestly', async () => {
     const calls: ShareData[] = [];

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CONCEPT_LABELS, CONTENT_VERSION, LESSONS, MISCONCEPTION_LABELS } from '../content';
+import { haptic, isHapticsEnabled, isSoundEnabled, playTap, setHapticsEnabled, setSoundEnabled } from '../feedbackFx';
 import { MasteryRow } from './MasteryRow';
 import { conceptMastery } from '../math';
 import type { Store } from '../storage';
@@ -19,7 +20,25 @@ export function SettingsSheet({
   onOpenProfile?: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const [sound, setSound] = useState(() => isSoundEnabled());
+  const [haptics, setHaptics] = useState(() => isHapticsEnabled());
   const mastery = conceptMastery(attempts, LESSONS);
+
+  const toggleSound = () => {
+    const next = !sound;
+    setSoundEnabled(next);
+    setSound(next);
+    if (next) {
+      playTap();
+      haptic('tap');
+    }
+  };
+  const toggleHaptics = () => {
+    const next = !haptics;
+    setHapticsEnabled(next);
+    setHaptics(next);
+    if (next) haptic('tap');
+  };
   // Open misconceptions: fired on a step whose best score is still below 1.
   const best = new Map<string, number>();
   for (const a of attempts) best.set(a.stepId, Math.max(best.get(a.stepId) ?? 0, a.score));
@@ -64,6 +83,29 @@ export function SettingsSheet({
             </div>
           </>
         )}
+        <h2 className="sheet-sub">Sound &amp; feel</h2>
+        <div className="toggle-list">
+          <label className="toggle-row">
+            <span className="toggle-text">
+              <span className="toggle-title">Sound effects</span>
+              <span className="toggle-sub">Soft chimes for answers and lesson wins</span>
+            </span>
+            <input type="checkbox" role="switch" className="toggle-input" checked={sound} onChange={toggleSound} aria-label="Sound effects" />
+            <span className="toggle-track" aria-hidden="true">
+              <span className="toggle-thumb" />
+            </span>
+          </label>
+          <label className="toggle-row">
+            <span className="toggle-text">
+              <span className="toggle-title">Haptics</span>
+              <span className="toggle-sub">Gentle vibration on supported phones</span>
+            </span>
+            <input type="checkbox" role="switch" className="toggle-input" checked={haptics} onChange={toggleHaptics} aria-label="Haptics" />
+            <span className="toggle-track" aria-hidden="true">
+              <span className="toggle-thumb" />
+            </span>
+          </label>
+        </div>
         <h2 className="sheet-sub">About</h2>
         <p className="small-print">
           TeamAGI teaches machine learning on one ten-day lemonade dataset. Every answer is graded on this device. Only the three Explain answers are sent to the

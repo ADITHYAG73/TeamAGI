@@ -1,4 +1,4 @@
-// The two canvases of the spine, built on the one shared ScatterPlot.
+// The two lesson canvases, built on the one shared ScatterPlot.
 //   CupsPlot  — x = temperature (amber), y = cups sold (blue). Lessons 1 & 4.
 //   PlanePlot — x = price, y = temperature (higher = hotter), blue = sold out. Lessons 2 & 3.
 import type { ReactNode } from 'react';

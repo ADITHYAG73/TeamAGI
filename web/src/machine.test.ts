@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackCacheKey, parseFeedbackResponse, requestFeedback } from './api';
+import { feedbackCacheKey, fetchPublicConfig, parseFeedbackResponse, requestFeedback } from './api';
 import { evaluate } from './evaluator';
-import { LESSON_BY_ID } from './content';
+import { LESSON_BY_ID, LESSONS } from './content';
 import { completeLesson, isUnlocked, nextLessonId, sessionReducer, startSession } from './machine';
 import { Store } from './storage';
 import type { EvalResult, FeedbackRequest } from './types';
@@ -9,18 +9,19 @@ import type { EvalResult, FeedbackRequest } from './types';
 const ok: EvalResult = { outcome: 'correct', score: 1, tags: [], message: '', label: '' };
 
 describe('session state machine', () => {
-  it('answering → feedback → advance through three steps → complete', () => {
+  it('answering → feedback → advance through every step → complete', () => {
+    const lesson = LESSON_BY_ID.regression;
     let s = startSession('regression');
     s = sessionReducer(s, { type: 'SUBMITTED', result: ok });
     expect(s.phase).toBe('answering'); // cannot submit without an answer
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < lesson.steps.length; i++) {
       s = sessionReducer(s, { type: 'SET_ANSWER', answer: { kind: 'choice', optionId: 'b' } });
       s = sessionReducer(s, { type: 'SUBMITTED', result: ok });
       expect(s.phase).toBe('feedback');
       s = sessionReducer(s, { type: 'ADVANCE' });
     }
     expect(s.phase).toBe('complete');
-    expect(s.stepIndex).toBe(2);
+    expect(s.stepIndex).toBe(lesson.steps.length - 1);
   });
 
   it('retry bumps the attempt and keeps the step; hints are capped', () => {
@@ -48,14 +49,22 @@ describe('session state machine', () => {
     expect(s).toMatchObject({ stepIndex: 1, phase: 'answering', attempt: 1, answer: null });
   });
 
-  it('unlocks by completion, in order', () => {
-    expect(isUnlocked('regression', [])).toBe(true);
+  it('track-aware unlocking: each track starts open, then unlocks by completion in order', () => {
+    // First lesson of every track is unlocked from the start.
+    for (const first of ['regression', 'backprop', 'next-token', 'convolution'] as const) {
+      expect(isUnlocked(first, [])).toBe(true);
+    }
+    // Later lessons in a track stay locked until their predecessor is completed.
+    expect(isUnlocked('training', [])).toBe(false);
     expect(isUnlocked('classification', [])).toBe(false);
     const p = completeLesson({ learnerId: 'x', welcomeSeen: true, completed: [], session: startSession('regression') }, 'regression');
     expect(p.session).toBeNull();
-    expect(isUnlocked('classification', p.completed)).toBe(true);
-    expect(nextLessonId(p.completed)).toBe('classification');
-    expect(nextLessonId(['regression', 'classification', 'neuron', 'training', 'next-token'])).toBeNull();
+    expect(isUnlocked('training', p.completed)).toBe(true);
+    expect(isUnlocked('classification', p.completed)).toBe(false);
+    expect(nextLessonId([])).toBe('regression');
+    expect(nextLessonId(p.completed)).toBe('training');
+    expect(nextLessonId(['regression', 'training', 'classification', 'neuron'])).toBe('backprop');
+    expect(nextLessonId(LESSONS.map((l) => l.id))).toBeNull();
   });
 });
 
@@ -101,6 +110,22 @@ describe('coach client', () => {
     const hang = ((_: unknown, init: RequestInit) =>
       new Promise((_, rej) => init.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))) as unknown as typeof fetch;
     expect(await requestFeedback(req, { online: true, fetchImpl: hang, timeoutMs: 20 })).toMatchObject({ reason: 'timeout' });
+  });
+
+  it('public config is tolerant: parses coach_live, returns null on offline/error/malformed', async () => {
+    expect(await fetchPublicConfig({ online: false })).toBeNull();
+    const okFetch = (async () => new Response(JSON.stringify({ features: { coach_live: true } }), { status: 200 })) as unknown as typeof fetch;
+    expect(await fetchPublicConfig({ online: true, fetchImpl: okFetch })).toEqual({ coachLive: true });
+    const stubFetch = (async () => new Response(JSON.stringify({ features: { coach_live: false } }), { status: 200 })) as unknown as typeof fetch;
+    expect(await fetchPublicConfig({ online: true, fetchImpl: stubFetch })).toEqual({ coachLive: false });
+    const errFetch = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch;
+    expect(await fetchPublicConfig({ online: true, fetchImpl: errFetch })).toBeNull();
+    const throwFetch = (async () => {
+      throw new Error('offline');
+    }) as unknown as typeof fetch;
+    expect(await fetchPublicConfig({ online: true, fetchImpl: throwFetch })).toBeNull();
+    const junkFetch = (async () => new Response('{}', { status: 200 })) as unknown as typeof fetch;
+    expect(await fetchPublicConfig({ online: true, fetchImpl: junkFetch })).toBeNull();
   });
 
   it('cache key normalises whitespace and case', () => {

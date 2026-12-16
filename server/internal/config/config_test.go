@@ -93,17 +93,17 @@ func TestFireworksAndFreeAltRequirements(t *testing.T) {
 
 func TestValidationErrors(t *testing.T) {
 	cases := map[string]map[string]string{
-		"PROVIDER":           {"PROVIDER": "openai"},
-		"PORT":               {"PORT": "abc"},
-		"REQUEST_TIMEOUT":    {"REQUEST_TIMEOUT": "soon"},
-		"UPSTREAM_TIMEOUT":   {"UPSTREAM_TIMEOUT": "30s"},
-		"FALLBACK_TO_STUB":   {"FALLBACK_TO_STUB": "maybe"},
-		"FIREWORKS_BASE_URL": {"FIREWORKS_BASE_URL": "http://evil.example"},
-		"ALLOWED_ORIGINS":    {"ALLOWED_ORIGINS": "not a url"},
-		"LOG_FORMAT":         {"LOG_FORMAT": "xml"},
-		"RATE_LIMIT_BURST":   {"RATE_LIMIT_BURST": "0"},
-		"PUBLIC_BASE_URL":    {"PUBLIC_BASE_URL": "http://evil.example"},
-		"SOCIAL_ENABLED":     {"SOCIAL_ENABLED": "sometimes"},
+		"PROVIDER":                  {"PROVIDER": "openai"},
+		"PORT":                      {"PORT": "abc"},
+		"REQUEST_TIMEOUT":           {"REQUEST_TIMEOUT": "soon"},
+		"UPSTREAM_TIMEOUT":          {"UPSTREAM_TIMEOUT": "30s"},
+		"FALLBACK_TO_STUB":          {"FALLBACK_TO_STUB": "maybe"},
+		"FIREWORKS_BASE_URL":        {"FIREWORKS_BASE_URL": "http://evil.example"},
+		"ALLOWED_ORIGINS":           {"ALLOWED_ORIGINS": "not a url"},
+		"LOG_FORMAT":                {"LOG_FORMAT": "xml"},
+		"RATE_LIMIT_BURST":          {"RATE_LIMIT_BURST": "0"},
+		"PUBLIC_BASE_URL":           {"PUBLIC_BASE_URL": "http://evil.example"},
+		"SOCIAL_ENABLED":            {"SOCIAL_ENABLED": "sometimes"},
 		"SOCIAL_RATE_LIMIT_PER_MIN": {"SOCIAL_RATE_LIMIT_PER_MIN": "0"},
 	}
 	for name, m := range cases {
@@ -130,5 +130,61 @@ func TestStringRedactsSecrets(t *testing.T) {
 	}
 	if !strings.Contains(s, "nexus_api_key=<redacted>") {
 		t.Fatalf("expected redaction marker: %s", s)
+	}
+}
+
+func TestProviderAutoResolution(t *testing.T) {
+	cases := []struct {
+		name      string
+		env       map[string]string
+		want      string
+		wantModel string
+	}{
+		{"no keys -> stub", nil, ProviderStub, ""},
+		{"explicit auto, no keys -> stub", map[string]string{"PROVIDER": "auto"}, ProviderStub, ""},
+		{"nexus key -> nexus", map[string]string{"NEXUS_API_KEY": "k"}, ProviderNexus, "auto"},
+		{"nexus wins over fireworks", map[string]string{"NEXUS_API_KEY": "k", "FIREWORKS_API_KEY": "f", "FIREWORKS_MODEL": "accounts/x/models/y"}, ProviderNexus, "auto"},
+		{"fireworks key, default model", map[string]string{"FIREWORKS_API_KEY": "f"}, ProviderFireworks, DefaultAutoFireworksModel},
+		{"fireworks key, explicit model", map[string]string{"FIREWORKS_API_KEY": "f", "FIREWORKS_MODEL": "accounts/x/models/y"}, ProviderFireworks, "accounts/x/models/y"},
+		{"freealt fully configured", map[string]string{"FREEALT_BASE_URL": "https://x.example/v1", "FREEALT_API_KEY": "a", "FREEALT_MODEL": "m"}, ProviderFreeAlt, ""},
+		{"freealt partial -> stub", map[string]string{"FREEALT_BASE_URL": "https://x.example/v1", "FREEALT_API_KEY": "a"}, ProviderStub, ""},
+		{"explicit stub ignores keys", map[string]string{"PROVIDER": "stub", "NEXUS_API_KEY": "k"}, ProviderStub, ""},
+	}
+	for _, tc := range cases {
+		c, err := Load(env(tc.env))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if c.Provider != tc.want || c.FireworksModel != tc.wantModel {
+			t.Errorf("%s: provider=%q model=%q, want %q %q", tc.name, c.Provider, c.FireworksModel, tc.want, tc.wantModel)
+		}
+		wantReq := strings.ToLower(tc.env["PROVIDER"])
+		if wantReq == "" {
+			wantReq = ProviderAuto
+		}
+		if c.ProviderRequested != wantReq {
+			t.Errorf("%s: provider_requested=%q want %q", tc.name, c.ProviderRequested, wantReq)
+		}
+	}
+}
+
+func TestProviderOllama(t *testing.T) {
+	c, err := Load(env(map[string]string{"PROVIDER": "ollama"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Provider != ProviderOllama || c.OllamaBaseURL != DefaultOllamaBaseURL || c.OllamaModel != DefaultOllamaModel {
+		t.Fatalf("ollama defaults: %+v", c)
+	}
+	c, err = Load(env(map[string]string{"PROVIDER": "ollama", "OLLAMA_BASE_URL": "http://localhost:11434/v1/", "OLLAMA_MODEL": "qwen2.5:7b"}))
+	if err != nil || c.OllamaBaseURL != "http://localhost:11434/v1" || c.OllamaModel != "qwen2.5:7b" {
+		t.Fatalf("ollama overrides: %v %+v", err, c)
+	}
+	if _, err := Load(env(map[string]string{"PROVIDER": "ollama", "OLLAMA_BASE_URL": "http://evil.example/v1"})); err == nil || !strings.Contains(err.Error(), "OLLAMA_BASE_URL") {
+		t.Fatalf("non-local http ollama url must fail: %v", err)
+	}
+	// Ollama is never auto-selected.
+	if c, _ := Load(env(map[string]string{"OLLAMA_MODEL": "llama3.2"})); c.Provider != ProviderStub {
+		t.Fatalf("auto must not pick ollama: %q", c.Provider)
 	}
 }

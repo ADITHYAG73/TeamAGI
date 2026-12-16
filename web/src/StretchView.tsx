@@ -48,7 +48,10 @@ export function StretchView({ lesson, stretch, learnerId, attempts, onAttempt, o
       contentHash: CONTENT_VERSION,
       at: Date.now(),
     });
-    requestAnimationFrame(() => feedbackRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end' }));
+    requestAnimationFrame(() => {
+      const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      feedbackRef.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
+    });
   }
 
   function retry() {

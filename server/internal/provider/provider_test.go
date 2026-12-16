@@ -524,3 +524,36 @@ func TestLoadSeed(t *testing.T) {
 		t.Fatal("unknown step in seed must fail")
 	}
 }
+
+func TestOllamaAdapterNoAuthAndRoutedModel(t *testing.T) {
+	m := manifest(t)
+	var gotAuth, gotModel string
+	sawAuth := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		_, sawAuth = r.Header["Authorization"]
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		gotModel, _ = body["model"].(string)
+		b, _ := json.Marshal(map[string]any{
+			"model":   "llama3.2:latest",
+			"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": goodModelJSON}, "finish_reason": "stop"}},
+		})
+		w.Write(b)
+	}))
+	defer srv.Close()
+	llm := NewOllama(srv.URL+"/v1", "llama3.2", m, slog.New(slog.DiscardHandler), obs.NewMetrics())
+	fb, err := llm.Evaluate(context.Background(), request(t, m, "classification.explain", demoAnswer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sawAuth || gotAuth != "" {
+		t.Fatalf("ollama must not send Authorization, got %q", gotAuth)
+	}
+	if gotModel != "llama3.2" {
+		t.Fatalf("request model %q", gotModel)
+	}
+	if fb.Source != SourceLive || fb.Provider != "ollama" || fb.Model != "llama3.2:latest" {
+		t.Fatalf("%+v", fb)
+	}
+}

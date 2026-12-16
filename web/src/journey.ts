@@ -3,8 +3,6 @@ import { LESSONS } from './content';
 import { conceptMastery, masteryBand, type MasteryBand } from './math';
 import type { AttemptRecord, LessonId } from './types';
 
-const SPINE = 'line → boundary → neuron → training → next token';
-
 export interface LessonProgress {
   id: LessonId;
   title: string;
@@ -46,13 +44,13 @@ export function buildJourneySummary(completed: LessonId[], attempts: AttemptReco
 
   const lines: string[] = [];
   if (finishedAll) {
-    lines.push(`I just finished the TeamAGI spine: ${SPINE}.`);
+    lines.push(`I just finished the TeamAGI journey: all ${LESSONS.length} lessons across 4 tracks.`);
     lines.push(`${solid}/${LESSONS.length} lessons solid.`);
   } else if (done.length > 0) {
-    lines.push(`I'm working through the TeamAGI spine: ${SPINE}.`);
+    lines.push(`I'm working through the TeamAGI journey — ${LESSONS.length} lessons across 4 tracks.`);
     lines.push(`${done.length}/${LESSONS.length} lessons done · ${solid}/${LESSONS.length} lessons solid.`);
   } else {
-    lines.push(`I'm starting the TeamAGI spine: ${SPINE}.`);
+    lines.push(`I'm starting the TeamAGI journey — ${LESSONS.length} lessons across 4 tracks.`);
   }
   if (done.length > 0) {
     lines.push(`Mastery: ${done.map((r) => `${r.title} — ${r.band}`).join(' · ')}`);

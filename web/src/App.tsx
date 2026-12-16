@@ -1,13 +1,16 @@
 // App shell: hash routing (so Android back / iOS swipe work), persistence, offline pill, update toast.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { LESSON_BY_ID, LESSONS } from './content';
-import { completeLesson, isUnlocked, sessionReducer, startSession, type SessionEvent } from './machine';
+import { fetchPublicConfig } from './api';
+import { LESSON_BY_ID } from './content';
+import { initAudio } from './feedbackFx';
+import { completeLesson, isUnlocked, nextLessonId, sessionReducer, startSession, type SessionEvent } from './machine';
+import { BottomNav, type NavTab } from './screens/BottomNav';
 import { JoinScreen } from './screens/JoinScreen';
+import { JourneyComplete } from './screens/JourneyComplete';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LessonMap } from './screens/LessonMap';
 import { ProfileSheet } from './screens/ProfileSheet';
 import { SettingsSheet } from './screens/SettingsSheet';
-import { SpineComplete } from './screens/SpineComplete';
 import { SquadSheet } from './screens/SquadSheet';
 import { Welcome } from './screens/Welcome';
 import { todayUtc } from './social';
@@ -62,6 +65,7 @@ export function App() {
   const [squadOpen, setSquadOpen] = useState(false);
   const [ctrl, setCtrl] = useState<SocialController | null>(null);
   const [social, setSocial] = useState<SocialProfile | null>(null);
+  const [coachLive, setCoachLive] = useState<boolean | null>(null);
   const ctrlRef = useRef<SocialController | null>(null);
   const processedEventAttempts = useRef(new Set<string>());
   const saveTimer = useRef<number | undefined>(undefined);
@@ -77,6 +81,28 @@ export function App() {
   useEffect(() => {
     const t = window.setTimeout(() => void loadPlayer(), 300);
     return () => window.clearTimeout(t);
+  }, []);
+
+  // Unlock Web Audio on the first pointer/key gesture (browser autoplay policy).
+  useEffect(() => {
+    const unlock = () => initAudio();
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  // Read public config once (tolerant/offline): tells us whether the Coach is live or quick-take.
+  useEffect(() => {
+    let alive = true;
+    void fetchPublicConfig().then((cfg) => {
+      if (alive && cfg) setCoachLive(cfg.coachLive);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Boot: open storage, load progress + attempts + optional social profile.
@@ -241,10 +267,11 @@ export function App() {
     );
   } else if (r.name === 'done') {
     screen = (
-      <SpineComplete
+      <JourneyComplete
         completed={progress.completed}
         attempts={attempts}
         onMap={() => go('#/map')}
+        onOpen={openLesson}
         social={social}
         onNeedProfile={() => setProfileOpen(true)}
       />
@@ -283,6 +310,8 @@ export function App() {
       // Deep link / reload into a lesson without a session: the effect above starts it.
       screen = <div className="screen boot" />;
     } else {
+      const completedAfter = progress.completed.includes(lessonId) ? progress.completed : [...progress.completed, lessonId];
+      const nextId = nextLessonId(completedAfter);
       screen = (
         <LessonPlayer
           key={lessonId}
@@ -297,17 +326,20 @@ export function App() {
           onExit={() => go('#/map')}
           social={social}
           onNeedProfile={() => setProfileOpen(true)}
+          nextLesson={nextId ? LESSON_BY_ID[nextId] : null}
+          coachLive={coachLive}
           onComplete={(id, next) => {
             if (!progress.completed.includes(id)) ctrlRef.current?.recordEvent('lesson_complete', id);
             const p2 = completeLesson({ ...progress, carried: { ...(progress.carried ?? {}), ...session.carried } }, id);
-            const idx = LESSONS.findIndex((l) => l.id === id);
-            if (next === 'next' && idx === LESSONS.length - 1) {
-              setProgress(p2);
-              go('#/done');
-            } else if (next === 'next') {
-              const nid = LESSONS[idx + 1].id;
-              setProgress({ ...p2, session: startSession(nid, 0, p2.carried ?? {}) });
-              go(`#/lesson/${nid}`);
+            if (next === 'next') {
+              const nid = nextLessonId(p2.completed);
+              if (!nid) {
+                setProgress(p2);
+                go('#/done');
+              } else {
+                setProgress({ ...p2, session: startSession(nid, 0, p2.carried ?? {}) });
+                go(`#/lesson/${nid}`);
+              }
             } else {
               setProgress(p2);
               go('#/map');
@@ -329,12 +361,16 @@ export function App() {
         onOpenProfile={() => setProfileOpen(true)}
         onLeaderboard={() => go('#/leaderboard')}
         onOpenSquad={() => setSquadOpen(true)}
+        onDone={() => go('#/done')}
       />
     );
   }
 
+  const showNav = r.name === 'map' || r.name === 'leaderboard';
+  const navActive: NavTab | null = squadOpen ? 'squad' : profileOpen ? 'profile' : r.name === 'leaderboard' ? 'leaderboard' : r.name === 'map' ? 'learn' : null;
+
   return (
-    <div className="app">
+    <div className={'app' + (showNav ? ' has-nav' : '')}>
       {!online && (
         <div className="pill pill-offline" role="status">
           Offline — lessons still work. Coach needs a connection.
@@ -354,6 +390,29 @@ export function App() {
         </div>
       )}
       <Suspense fallback={<div className="screen boot" aria-busy="true" />}>{screen}</Suspense>
+      {showNav && (
+        <BottomNav
+          active={navActive}
+          onLearn={() => {
+            setSquadOpen(false);
+            setProfileOpen(false);
+            go('#/map');
+          }}
+          onLeaderboard={() => {
+            setSquadOpen(false);
+            setProfileOpen(false);
+            go('#/leaderboard');
+          }}
+          onSquad={() => {
+            setProfileOpen(false);
+            setSquadOpen(true);
+          }}
+          onProfile={() => {
+            setSquadOpen(false);
+            setProfileOpen(true);
+          }}
+        />
+      )}
       {settingsOpen && (
         <SettingsSheet
           store={store}

@@ -1,11 +1,15 @@
 // Lesson Player: one step per view. Top: back + progress segments. Middle: the step.
 // Bottom thumb-zone action bar. Local verdict is instant; Explain steps also ask the Coach.
-import { useEffect, useRef, useState } from 'react';
+// Code steps render the in-browser Python sandbox and unlock Continue once every test passes.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { feedbackCacheKey, requestFeedback, type CoachFailure } from './api';
 import { CONCEPT_LABELS, CONTENT_VERSION, LESSONS, MISCONCEPTION_LABELS } from './content';
-import { evaluate, fallbackText, localFallbackResponse } from './evaluator';
+import { evaluate, fallbackText, localFallbackResponse, verdictLabel } from './evaluator';
+import { haptic, playComplete, playCorrect, playWrong } from './feedbackFx';
 import type { SessionEvent } from './machine';
 import { bucketMastery, conceptMastery } from './math';
+import { Mascot, type MascotMood } from './Mascot';
+import { PySandbox, type SandboxResult } from './PySandbox';
 import { MasteryRow } from './screens/MasteryRow';
 import { canSubmit, initialAnswer, StepBody } from './screens/StepViews';
 import { Badges } from './screens/Badges';
@@ -13,7 +17,7 @@ import { SocialShare } from './screens/SocialShare';
 import { newId, type Store } from './storage';
 import { StretchView } from './StretchView';
 import type { SocialProfile } from './socialStore';
-import type { AttemptRecord, CoachState, FeedbackRequest, FeedbackResponse, Lesson, MisconceptionTag, Session } from './types';
+import type { AnswerPayload, AttemptRecord, CoachState, FeedbackRequest, FeedbackResponse, Lesson, MisconceptionTag, Session } from './types';
 
 export interface LessonPlayerProps {
   lesson: Lesson;
@@ -29,16 +33,32 @@ export interface LessonPlayerProps {
   /** Opt-in leaderboard profile (for the share card + badges on the complete sheet). */
   social?: SocialProfile | null;
   onNeedProfile?: () => void;
+  /** Suggested next lesson after this one (track-aware); null when the journey is complete. */
+  nextLesson?: Lesson | null;
+  /** From GET /api/config: false when the server has no live Coach model. */
+  coachLive?: boolean | null;
 }
 
 const SLOW_MS = 4000;
+const STEP_KIND_LABEL: Record<string, string> = {
+  hook: 'Predict',
+  explore: 'Explore',
+  check: 'Check',
+  explain: 'Explain',
+  code: 'Code',
+};
 
 export function LessonPlayer(props: LessonPlayerProps) {
   const { lesson, session } = props;
-  const step = lesson.steps[Math.min(session.stepIndex, 2)];
+  const step = lesson.steps[Math.min(session.stepIndex, lesson.steps.length - 1)];
+  const isCode = step.interaction.type === 'code';
+  const isLastStep = session.stepIndex === lesson.steps.length - 1;
   const [coach, setCoach] = useState<CoachState>({ status: 'idle' });
   const [retryTip, setRetryTip] = useState<string | null>(null);
   const [stretchOpen, setStretchOpen] = useState(false);
+  const [codeText, setCodeText] = useState<string | null>(null);
+  const [codeResult, setCodeResult] = useState<SandboxResult | null>(null);
+  const [codeFailed, setCodeFailed] = useState(false);
   const coachToken = useRef(0);
   const attemptIdRef = useRef<string | null>(null);
   const startedAt = useRef(Date.now());
@@ -53,12 +73,17 @@ export function LessonPlayer(props: LessonPlayerProps) {
     setCoach({ status: 'idle' });
     setRetryTip(null);
     setStretchOpen(false);
+    setCodeText(null);
+    setCodeResult(null);
+    setCodeFailed(false);
     startedAt.current = Date.now();
     window.scrollTo({ top: 0 });
   }, [lesson.id, session.stepIndex]);
 
   useEffect(() => {
-    if (session.phase === 'feedback') feedbackRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end' });
+    if (session.phase !== 'feedback') return;
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    feedbackRef.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
   }, [session.phase, coach.status]);
 
   useEffect(() => {
@@ -144,8 +169,59 @@ export function LessonPlayer(props: LessonPlayerProps) {
       at: Date.now(),
     };
     props.onAttempt(record);
+    if (result.outcome === 'correct') {
+      playCorrect();
+      haptic('correct');
+    } else {
+      playWrong();
+      haptic('wrong');
+    }
     if (step.coach && answer.kind === 'free_text') void askCoach(answer.text, result.tags, id, record);
   }
+
+  // Code step: PySandbox runs the step's tests; all-passed submits the step (never calls Coach).
+  const onCodeResult = useCallback(
+    (res: SandboxResult) => {
+      setCodeResult(res);
+      if (!isCode) return;
+      if (!res.allPassed) {
+        setCodeFailed(true);
+        playWrong();
+        haptic('wrong');
+        return;
+      }
+      setCodeFailed(false);
+      const code = codeText ?? '';
+      const codeAnswer: AnswerPayload = { kind: 'free_text', text: code };
+      const result = evaluate(step, codeAnswer, { hintsUsed: session.hintsUsed, attempt: session.attempt });
+      console.debug('[player] code verdict', step.id, result.outcome, `${res.passed}/${res.total}`);
+      dispatch({ type: 'SET_ANSWER', answer: codeAnswer });
+      dispatch({ type: 'SUBMITTED', result });
+      const id = newId();
+      attemptIdRef.current = id;
+      props.onAttempt({
+        id,
+        learnerId: props.learnerId,
+        lessonId: lesson.id,
+        stepId: step.id,
+        conceptIds: step.conceptIds,
+        attemptNumber: session.attempt,
+        answer: codeAnswer,
+        outcome: result.outcome,
+        score: result.score,
+        misconceptionTags: result.tags,
+        hintsUsed: session.hintsUsed,
+        latencyMs: Math.round(Date.now() - startedAt.current),
+        evaluator: 'local',
+        contentHash: CONTENT_VERSION,
+        at: Date.now(),
+      });
+      playCorrect();
+      haptic('correct');
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isCode, codeText, step, session.hintsUsed, session.attempt, lesson.id, props.learnerId, dispatch, props.onAttempt],
+  );
 
   function retryCoach() {
     const a = session.answer;
@@ -159,6 +235,12 @@ export function LessonPlayer(props: LessonPlayerProps) {
     coachToken.current++;
     setCoach({ status: 'idle' });
     dispatch({ type: 'RETRY' });
+  }
+
+  function retryCode() {
+    setCodeFailed(false);
+    const el = document.querySelector<HTMLTextAreaElement>('.pysb-editor');
+    el?.focus();
   }
 
   // ---------------------------------------------------------------- render
@@ -185,6 +267,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
         onDone={(n) => props.onComplete(lesson.id, n)}
         social={props.social ?? null}
         onNeedProfile={props.onNeedProfile}
+        nextLesson={props.nextLesson ?? null}
       />
     );
   }
@@ -194,6 +277,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
   const verdictForPick = inFeedback ? (r.outcome === 'correct' ? 'correct' : 'incorrect') : null;
   const coachSaysReview = coach.status === 'done' && coach.response.next_step?.action === 'remediate';
   const canReview = inFeedback && r.outcome !== 'correct' && session.stepIndex > 1;
+  const verdictMood: MascotMood = inFeedback && r ? (r.outcome === 'correct' ? 'happy' : 'oops') : 'idle';
 
   return (
     <div className="player">
@@ -207,7 +291,14 @@ export function LessonPlayer(props: LessonPlayerProps) {
           <div className="progress-title">
             L{lesson.number} · {lesson.title}
           </div>
-          <div className="segments" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={session.stepIndex + 1} aria-label={`Step ${session.stepIndex + 1} of 3`}>
+          <div
+            className="segments"
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={lesson.steps.length}
+            aria-valuenow={session.stepIndex + 1}
+            aria-label={`Step ${session.stepIndex + 1} of ${lesson.steps.length}`}
+          >
             {lesson.steps.map((s, i) => (
               <span key={s.id} className={'seg-bar' + (i < session.stepIndex ? ' done' : i === session.stepIndex ? ' current' : '')} />
             ))}
@@ -216,7 +307,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
       </header>
 
       <main className="player-body" key={step.id}>
-        <p className="step-kind">{{ hook: 'Predict', explore: 'Explore', check: 'Check', explain: 'Explain' }[step.kind]}</p>
+        <p className="step-kind">{STEP_KIND_LABEL[step.kind] ?? step.kind}</p>
         <h1 className="step-title">{step.title}</h1>
         <p className="step-prompt">{step.prompt}</p>
 
@@ -226,9 +317,21 @@ export function LessonPlayer(props: LessonPlayerProps) {
           </div>
         )}
 
-        <StepBody step={step} answer={answer} onAnswer={(a) => dispatch({ type: 'SET_ANSWER', answer: a })} locked={!!inFeedback} verdict={verdictForPick} carried={session.carried} />
+        {isCode && step.interaction.type === 'code' ? (
+          <PySandbox
+            pseudocode={step.interaction.pseudocode}
+            starter={step.interaction.starter}
+            tests={step.interaction.tests}
+            solution={step.interaction.solution}
+            hints={step.hints}
+            onCodeChange={setCodeText}
+            onResult={onCodeResult}
+          />
+        ) : (
+          <StepBody step={step} answer={answer} onAnswer={(a) => dispatch({ type: 'SET_ANSWER', answer: a })} locked={!!inFeedback} verdict={verdictForPick} carried={session.carried} />
+        )}
 
-        {session.hintsUsed > 0 && (
+        {!isCode && session.hintsUsed > 0 && (
           <div className="hints" aria-live="polite">
             {step.hints.slice(0, session.hintsUsed).map((h, i) => (
               <p key={i} className="hint">
@@ -238,10 +341,19 @@ export function LessonPlayer(props: LessonPlayerProps) {
           </div>
         )}
 
+        {isCode && !inFeedback && !codeFailed && !codeResult && (
+          <p className="code-gate-hint" role="note">
+            Write your Python and run the tests — Continue unlocks when every test passes.
+          </p>
+        )}
+
         <div ref={feedbackRef} className="feedback-anchor" aria-live="polite">
           {inFeedback && (
-            <section className={`verdict verdict-${r.outcome}`}>
-              <h2>{r.label}</h2>
+            <section className={`verdict verdict-${r.outcome} pop-in`}>
+              <div className="verdict-head">
+                <Mascot mood={verdictMood} size={56} />
+                <h2>{r.label}</h2>
+              </div>
               {/* On Coach steps the Coach card carries the explanation; avoid saying it twice. */}
               {(!step.coach || coach.status === 'idle' || coach.status === 'loading') && <p>{r.message}</p>}
               {r.metric && <p className="verdict-metric">{r.metric}</p>}
@@ -254,10 +366,26 @@ export function LessonPlayer(props: LessonPlayerProps) {
                   ))}
                 </div>
               )}
-              {r.outcome === 'correct' && session.stepIndex === 2 && <p className="aha">“{lesson.aha}”</p>}
+              {r.outcome === 'correct' && isLastStep && <p className="aha">“{lesson.aha}”</p>}
             </section>
           )}
-          {inFeedback && step.coach && <CoachCard state={coach} online={props.online} wasOffline={wasOffline.current} onRetry={retryCoach} />}
+          {isCode && codeFailed && !inFeedback && (
+            <section className="verdict verdict-incorrect pop-in" role="status">
+              <div className="verdict-head">
+                <Mascot mood="oops" size={56} />
+                <h2>{verdictLabel(step, 'incorrect')}</h2>
+              </div>
+              <p>{step.feedback.incorrect}</p>
+              {codeResult && (
+                <p className="verdict-metric">
+                  {codeResult.passed} / {codeResult.total} tests passed — fix the code and run the tests again.
+                </p>
+              )}
+            </section>
+          )}
+          {inFeedback && step.coach && (
+            <CoachCard state={coach} online={props.online} wasOffline={wasOffline.current} onRetry={retryCoach} coachLive={props.coachLive ?? null} />
+          )}
           {inFeedback && (canReview || coachSaysReview) && (
             <section className="next-card">
               <h3>Next step</h3>
@@ -271,7 +399,21 @@ export function LessonPlayer(props: LessonPlayerProps) {
       </main>
 
       <footer className="action-bar">
-        {!inFeedback ? (
+        {isCode && !inFeedback ? (
+          <>
+            {codeFailed && (
+              <button type="button" className="btn ghost" onClick={retryCode}>
+                Try again
+              </button>
+            )}
+            <button type="button" className="btn primary" disabled aria-describedby="code-gate-note">
+              Continue
+            </button>
+            <span id="code-gate-note" className="sr-only">
+              Run the tests and pass all of them to continue.
+            </span>
+          </>
+        ) : !inFeedback ? (
           <>
             <button type="button" className="btn ghost" onClick={() => dispatch({ type: 'HINT' })} disabled={session.hintsUsed >= step.hints.length}>
               Hint{step.hints.length - session.hintsUsed > 0 ? ` (${step.hints.length - session.hintsUsed})` : ''}
@@ -288,7 +430,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
               </button>
             )}
             <button type="button" className="btn primary" onClick={() => dispatch({ type: 'ADVANCE' })}>
-              {session.stepIndex === 2 ? 'Finish lesson' : 'Continue'}
+              {isLastStep ? 'Finish lesson' : 'Continue'}
             </button>
           </>
         )}
@@ -305,17 +447,37 @@ function sourceChip(r: FeedbackResponse) {
   return <span className="chip chip-muted">Quick take</span>;
 }
 
-export function CoachCard({ state, online, wasOffline, onRetry }: { state: CoachState; online: boolean; wasOffline: boolean; onRetry: () => void }) {
+export function CoachCard({
+  state,
+  online,
+  wasOffline,
+  onRetry,
+  coachLive = null,
+}: {
+  state: CoachState;
+  online: boolean;
+  wasOffline: boolean;
+  onRetry: () => void;
+  coachLive?: boolean | null;
+}) {
   if (state.status === 'idle') return null;
   if (state.status === 'loading') {
     return (
       <section className="coach coach-loading" aria-busy="true">
         <header>
           <span className="coach-name">Coach</span>
+          {coachLive === false && <span className="chip chip-muted">Quick take</span>}
         </header>
-        <div className="skeleton" />
-        <div className="skeleton short" />
-        <p className="muted">{state.slow ? 'Still working on it…' : 'Coach is reading your answer…'}</p>
+        <div className="coach-thinking">
+          <Mascot mood="thinking" size={46} />
+          <div className="coach-skeleton">
+            <div className="skeleton" />
+            <div className="skeleton short" />
+          </div>
+        </div>
+        <p className="muted">
+          {state.slow ? 'Still working on it…' : coachLive === false ? 'Coach is in quick-take mode…' : 'Coach is reading your answer…'}
+        </p>
       </section>
     );
   }
@@ -356,6 +518,7 @@ function LessonComplete({
   onDone,
   social,
   onNeedProfile,
+  nextLesson,
 }: {
   lesson: Lesson;
   attempts: AttemptRecord[];
@@ -364,16 +527,25 @@ function LessonComplete({
   onDone: (n: 'map' | 'next') => void;
   social: SocialProfile | null;
   onNeedProfile?: () => void;
+  nextLesson: Lesson | null;
 }) {
   const mastery = conceptMastery(attempts, LESSONS);
   const concepts = [...new Set(lesson.steps.flatMap((s) => s.conceptIds))];
   const weak = concepts.filter((c) => (mastery[c] ?? 0) < 0.6);
-  const isLast = lesson.number === LESSONS.length;
+
+  useEffect(() => {
+    playComplete();
+    haptic('complete');
+  }, []);
+
   return (
     <div className="sheet-backdrop">
-      <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="lc-title">
-        <p className="step-kind">Lesson {lesson.number} complete</p>
-        <h1 id="lc-title">{lesson.title}</h1>
+      <section className="sheet complete-sheet" role="dialog" aria-modal="true" aria-labelledby="lc-title">
+        <div className="complete-hero">
+          <Mascot mood="celebrate" size={116} label="Pip celebrating your finished lesson" />
+          <p className="step-kind">Lesson {lesson.number} complete</p>
+          <h1 id="lc-title">{lesson.title}</h1>
+        </div>
         <p className="aha">“{lesson.aha}”</p>
         <ul className="mastery-list">
           {concepts.map((c) => (
@@ -400,7 +572,7 @@ function LessonComplete({
         )}
         <div className="btn-col">
           <button type="button" className="btn primary wide" onClick={() => onDone('next')}>
-            {isLast ? 'See the whole spine' : `Next: ${LESSONS[lesson.number].title}`}
+            {nextLesson ? `Next: ${nextLesson.title}` : 'See your journey'}
           </button>
           <button type="button" className="btn ghost wide" onClick={() => onDone('map')}>
             Back to map

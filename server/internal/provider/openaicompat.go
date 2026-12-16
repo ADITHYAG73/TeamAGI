@@ -29,9 +29,9 @@ const (
 
 // LLMConfig configures one OpenAI-compatible adapter.
 type LLMConfig struct {
-	Name    string // nexus | fireworks | freealt
+	Name    string // nexus | fireworks | freealt | ollama
 	BaseURL string // e.g. https://api.fireworks.ai/inference/v1
-	APIKey  string
+	APIKey  string // empty = no Authorization header (e.g. local Ollama)
 	Model   string
 	Client  *http.Client
 }
@@ -65,6 +65,12 @@ func NewFireworks(baseURL, apiKey, model string, m *content.Manifest, log *slog.
 	return NewLLM(LLMConfig{Name: "fireworks", BaseURL: baseURL, APIKey: apiKey, Model: model}, m, log, metrics)
 }
 
+// NewOllama: a local Ollama server's OpenAI-compatible endpoint
+// (default http://127.0.0.1:11434/v1). No API key is sent.
+func NewOllama(baseURL, model string, m *content.Manifest, log *slog.Logger, metrics *obs.Metrics) *LLM {
+	return NewLLM(LLMConfig{Name: "ollama", BaseURL: baseURL, Model: model}, m, log, metrics)
+}
+
 // NewFreeAlt: any OpenAI-compatible free tier.
 func NewFreeAlt(baseURL, apiKey, model string, m *content.Manifest, log *slog.Logger, metrics *obs.Metrics) *LLM {
 	return NewLLM(LLMConfig{Name: "freealt", BaseURL: baseURL, APIKey: apiKey, Model: model}, m, log, metrics)
@@ -89,7 +95,7 @@ func (l *LLM) Model() string { return l.cfg.Model }
 // reply is not a valid contract object.
 func (l *LLM) Evaluate(ctx context.Context, req EvaluateRequest) (EvaluateResult, error) {
 	msgs := BuildMessages(l.m, req)
-	out, err := l.complete(ctx, msgs)
+	out, routed, err := l.complete(ctx, msgs)
 	if err != nil {
 		return Feedback{}, err
 	}
@@ -97,7 +103,7 @@ func (l *LLM) Evaluate(ctx context.Context, req EvaluateRequest) (EvaluateResult
 	if perr != nil {
 		l.log.Warn("upstream_bad_output", "provider", l.cfg.Name, "model", l.cfg.Model, "err", perr.Error(), "repair", true)
 		msgs = append(msgs, ChatMessage{Role: "assistant", Content: out}, RepairMessage(perr))
-		out, err = l.complete(ctx, msgs)
+		out, routed, err = l.complete(ctx, msgs)
 		if err != nil {
 			return Feedback{}, err
 		}
@@ -108,7 +114,12 @@ func (l *LLM) Evaluate(ctx context.Context, req EvaluateRequest) (EvaluateResult
 	}
 	fb.Source = SourceLive
 	fb.Provider = l.cfg.Name
+	// Report the model that actually answered: routers such as Fireworks
+	// "auto" echo the concrete model id in the response's "model" field.
 	fb.Model = l.cfg.Model
+	if routed != "" {
+		fb.Model = routed
+	}
 	fb.Degraded = false
 	return fb, nil
 }
@@ -139,8 +150,8 @@ type chatResponse struct {
 	} `json:"usage"`
 }
 
-func (l *LLM) complete(ctx context.Context, msgs []ChatMessage) (string, error) {
-	out, err := l.completeOnce(ctx, msgs, !l.noJSONRF.Load())
+func (l *LLM) complete(ctx context.Context, msgs []ChatMessage) (string, string, error) {
+	out, routed, err := l.completeOnce(ctx, msgs, !l.noJSONRF.Load())
 	var pe *Error
 	if err != nil && errors.As(err, &pe) && pe.Kind == KindBadRequest && pe.Status == http.StatusBadRequest &&
 		strings.Contains(strings.ToLower(pe.Err.Error()), "response_format") && !l.noJSONRF.Load() {
@@ -149,10 +160,12 @@ func (l *LLM) complete(ctx context.Context, msgs []ChatMessage) (string, error) 
 		l.log.Warn("upstream_json_mode_unsupported", "provider", l.cfg.Name, "model", l.cfg.Model)
 		return l.completeOnce(ctx, msgs, false)
 	}
-	return out, err
+	return out, routed, err
 }
 
-func (l *LLM) completeOnce(ctx context.Context, msgs []ChatMessage, jsonMode bool) (string, error) {
+// completeOnce returns the reply content and the model id the endpoint
+// reports having used ("" if absent).
+func (l *LLM) completeOnce(ctx context.Context, msgs []ChatMessage, jsonMode bool) (string, string, error) {
 	start := time.Now()
 	body := chatRequest{Model: l.cfg.Model, Messages: msgs, Temperature: Temperature, MaxTokens: MaxTokens}
 	if jsonMode {
@@ -160,15 +173,17 @@ func (l *LLM) completeOnce(ctx context.Context, msgs []ChatMessage, jsonMode boo
 	}
 	buf, err := json.Marshal(body)
 	if err != nil {
-		return "", &Error{Provider: l.cfg.Name, Kind: KindBadRequest, Err: err}
+		return "", "", &Error{Provider: l.cfg.Name, Kind: KindBadRequest, Err: err}
 	}
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, l.cfg.BaseURL+"/chat/completions", bytes.NewReader(buf))
 	if err != nil {
-		return "", &Error{Provider: l.cfg.Name, Kind: KindBadRequest, Err: err}
+		return "", "", &Error{Provider: l.cfg.Name, Kind: KindBadRequest, Err: err}
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Accept", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+l.cfg.APIKey)
+	if l.cfg.APIKey != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+l.cfg.APIKey)
+	}
 	httpReq.Header.Set("User-Agent", "TeamAGI-server/1")
 
 	l.metrics.InflightUpstream.Add(1)
@@ -177,31 +192,31 @@ func (l *LLM) completeOnce(ctx context.Context, msgs []ChatMessage, jsonMode boo
 	if err != nil {
 		e := classifyTransportErr(l.cfg.Name, ctx, err)
 		l.logCall(start, 0, "", 0, 0, e.Kind)
-		return "", e
+		return "", "", e
 	}
 	defer resp.Body.Close()
 	data, rerr := io.ReadAll(io.LimitReader(resp.Body, maxBodySize+1))
 	if rerr != nil {
 		e := classifyTransportErr(l.cfg.Name, ctx, rerr)
 		l.logCall(start, resp.StatusCode, "", 0, 0, e.Kind)
-		return "", e
+		return "", "", e
 	}
 	if len(data) > maxBodySize {
 		e := &Error{Provider: l.cfg.Name, Kind: KindBadOutput, Status: resp.StatusCode, Err: errors.New("response body exceeds 1 MiB")}
 		l.logCall(start, resp.StatusCode, "", 0, 0, e.Kind)
-		return "", e
+		return "", "", e
 	}
 	if resp.StatusCode/100 != 2 {
 		e := classifyStatus(l.cfg.Name, resp.StatusCode, data)
 		l.logCall(start, resp.StatusCode, "", 0, 0, e.Kind)
 		l.log.Debug("upstream_error_body", "provider", l.cfg.Name, "status", resp.StatusCode, "body", string(data))
-		return "", e
+		return "", "", e
 	}
 	var cr chatResponse
 	if err := json.Unmarshal(data, &cr); err != nil || len(cr.Choices) == 0 {
 		e := &Error{Provider: l.cfg.Name, Kind: KindBadOutput, Status: resp.StatusCode, Err: fmt.Errorf("unexpected response shape: %v", err)}
 		l.logCall(start, resp.StatusCode, "", 0, 0, e.Kind)
-		return "", e
+		return "", "", e
 	}
 	ch := cr.Choices[0]
 	if ch.FinishReason == "length" {
@@ -210,7 +225,7 @@ func (l *LLM) completeOnce(ctx context.Context, msgs []ChatMessage, jsonMode boo
 			"completion_tokens", cr.Usage.CompletionTokens)
 	}
 	l.logCall(start, resp.StatusCode, ch.FinishReason, cr.Usage.PromptTokens, cr.Usage.CompletionTokens, "ok")
-	return ch.Message.Content, nil
+	return ch.Message.Content, cr.Model, nil
 }
 
 func (l *LLM) logCall(start time.Time, status int, finish string, inTok, outTok int, outcome string) {

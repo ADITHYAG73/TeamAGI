@@ -28,7 +28,14 @@ import {
   TokenReveal,
 } from '../primitives';
 import { generate } from '../math';
+import { haptic, playTap } from '../feedbackFx';
 import type { AnswerPayload, Session, Step, Visual } from '../types';
+
+/** Tactile tap feedback for option picks (sound + haptic, both user-toggleable). */
+export function tapFeedback(): void {
+  playTap();
+  haptic('tap');
+}
 import { LossCurve, LossSurface, ProbabilityBars, TokenStrip, type HalfPlane } from '../visuals';
 
 // ------------------------------------------------------------------ initial answers
@@ -299,7 +306,10 @@ export function StepBody(props: {
             name={step.id}
             options={it.options}
             value={a?.kind === 'choice' ? a.optionId : null}
-            onChange={(optionId) => onAnswer({ kind: 'choice', optionId })}
+            onChange={(optionId) => {
+              tapFeedback();
+              onAnswer({ kind: 'choice', optionId });
+            }}
             locked={locked}
             verdict={props.verdict}
           />
@@ -311,7 +321,10 @@ export function StepBody(props: {
           visual={<VisualView visual={it.visual} carried={props.carried} showBoundary={false} />}
           options={it.options}
           value={a?.kind === 'choice' ? a.optionId : null}
-          onChange={(optionId) => onAnswer({ kind: 'choice', optionId })}
+          onChange={(optionId) => {
+            tapFeedback();
+            onAnswer({ kind: 'choice', optionId });
+          }}
           locked={locked}
           verdict={props.verdict}
         />
@@ -345,5 +358,8 @@ export function StepBody(props: {
           />
         </>
       );
+    case 'code':
+      // Code steps are rendered by LessonPlayer via PySandbox (needs the sandbox lifecycle).
+      return null;
   }
 }

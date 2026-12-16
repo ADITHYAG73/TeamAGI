@@ -114,7 +114,7 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Info("listening", "addr", srv.Addr, "provider", cfg.Provider, "chain", engine.Chain.Names())
+		log.Info("listening", "addr", srv.Addr, "provider", cfg.Provider, "provider_requested", cfg.ProviderRequested, "chain", engine.Chain.Names())
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}

@@ -13,16 +13,29 @@ const step = (id: string) => {
 const DEMO = "Yes, 26 is above the line, so it's a cold day and nobody will buy lemonade.";
 
 describe('content integrity', () => {
-  it('5 lessons × 3 steps, unique ids, Hook → Explore → Check/Explain', () => {
-    expect(LESSONS).toHaveLength(5);
+  it('10 lessons × 4 steps, unique ids, Hook → Explore → Check/Explain → Code', () => {
+    expect(LESSONS).toHaveLength(10);
     const ids = LESSONS.flatMap((l) => l.steps.map((s) => s.id));
-    expect(new Set(ids).size).toBe(15);
+    expect(new Set(ids).size).toBe(40);
     for (const l of LESSONS) {
-      expect(l.steps.map((s) => s.kind)).toEqual(['hook', 'explore', l.steps[2].kind]);
+      expect(l.steps).toHaveLength(4);
+      expect(l.steps.map((s) => s.kind)).toEqual(['hook', 'explore', l.steps[2].kind, 'code']);
+      expect(['check', 'explain']).toContain(l.steps[2].kind);
       for (const s of l.steps) {
         expect(s.id.startsWith(l.id + '.')).toBe(true);
         expect(s.hints.length).toBeGreaterThan(0);
         for (const t of s.misconceptions) expect(MISCONCEPTION_TAGS).toContain(t);
+      }
+      const code = l.steps[3];
+      expect(code.coach).toBe(false);
+      expect(code.rubric.type).toBe('tests');
+      expect(code.interaction.type).toBe('code');
+      if (code.interaction.type === 'code') {
+        expect(code.interaction.language).toBe('python');
+        expect(code.interaction.pseudocode.length).toBeGreaterThan(0);
+        expect(code.interaction.tests.length).toBeGreaterThan(0);
+        expect(code.interaction.starter.trim().length).toBeGreaterThan(0);
+        expect(code.interaction.solution.trim().length).toBeGreaterThan(0);
       }
     }
   });
@@ -97,6 +110,14 @@ describe('local evaluator', () => {
     expect(evaluate(step('next-token.explore'), { kind: 'tokens', tokens: ['hot', 'so', 'we'], temperatures: [0.2, 2] }).outcome).toBe('correct');
   });
 
+  it('tests rubric: a submitted free_text code answer is correct; empty or wrong kind is not', () => {
+    const s = step('regression.code');
+    expect(s.rubric.type).toBe('tests');
+    expect(evaluate(s, { kind: 'free_text', text: 'def mean_squared_error(pred, actual):\n    return 0.0' }).outcome).toBe('correct');
+    expect(evaluate(s, { kind: 'free_text', text: '   ' }).outcome).toBe('incorrect');
+    expect(evaluate(s, { kind: 'choice', optionId: 'a' }).outcome).toBe('incorrect');
+  });
+
   it('wrong choices fire their tag; hints reduce score', () => {
     const s = step('regression.check');
     const wrong = evaluate(s, { kind: 'choice', optionId: 'a' });
@@ -106,9 +127,9 @@ describe('local evaluator', () => {
 });
 
 describe('stretch challenges', () => {
-  it('every lesson has a well-formed pick_one stretch, separate from the 3 core steps', () => {
+  it('every lesson has a well-formed pick_one stretch, separate from the 4 core steps', () => {
     for (const l of LESSONS) {
-      expect(l.steps).toHaveLength(3);
+      expect(l.steps).toHaveLength(4);
       const s = l.stretch;
       expect(s, `${l.id} stretch`).toBeDefined();
       if (!s) continue;
@@ -178,8 +199,8 @@ describe('stretch challenges', () => {
       at: 1,
     };
     const withStretch = conceptMastery([attempt], LESSONS);
-    // reg.error is on 2 core steps; the attempted stretch adds a third, fully-correct step.
-    expect(withStretch['reg.error']).toBeCloseTo(1 / 3);
+    // reg.error is on 3 core steps (explore, check, code); the attempted stretch adds a fourth, fully-correct step.
+    expect(withStretch['reg.error']).toBeCloseTo(1 / 4);
     // Concepts the stretch doesn't tag are untouched.
     expect(withStretch['tok.sampling']).toBe(0);
   });

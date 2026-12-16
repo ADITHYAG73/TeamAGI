@@ -1,5 +1,6 @@
 // Opt-in leaderboard profile: create (handle only), view points/badges, edit handle, delete.
 import { useEffect, useState } from 'react';
+import { LESSONS } from '../content';
 import { HANDLE_ERROR_TEXT, HANDLE_MAX, socialErrorMessage, validateHandle } from '../social';
 import type { LocalProgressSnapshot, SocialController, SocialProfile } from '../socialStore';
 import { Badges } from './Badges';
@@ -133,7 +134,7 @@ export function ProfileSheet({ ctrl, profile, online, local, onClose, onOpenSqua
               <div>
                 <p className="profile-handle">{profile.handle}</p>
                 <p className="profile-meta">
-                  {p?.streak ?? 0}-day streak · {p?.lessons_completed.length ?? 0}/5 lessons
+                  {p?.streak ?? 0}-day streak · {p?.lessons_completed.length ?? 0}/{LESSONS.length} lessons
                 </p>
               </div>
               <div className="profile-points" aria-label={`${p?.points_week ?? 0} points this week`}>

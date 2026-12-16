@@ -101,6 +101,36 @@ export async function requestFeedback(
   }
 }
 
+export interface PublicConfig {
+  /** True when the server has a live model configured and a breaker admitting calls. */
+  coachLive: boolean;
+}
+
+/**
+ * Read GET /api/config (tolerant): any failure, offline state or malformed body resolves to
+ * null so the UI simply falls back to the neutral "Quick take" messaging. Never throws.
+ */
+export async function fetchPublicConfig(
+  opts: { timeoutMs?: number; fetchImpl?: typeof fetch; online?: boolean } = {},
+): Promise<PublicConfig | null> {
+  const online = opts.online ?? (typeof navigator === 'undefined' ? true : navigator.onLine);
+  if (!online) return null;
+  const f = opts.fetchImpl ?? fetch;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 4000);
+  try {
+    const res = await f(`${API_BASE}/api/config`, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { features?: { coach_live?: unknown } } | null;
+    const live = body?.features?.coach_live;
+    return typeof live === 'boolean' ? { coachLive: live } : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Normalise answer text like the server (NFKC, lowercase, trim, collapse whitespace). */
 export const normalizeAnswer = (s: string) => s.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ');
 

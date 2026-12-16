@@ -142,6 +142,22 @@ afterEach(async () => {
 });
 
 describe('multiplayer UI', () => {
+  it('map home shows 4 track cards and no spine/planned/coming-soon wording', async () => {
+    await mount();
+    await waitFor(() => document.querySelector('.track-card'));
+    expect(document.querySelectorAll('.track-card')).toHaveLength(4);
+    const text = document.body.textContent ?? '';
+    expect(text).not.toMatch(/spine/i);
+    expect(text).not.toMatch(/\bplanned\b/i);
+    expect(text).not.toMatch(/coming soon/i);
+    expect(text).toContain('Classical ML');
+    expect(text).toContain('Deep Learning');
+    expect(text).toContain('Generative AI · Language');
+    expect(text).toContain('Generative AI · Vision');
+    // Bottom nav with Learn / Leaderboard / Squad / Profile is present on the map.
+    expect(document.querySelectorAll('.bottom-nav .nav-item')).toHaveLength(4);
+  });
+
   it('map -> join the weekly leaderboard -> creates a profile and shows the standing card', async () => {
     await mount();
     const joinBtn = await waitFor(() => document.querySelector('.social-card.join') as HTMLElement | null);

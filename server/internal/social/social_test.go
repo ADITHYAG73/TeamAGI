@@ -268,6 +268,18 @@ func TestEventValidation(t *testing.T) {
 			t.Fatalf("lesson %q: %v", lesson, err)
 		}
 	}
+	// The five deep lessons are accepted for every lesson-scoped kind, but do
+	// not earn spine badges.
+	for _, lesson := range DeepLessons {
+		for _, kind := range []string{KindLessonComplete, KindStretchSolved, KindExplainCorrect} {
+			if _, err := svc.AwardEvent(id, Event{EventID: "d-" + kind + "-" + lesson, Kind: kind, Ref: lesson}); err != nil {
+				t.Fatalf("deep lesson %q kind %q: %v", lesson, kind, err)
+			}
+		}
+	}
+	if len(KnownLessons) != 10 || len(SpineLessons) != 5 {
+		t.Fatalf("lesson lists: known=%v spine=%v", KnownLessons, SpineLessons)
+	}
 	if _, err := svc.AwardEvent("p_missing", Event{EventID: "e", Kind: KindLessonComplete, Ref: "regression"}); !errors.Is(err, ErrPlayerNotFound) {
 		t.Fatalf("unknown player: %v", err)
 	}

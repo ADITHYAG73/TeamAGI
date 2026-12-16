@@ -61,18 +61,27 @@ func PointsAward(kind string) (int, bool) {
 // SpineLessons are the five lesson ids of the learning spine, in order.
 var SpineLessons = []string{"regression", "classification", "neuron", "training", "next-token"}
 
+// DeepLessons are the follow-on lesson ids after the spine, in order. They
+// count toward points and the leaderboard but not toward spine badges
+// (spine_complete / stretch_master stay defined over SpineLessons).
+var DeepLessons = []string{"backprop", "embeddings", "attention", "convolution", "diffusion"}
+
+// KnownLessons is every lesson id accepted as an event ref for lesson-scoped
+// event kinds (lesson_complete, stretch_solved, explain_correct).
+var KnownLessons = append(copyStrings(SpineLessons), DeepLessons...)
+
 // Badge ids (contract §1).
 const (
-	BadgeFirstLine        = "first_line"
-	BadgeBoundaryBreaker  = "boundary_breaker"
-	BadgeNeuronWhisperer  = "neuron_whisperer"
-	BadgeDownhill         = "downhill"
-	BadgeTokenTeller      = "token_teller"
-	BadgeSpineComplete    = "spine_complete"
-	BadgeStretchSolver    = "stretch_solver"
-	BadgeStretchMaster    = "stretch_master"
-	BadgeStreak3          = "streak_3"
-	BadgeSquadStarter     = "squad_starter"
+	BadgeFirstLine       = "first_line"
+	BadgeBoundaryBreaker = "boundary_breaker"
+	BadgeNeuronWhisperer = "neuron_whisperer"
+	BadgeDownhill        = "downhill"
+	BadgeTokenTeller     = "token_teller"
+	BadgeSpineComplete   = "spine_complete"
+	BadgeStretchSolver   = "stretch_solver"
+	BadgeStretchMaster   = "stretch_master"
+	BadgeStreak3         = "streak_3"
+	BadgeSquadStarter    = "squad_starter"
 )
 
 // Squad limits.
@@ -788,7 +797,7 @@ func (s *Service) AwardEvent(playerID string, ev Event) (EventResult, error) {
 		return EventResult{}, ErrInvalidEvent
 	}
 	isLessonKind := kind == KindLessonComplete || kind == KindStretchSolved || kind == KindExplainCorrect
-	if isLessonKind && !containsString(SpineLessons, ref) {
+	if isLessonKind && !containsString(KnownLessons, ref) {
 		return EventResult{}, ErrInvalidEvent
 	}
 

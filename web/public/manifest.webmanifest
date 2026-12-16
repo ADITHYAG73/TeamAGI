@@ -1,7 +1,7 @@
 {
   "name": "TeamAGI — Learn AI by doing",
   "short_name": "TeamAGI",
-  "description": "Five interactive lessons on one lemonade stand: from a line of best fit to the next token.",
+  "description": "Ten hands-on AI lessons across four tracks — from a line of best fit to next-token prediction, attention and diffusion.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

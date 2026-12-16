@@ -547,9 +547,9 @@ export const BADGES: readonly BadgeDef[] = [
   { id: 'neuron_whisperer', label: 'Neuron whisperer', description: 'Finished The Neuron' },
   { id: 'downhill', label: 'Downhill', description: 'Finished Downhill' },
   { id: 'token_teller', label: 'Token teller', description: 'Finished Next Token' },
-  { id: 'spine_complete', label: 'Spine complete', description: 'Finished all five lessons' },
+  { id: 'spine_complete', label: 'Journey complete', description: 'Finished all ten lessons' },
   { id: 'stretch_solver', label: 'Stretch solver', description: 'Solved a stretch challenge' },
-  { id: 'stretch_master', label: 'Stretch master', description: 'Solved all five stretches' },
+  { id: 'stretch_master', label: 'Stretch master', description: 'Solved all ten stretches' },
   { id: 'streak_3', label: '3-day streak', description: 'Learned three days in a row' },
   { id: 'squad_starter', label: 'Squad starter', description: 'Created or joined a squad' },
 ];

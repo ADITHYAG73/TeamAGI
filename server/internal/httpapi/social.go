@@ -492,7 +492,7 @@ func renderShareHTML(p social.PlayerSummary, baseURL string) string {
 	base := strings.TrimRight(baseURL, "/")
 	lessons := len(p.LessonsCompleted)
 	page := sharePage{
-		Title:  p.Handle + " on TeamAGI",
+		Title: p.Handle + " on TeamAGI",
 		Description: fmt.Sprintf("%d lessons · %d/5 mastery · %d points this week — learn AI by doing, from a line of best fit to a generated token.",
 			lessons, lessons, p.PointsWeek),
 		URL:         base + "/share/" + url.PathEscape(p.PlayerID),

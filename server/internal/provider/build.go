@@ -20,8 +20,9 @@ type Built struct {
 	SeedLoaded   int
 }
 
-// FromConfig wires the ladder from configuration: the PROVIDER adapter is the
-// primary live rung; freealt (if fully configured and not primary) is the
+// FromConfig wires the ladder from configuration: the resolved PROVIDER adapter
+// (cfg.Provider; PROVIDER=auto is resolved by config.Load) is the primary live
+// rung; freealt (if fully configured and not primary) is the
 // secondary. PROVIDER=stub has no live rungs.
 func FromConfig(cfg config.Config, m *content.Manifest, log *slog.Logger, metrics *obs.Metrics) (*Built, error) {
 	fc := NewFeedbackCache(m.PromptVersion, cfg.CacheMaxEntries, cfg.CacheTTL)
@@ -30,6 +31,7 @@ func FromConfig(cfg config.Config, m *content.Manifest, log *slog.Logger, metric
 		return nil, err
 	}
 	log.Info("cache_seed_loaded", "entries", loaded, "skipped_other_prompt_version", skipped)
+	log.Info("provider_resolved", "requested", cfg.ProviderRequested, "provider", cfg.Provider)
 
 	minDur := func(a, b time.Duration) time.Duration {
 		if a < b {
@@ -52,6 +54,8 @@ func FromConfig(cfg config.Config, m *content.Manifest, log *slog.Logger, metric
 		add(NewFireworks(cfg.FireworksBaseURL, cfg.FireworksAPIKey, cfg.FireworksModel, m, log, metrics), cfg.PrimaryTimeout)
 	case config.ProviderFreeAlt:
 		add(NewFreeAlt(cfg.FreeAltBaseURL, cfg.FreeAltAPIKey, cfg.FreeAltModel, m, log, metrics), cfg.PrimaryTimeout)
+	case config.ProviderOllama:
+		add(NewOllama(cfg.OllamaBaseURL, cfg.OllamaModel, m, log, metrics), cfg.PrimaryTimeout)
 	}
 	if len(live) > 0 {
 		primaryModel = live[0].Model

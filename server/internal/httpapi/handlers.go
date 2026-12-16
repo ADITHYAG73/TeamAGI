@@ -38,27 +38,38 @@ func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func (s *Server) readyz(w http.ResponseWriter, _ *http.Request) {
+// allBreakersOpen reports whether every live rung's circuit breaker is open
+// (false when there are no live rungs).
+func (s *Server) allBreakersOpen() bool {
 	breakers := s.chain.BreakerStates()
-	allOpen := len(breakers) > 0
+	if len(breakers) == 0 {
+		return false
+	}
 	for _, st := range breakers {
 		if st != provider.BreakerOpen {
-			allOpen = false
+			return false
 		}
 	}
+	return true
+}
+
+func (s *Server) readyz(w http.ResponseWriter, _ *http.Request) {
+	breakers := s.chain.BreakerStates()
+	allOpen := s.allBreakersOpen()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status":          "ready",
-		"provider":        s.cfg.Provider,
-		"model":           s.primaryModel,
-		"chain":           s.chain.Names(),
-		"breakers":        breakers,
-		"degraded_mode":   !s.chain.HasLive() || allOpen,
-		"cache_entries":   s.cacheLen(),
-		"content_version": s.manifest.ContentVersion,
-		"prompt_version":  s.manifest.PromptVersion,
-		"version":         s.version,
-		"commit":          s.commit,
-		"uptime_s":        int64(time.Since(s.started).Seconds()),
+		"status":             "ready",
+		"provider":           s.cfg.Provider,
+		"provider_requested": s.cfg.ProviderRequested,
+		"model":              s.primaryModel,
+		"chain":              s.chain.Names(),
+		"breakers":           breakers,
+		"degraded_mode":      !s.chain.HasLive() || allOpen,
+		"cache_entries":      s.cacheLen(),
+		"content_version":    s.manifest.ContentVersion,
+		"prompt_version":     s.manifest.PromptVersion,
+		"version":            s.version,
+		"commit":             s.commit,
+		"uptime_s":           int64(time.Since(s.started).Seconds()),
 	})
 }
 
@@ -67,9 +78,12 @@ func (s *Server) publicConfig(w http.ResponseWriter, _ *http.Request) {
 		"contract_version": provider.ContractVersion,
 		"content_version":  s.manifest.ContentVersion,
 		"prompt_version":   s.manifest.PromptVersion,
-		"provider":         s.cfg.Provider,
-		"model":            s.primaryModel,
-		"explain_steps":    s.manifest.ExplainStepIDs(),
+		// provider is the resolved adapter (never "auto"); provider_requested
+		// is the PROVIDER setting as configured (e.g. "auto").
+		"provider":           s.cfg.Provider,
+		"provider_requested": s.cfg.ProviderRequested,
+		"model":              s.primaryModel,
+		"explain_steps":      s.manifest.ExplainStepIDs(),
 		"limits": map[string]any{
 			"rate_limit_per_min":      s.cfg.RateLimitPerMin,
 			"rate_limit_burst":        s.cfg.RateLimitBurst,
@@ -86,8 +100,12 @@ func (s *Server) publicConfig(w http.ResponseWriter, _ *http.Request) {
 			"answer_kind":      []string{"free_text"},
 		},
 		"features": map[string]any{
-			"coach":         true,
-			"live_model":    s.chain.HasLive(),
+			"coach":      true,
+			"live_model": s.chain.HasLive(),
+			// coach_live: a live model rung is configured and at least one
+			// breaker admits calls right now, so Explain feedback is expected
+			// to be model-generated (source "live") rather than a fallback.
+			"coach_live":    s.chain.HasLive() && !s.allBreakersOpen(),
 			"fallback_stub": s.cfg.FallbackToStub || s.cfg.Provider == "stub",
 			"social":        s.cfg.SocialEnabled,
 		},

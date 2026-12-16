@@ -19,7 +19,22 @@ const (
 	ProviderNexus     = "nexus"
 	ProviderFireworks = "fireworks"
 	ProviderFreeAlt   = "freealt"
+	ProviderOllama    = "ollama"
+	// ProviderAuto is resolved at load time to the first configured live
+	// provider: nexus → fireworks → freealt → stub. It is the default.
+	ProviderAuto = "auto"
 )
+
+// Ollama defaults: the OpenAI-compatible endpoint of a local Ollama server.
+const (
+	DefaultOllamaBaseURL = "http://127.0.0.1:11434/v1"
+	DefaultOllamaModel   = "llama3.2"
+)
+
+// DefaultAutoFireworksModel is the model used when PROVIDER=auto resolves to
+// fireworks and FIREWORKS_MODEL is unset. "auto" is the Fireworks router model
+// id (docs/ARCHITECTURE.md §2); set FIREWORKS_MODEL to pin an explicit model.
+const DefaultAutoFireworksModel = "auto"
 
 // DefaultFireworksBaseURL is the OpenAI-compatible Fireworks inference endpoint.
 const DefaultFireworksBaseURL = "https://api.fireworks.ai/inference/v1"
@@ -29,14 +44,19 @@ type Config struct {
 	Env  string // dev | prod
 	Port int
 
-	Provider         string
-	NexusAPIKey      string
-	FireworksAPIKey  string
-	FireworksBaseURL string
-	FireworksModel   string
-	FreeAltBaseURL   string
-	FreeAltAPIKey    string
-	FreeAltModel     string
+	// Provider is the resolved provider (never "auto"); ProviderRequested is
+	// the PROVIDER value as configured (may be "auto").
+	Provider          string
+	ProviderRequested string
+	NexusAPIKey       string
+	FireworksAPIKey   string
+	FireworksBaseURL  string
+	FireworksModel    string
+	FreeAltBaseURL    string
+	FreeAltAPIKey     string
+	FreeAltModel      string
+	OllamaBaseURL     string
+	OllamaModel       string
 
 	AllowedOrigins []string
 	EnforceOrigin  bool
@@ -89,18 +109,32 @@ func Load(getenv Getenv) (Config, error) {
 	prod := c.Env == "prod"
 	c.Port = p.int("PORT", 8080)
 
-	c.Provider = strings.ToLower(p.str("PROVIDER", ProviderStub))
+	c.ProviderRequested = strings.ToLower(p.str("PROVIDER", ProviderAuto))
 	c.NexusAPIKey = p.str("NEXUS_API_KEY", "")
 	c.FireworksAPIKey = p.str("FIREWORKS_API_KEY", "")
 	c.FireworksBaseURL = strings.TrimRight(p.str("FIREWORKS_BASE_URL", DefaultFireworksBaseURL), "/")
-	defModel := ""
-	if c.Provider == ProviderNexus {
-		defModel = "auto"
-	}
-	c.FireworksModel = p.str("FIREWORKS_MODEL", defModel)
 	c.FreeAltBaseURL = strings.TrimRight(p.str("FREEALT_BASE_URL", ""), "/")
 	c.FreeAltAPIKey = p.str("FREEALT_API_KEY", "")
 	c.FreeAltModel = p.str("FREEALT_MODEL", "")
+	c.OllamaBaseURL = strings.TrimRight(p.str("OLLAMA_BASE_URL", DefaultOllamaBaseURL), "/")
+	c.OllamaModel = p.str("OLLAMA_MODEL", DefaultOllamaModel)
+	c.Provider = c.ProviderRequested
+	if c.ProviderRequested == ProviderAuto {
+		c.Provider = c.resolveAuto()
+	}
+	defModel := ""
+	switch {
+	case c.Provider == ProviderNexus:
+		defModel = "auto"
+	case c.Provider == ProviderFireworks && c.ProviderRequested == ProviderAuto:
+		defModel = DefaultAutoFireworksModel
+	}
+	c.FireworksModel = p.str("FIREWORKS_MODEL", defModel)
+	if c.ProviderRequested == ProviderAuto && c.Provider == ProviderNexus {
+		// The Nexus adapter always sends model "auto"; under PROVIDER=auto a
+		// FIREWORKS_MODEL meant for a platform key must not block startup.
+		c.FireworksModel = "auto"
+	}
 
 	defOrigins := "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080"
 	if prod {
@@ -157,6 +191,23 @@ func Load(getenv Getenv) (Config, error) {
 	return c, c.Validate()
 }
 
+// resolveAuto picks the first live provider whose credentials are present:
+// NEXUS_API_KEY → nexus; FIREWORKS_API_KEY → fireworks; FREEALT_BASE_URL +
+// FREEALT_API_KEY + FREEALT_MODEL → freealt; otherwise stub. Ollama is never
+// auto-selected (it needs no key, so presence cannot be inferred from env).
+func (c Config) resolveAuto() string {
+	switch {
+	case c.NexusAPIKey != "":
+		return ProviderNexus
+	case c.FireworksAPIKey != "":
+		return ProviderFireworks
+	case c.FreeAltBaseURL != "" && c.FreeAltAPIKey != "" && c.FreeAltModel != "":
+		return ProviderFreeAlt
+	default:
+		return ProviderStub
+	}
+}
+
 // Validate checks cross-field invariants. Messages name variables, never values.
 func (c Config) Validate() error {
 	var errs []error
@@ -188,8 +239,15 @@ func (c Config) Validate() error {
 		if c.FreeAltBaseURL == "" || c.FreeAltAPIKey == "" || c.FreeAltModel == "" {
 			bad("PROVIDER=freealt requires FREEALT_BASE_URL, FREEALT_API_KEY and FREEALT_MODEL")
 		}
+	case ProviderOllama:
+		if c.OllamaModel == "" {
+			bad("PROVIDER=ollama requires OLLAMA_MODEL")
+		}
+		if err := checkURL(c.OllamaBaseURL); err != nil {
+			bad("OLLAMA_BASE_URL %v", err)
+		}
 	default:
-		bad("PROVIDER must be one of stub|nexus|fireworks|freealt")
+		bad("PROVIDER must be one of auto|stub|nexus|fireworks|freealt|ollama")
 	}
 	if err := checkURL(c.FireworksBaseURL); err != nil {
 		bad("FIREWORKS_BASE_URL %v", err)
@@ -253,9 +311,10 @@ func (c Config) Validate() error {
 // String renders the config with every secret redacted. Safe to log.
 func (c Config) String() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "env=%s port=%d provider=%s model=%q base_url=%s", c.Env, c.Port, c.Provider, c.FireworksModel, c.FireworksBaseURL)
+	fmt.Fprintf(&b, "env=%s port=%d provider=%s provider_requested=%s model=%q base_url=%s", c.Env, c.Port, c.Provider, c.ProviderRequested, c.FireworksModel, c.FireworksBaseURL)
 	fmt.Fprintf(&b, " nexus_api_key=%s fireworks_api_key=%s", redact(c.NexusAPIKey), redact(c.FireworksAPIKey))
 	fmt.Fprintf(&b, " freealt_base_url=%s freealt_model=%q freealt_api_key=%s", c.FreeAltBaseURL, c.FreeAltModel, redact(c.FreeAltAPIKey))
+	fmt.Fprintf(&b, " ollama_base_url=%s ollama_model=%q", c.OllamaBaseURL, c.OllamaModel)
 	fmt.Fprintf(&b, " allowed_origins=%v enforce_origin=%t trust_proxy=%t", c.AllowedOrigins, c.EnforceOrigin, c.TrustProxy)
 	fmt.Fprintf(&b, " request_timeout=%s upstream_timeout=%s primary_timeout=%s secondary_timeout=%s live_budget=%s",
 		c.RequestTimeout, c.UpstreamTimeout, c.PrimaryTimeout, c.SecondaryTimeout, c.LiveBudget)

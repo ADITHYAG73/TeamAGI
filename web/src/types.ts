@@ -1,7 +1,18 @@
 // Shared types for the TeamAGI web client.
 // Content is data only (no functions/JSX); evaluation logic lives in evaluator.ts.
 
-export const LESSON_IDS = ['regression', 'classification', 'neuron', 'training', 'next-token'] as const;
+export const LESSON_IDS = [
+  'regression',
+  'classification',
+  'neuron',
+  'training',
+  'next-token',
+  'backprop',
+  'embeddings',
+  'attention',
+  'convolution',
+  'diffusion',
+] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
 export const MISCONCEPTION_TAGS = [
@@ -21,6 +32,42 @@ export const MISCONCEPTION_TAGS = [
   'TOK_HAS_A_PLAN',
   'TOK_ALWAYS_ARGMAX',
   'TOK_UNDERSTANDS_MEANING',
+  // backprop
+  'BACKPROP_UNIFORM_BLAME',
+  'BACKPROP_LAST_LAYER_ONLY',
+  'BACKPROP_BRUTE_FORCE',
+  'BACKPROP_GRADIENT_SIGN',
+  'BACKPROP_SKIP_CHAIN',
+  'BACKPROP_NO_NONLINEARITY',
+  // embeddings
+  'EMB_LENGTH_MEANS_SIMILAR',
+  'EMB_SINGLE_NUMBER',
+  'EMB_IGNORE_DIRECTION',
+  'EMB_AXES_MEANING',
+  'EMB_ANALOGY_IS_UNDERSTANDING',
+  // attention
+  'ATT_ONLY_PREVIOUS',
+  'ATT_POSITION_ONLY',
+  'ATT_EQUAL_WEIGHT',
+  'ATT_WEIGHTS_NOT_PROBABILITIES',
+  'ATT_QKV_SAME',
+  'ATT_QKV_CONFUSED',
+  // convolution
+  'CV_PIXELS_HAVE_LABELS',
+  'CV_SINGLE_PIXEL',
+  'CV_FILTER_SUM_ONLY',
+  'CV_FILTER_AVERAGE',
+  'CV_IGNORE_NEGATIVE_WEIGHTS',
+  'CV_NO_WEIGHT_SHARING',
+  'CV_FILTER_WHOLE_IMAGE',
+  // diffusion
+  'DIFF_ONE_SHOT',
+  'DIFF_MEMORIZE_COPY',
+  'DIFF_SHARPEN_NOISE',
+  'DIFF_NEEDS_ORIGINAL',
+  'DIFF_REVERSE_ADDS_NOISE',
+  'DIFF_SMALLER_MODEL',
+  'DIFF_NO_NOISY_TRAINING',
 ] as const;
 export type MisconceptionTag = (typeof MISCONCEPTION_TAGS)[number];
 
@@ -38,7 +85,17 @@ export type ConceptId =
   | 'train.gradient'
   | 'train.lr'
   | 'tok.distribution'
-  | 'tok.sampling';
+  | 'tok.sampling'
+  | 'nn.chain'
+  | 'nn.nonlinear'
+  | 'emb.vector'
+  | 'emb.cosine'
+  | 'att.weights'
+  | 'att.context'
+  | 'cv.filter'
+  | 'cv.feature'
+  | 'diff.noise'
+  | 'diff.reverse';
 
 export interface Day {
   day: number;
@@ -80,6 +137,21 @@ export type Visual =
   | { type: 'token_prompt'; context: string[] }
   | { type: 'question_bars'; context: string; bars: { token: string; p: number }[] };
 
+export interface CodeTest {
+  name: string;
+  /** Python statements (e.g. `assert ...`) run after the learner's code. */
+  code: string;
+}
+
+export interface CodeInteraction {
+  type: 'code';
+  language: 'python';
+  pseudocode: string[];
+  starter: string;
+  tests: CodeTest[];
+  solution: string;
+}
+
 export type Interaction =
   | { type: 'pick_one'; options: Option[]; visual?: Visual }
   | { type: 'tap_to_predict'; options: Option[]; visual: Visual }
@@ -88,7 +160,8 @@ export type Interaction =
   | { type: 'neuron'; initial: { wTemp: number; wPrice: number; bias: number } }
   | { type: 'train'; lrChoices: number[]; maxSteps: number }
   | { type: 'token_reveal'; context: string[]; temperatures: number[] }
-  | { type: 'explain'; placeholder: string; visual?: Visual; maxChars: number };
+  | { type: 'explain'; placeholder: string; visual?: Visual; maxChars: number }
+  | CodeInteraction;
 
 export interface KeywordRule {
   tag: MisconceptionTag;
@@ -106,6 +179,7 @@ export type Rubric =
   | { type: 'accuracy_at_least'; min: number }
   | { type: 'train_loss_below'; threshold: number }
   | { type: 'tokens'; minTokens: number; minTemperatures: number }
+  | { type: 'tests' }
   | {
       type: 'keywords';
       /** If present, the answer must make a yes/no call. */
@@ -116,7 +190,7 @@ export type Rubric =
       minWords: number;
     };
 
-export type StepKind = 'hook' | 'explore' | 'check' | 'explain';
+export type StepKind = 'hook' | 'explore' | 'check' | 'explain' | 'code';
 
 export interface StepFeedback {
   correct: string;
@@ -154,9 +228,33 @@ export interface Lesson {
   title: string;
   concept: string;
   summary: string;
-  steps: [Step, Step, Step];
+  /** Four steps: hook, explore, check/explain, code. */
+  steps: Step[];
   aha: string;
   stretch?: StretchQuestion;
+}
+
+// ---------- Tracks & units ----------
+
+export type TrackId = 'classical-ml' | 'deep-learning' | 'nlp' | 'computer-vision';
+
+export interface Unit {
+  id: string;
+  title: string;
+  description: string;
+  lessonIds: LessonId[];
+}
+
+export interface Track {
+  id: TrackId;
+  title: string;
+  tagline: string;
+  description: string;
+  /** Simple icon key (e.g. 'regression', 'network', 'language', 'vision'). */
+  icon: string;
+  /** Accent colour token or hex (e.g. 'amber', 'violet', 'blue', 'teal'). */
+  accent: string;
+  units: Unit[];
 }
 
 // ---------- Evaluation & learner model ----------

@@ -126,6 +126,13 @@ export function evaluate(step: Step, answer: AnswerPayload, ctx: EvalContext = {
       if (answer.tokens.length > 0) return result(step, 'partial', step.feedback.partial, { metric }, h, at);
       return result(step, 'incorrect', step.feedback.incorrect, { metric }, h, at);
     }
+    case 'tests': {
+      // Code steps are executed and verified by the Python sandbox (PySandbox). The player only
+      // submits once every test passed, so a submitted free_text code answer is a pass.
+      if (answer.kind !== 'free_text') break;
+      if (!answer.text.trim()) break;
+      return result(step, 'correct', step.feedback.correct, {}, h, at);
+    }
     case 'keywords': {
       if (answer.kind !== 'free_text') break;
       const a = analyzeText(rubric, answer.text);

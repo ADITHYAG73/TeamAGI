@@ -436,18 +436,18 @@ export function LossSurface({
   );
 }
 
-// ------------------------------------------------------------------ Spine picture
+// ------------------------------------------------------------------ Journey picture
 
-export function SpinePicture() {
+export function JourneyPicture() {
   const items = ['dot', 'line', 'boundary', 'neuron', 'weights', 'next word'];
   return (
-    <svg viewBox="0 0 340 120" role="img" aria-label="dot, line, boundary, neuron, weights, next word" className="plot-svg spine-pic">
+    <svg viewBox="0 0 340 120" role="img" aria-label="dot, line, boundary, neuron, weights, next word" className="plot-svg journey-pic">
       {items.map((label, i) => {
         const cx = 28 + i * 57;
         return (
           <g key={label}>
-            {i < items.length - 1 && <line className="spine-link" x1={cx + 16} x2={cx + 41} y1={48} y2={48} />}
-            <circle className="spine-node" cx={cx} cy={48} r={22} />
+            {i < items.length - 1 && <line className="journey-link" x1={cx + 16} x2={cx + 41} y1={48} y2={48} />}
+            <circle className="journey-node" cx={cx} cy={48} r={22} />
             {i === 0 && <circle className="pt-pos-fill" cx={cx} cy={48} r={6} />}
             {i === 1 && <line className="model-line" x1={cx - 13} y1={58} x2={cx + 13} y2={38} />}
             {i === 2 && (

@@ -173,9 +173,9 @@ describe('mastery', () => {
   });
 
   it('concept mastery = mean of best step scores; unattempted counts 0', () => {
-    // reg.error is on regression.explore and regression.check
+    // reg.error is on regression.explore, regression.check and regression.code
     const m = conceptMastery([rec('regression.explore', 'incorrect'), rec('regression.explore', 'correct', 0, 2)], LESSONS);
-    expect(m['reg.error']).toBeCloseTo(0.95 / 2);
+    expect(m['reg.error']).toBeCloseTo(0.95 / 3);
     expect(m['tok.sampling']).toBe(0);
     expect(masteryBand(0.4)).toBe('Shaky');
     expect(masteryBand(0.6)).toBe('Getting it');
