@@ -60,6 +60,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return; // network only, never cached
   if (url.pathname === '/sw.js') return; // the browser's update check must always hit the network
+  if (url.pathname === '/share' || url.pathname.startsWith('/share/')) return; // server-rendered OG card: network only
 
   // Navigations (any SPA route): this worker's own index.html, so HTML and hashed assets always
   // come from the same build. Network only if the shell is somehow missing.
