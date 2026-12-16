@@ -2,10 +2,16 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { LESSON_BY_ID, LESSONS } from './content';
 import { completeLesson, isUnlocked, sessionReducer, startSession, type SessionEvent } from './machine';
+import { JoinScreen } from './screens/JoinScreen';
+import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LessonMap } from './screens/LessonMap';
+import { ProfileSheet } from './screens/ProfileSheet';
 import { SettingsSheet } from './screens/SettingsSheet';
 import { SpineComplete } from './screens/SpineComplete';
+import { SquadSheet } from './screens/SquadSheet';
 import { Welcome } from './screens/Welcome';
+import { todayUtc } from './social';
+import { SocialController, type SocialProfile } from './socialStore';
 import { Store } from './storage';
 import { LESSON_IDS, type AttemptRecord, type LessonId, type Progress } from './types';
 
@@ -14,7 +20,13 @@ import { LESSON_IDS, type AttemptRecord, type LessonId, type Progress } from './
 const loadPlayer = () => import('./LessonPlayer');
 const LessonPlayer = lazy(() => loadPlayer().then((m) => ({ default: m.LessonPlayer })));
 
-type Route = { name: 'welcome' } | { name: 'map' } | { name: 'lesson'; id: LessonId } | { name: 'done' };
+export type Route =
+  | { name: 'welcome' }
+  | { name: 'map' }
+  | { name: 'lesson'; id: LessonId }
+  | { name: 'done' }
+  | { name: 'leaderboard' }
+  | { name: 'join'; code: string };
 
 export function parseRoute(hash: string): Route | null {
   const h = hash.replace(/^#\/?/, '');
@@ -22,11 +34,19 @@ export function parseRoute(hash: string): Route | null {
   if (h === 'welcome') return { name: 'welcome' };
   if (h === 'map') return { name: 'map' };
   if (h === 'done') return { name: 'done' };
+  if (h === 'leaderboard') return { name: 'leaderboard' };
+  const j = /^join\/([^/?#]+)\/?$/.exec(h);
+  if (j) {
+    try {
+      return { name: 'join', code: decodeURIComponent(j[1]) };
+    } catch {
+      return { name: 'join', code: j[1] };
+    }
+  }
   const m = /^lesson\/([a-z_-]+)$/.exec(h);
   if (m && (LESSON_IDS as readonly string[]).includes(m[1])) return { name: 'lesson', id: m[1] as LessonId };
   return null;
 }
-
 
 export function App() {
   const [store, setStore] = useState<Store | null>(null);
@@ -38,6 +58,12 @@ export function App() {
   const [saveFailed, setSaveFailed] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [squadOpen, setSquadOpen] = useState(false);
+  const [ctrl, setCtrl] = useState<SocialController | null>(null);
+  const [social, setSocial] = useState<SocialProfile | null>(null);
+  const ctrlRef = useRef<SocialController | null>(null);
+  const processedEventAttempts = useRef(new Set<string>());
   const saveTimer = useRef<number | undefined>(undefined);
 
   // Navigate: update the hash (history entry for back gestures) AND the route state in the same
@@ -53,24 +79,51 @@ export function App() {
     return () => window.clearTimeout(t);
   }, []);
 
-  // Boot: open storage, load progress + attempts.
+  // Boot: open storage, load progress + attempts + optional social profile.
   useEffect(() => {
     let alive = true;
     void (async () => {
       const s = await Store.open();
       s.onWriteError = () => setSaveFailed(true);
-      const [p, a] = await Promise.all([s.loadProgress(), s.listAttempts()]);
+      const c = new SocialController(s);
+      const [p, a, prof] = await Promise.all([s.loadProgress(), s.listAttempts(), c.init()]);
       if (!alive) return;
-      console.debug('[app] storage', s.backend, 'attempts', a.length);
+      console.debug('[app] storage', s.backend, 'attempts', a.length, 'profile', prof ? 'yes' : 'no');
+      ctrlRef.current = c;
       setStore(s);
       setProgress(p);
       setAttempts(a);
+      setCtrl(c);
+      setSocial(prof);
       if (s.backend === 'memory') setSaveFailed(true);
+      if (prof) {
+        // Once per UTC day, and only when the same-day event isn't already queued.
+        c.recordEvent('daily_active', todayUtc());
+        if (navigator.onLine) void c.refreshMe();
+        void c.flush();
+      }
     })();
     return () => {
       alive = false;
     };
   }, []);
+
+  // Re-render whenever the social controller updates the profile.
+  useEffect(() => {
+    if (!ctrl) return;
+    return ctrl.subscribe(() => setSocial(ctrl.getProfile()));
+  }, [ctrl]);
+
+  // Retry queued events (and refresh stats) when the connection comes back.
+  useEffect(() => {
+    if (!ctrl) return;
+    const onOnline = () => {
+      void ctrl.flush();
+      void ctrl.refreshMe();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [ctrl]);
 
   useEffect(() => {
     const onHash = () => setRoute(parseRoute(location.hash));
@@ -136,6 +189,19 @@ export function App() {
         return next;
       });
       void store?.addAttempt(a);
+      // Social events: once per attempt id, only for correct outcomes, never blocking the UI.
+      if (a.outcome === 'correct' && !processedEventAttempts.current.has(a.id)) {
+        if (a.stepId.endsWith('.stretch')) {
+          processedEventAttempts.current.add(a.id);
+          ctrlRef.current?.recordEvent('stretch_solved', a.lessonId);
+        } else {
+          const step = LESSON_BY_ID[a.lessonId]?.steps.find((s) => s.id === a.stepId);
+          if (step?.kind === 'explain' || a.stepId.endsWith('.explain')) {
+            processedEventAttempts.current.add(a.id);
+            ctrlRef.current?.recordEvent('explain_correct', a.lessonId);
+          }
+        }
+      }
     },
     [store],
   );
@@ -172,12 +238,39 @@ export function App() {
       />
     );
   } else if (r.name === 'done') {
-    screen = <SpineComplete completed={progress.completed} attempts={attempts} onMap={() => go('#/map')} />;
+    screen = (
+      <SpineComplete
+        completed={progress.completed}
+        attempts={attempts}
+        onMap={() => go('#/map')}
+        social={social}
+        onNeedProfile={() => setProfileOpen(true)}
+      />
+    );
+  } else if (r.name === 'join') {
+    screen = ctrl ? (
+      <JoinScreen rawCode={r.code} ctrl={ctrl} profile={social} online={online} onMap={() => go('#/map')} onLeaderboard={() => go('#/leaderboard')} />
+    ) : (
+      <div className="screen boot" aria-busy="true" />
+    );
+  } else if (r.name === 'leaderboard') {
+    screen = ctrl ? (
+      <LeaderboardScreen
+        ctrl={ctrl}
+        profile={social}
+        online={online}
+        onBack={() => go('#/map')}
+        onOpenSquad={() => setSquadOpen(true)}
+        onOpenProfile={() => setProfileOpen(true)}
+      />
+    ) : (
+      <div className="screen boot" aria-busy="true" />
+    );
   } else if (r.name === 'lesson') {
     const lessonId = r.id;
     const session = progress.session?.lessonId === lessonId ? progress.session : null;
     if (!session) {
-      // Deep link / reload into a lesson without a session: the effect below starts it.
+      // Deep link / reload into a lesson without a session: the effect above starts it.
       screen = <div className="screen boot" />;
     } else {
       screen = (
@@ -192,7 +285,10 @@ export function App() {
           dispatch={dispatch}
           onAttempt={onAttempt}
           onExit={() => go('#/map')}
+          social={social}
+          onNeedProfile={() => setProfileOpen(true)}
           onComplete={(id, next) => {
+            if (!progress.completed.includes(id)) ctrlRef.current?.recordEvent('lesson_complete', id);
             const p2 = completeLesson({ ...progress, carried: { ...(progress.carried ?? {}), ...session.carried } }, id);
             const idx = LESSONS.findIndex((l) => l.id === id);
             if (next === 'next' && idx === LESSONS.length - 1) {
@@ -219,6 +315,10 @@ export function App() {
         onSettings={() => setSettingsOpen(true)}
         updateReady={updateReady}
         onUpdate={() => window.dispatchEvent(new Event('teamagi:apply-update'))}
+        social={social}
+        onOpenProfile={() => setProfileOpen(true)}
+        onLeaderboard={() => go('#/leaderboard')}
+        onOpenSquad={() => setSquadOpen(true)}
       />
     );
   }
@@ -249,13 +349,52 @@ export function App() {
           store={store}
           attempts={attempts}
           onClose={() => setSettingsOpen(false)}
+          onOpenProfile={() => {
+            setSettingsOpen(false);
+            setProfileOpen(true);
+          }}
           onReset={async () => {
             await store.resetAll();
+            ctrlRef.current?.resetLocal();
             const fresh = await store.loadProgress();
             setAttempts([]);
             setProgress(fresh);
             setSettingsOpen(false);
+            setProfileOpen(false);
+            setSquadOpen(false);
             go('#/welcome');
+          }}
+        />
+      )}
+      {profileOpen && ctrl && (
+        <ProfileSheet
+          ctrl={ctrl}
+          profile={social}
+          online={online}
+          onClose={() => setProfileOpen(false)}
+          onOpenSquad={() => {
+            setProfileOpen(false);
+            setSquadOpen(true);
+          }}
+          onLeaderboard={() => {
+            setProfileOpen(false);
+            go('#/leaderboard');
+          }}
+        />
+      )}
+      {squadOpen && ctrl && (
+        <SquadSheet
+          ctrl={ctrl}
+          profile={social}
+          online={online}
+          onClose={() => setSquadOpen(false)}
+          onLeaderboard={() => {
+            setSquadOpen(false);
+            go('#/leaderboard');
+          }}
+          onNeedProfile={() => {
+            setSquadOpen(false);
+            setProfileOpen(true);
           }}
         />
       )}

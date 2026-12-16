@@ -5,7 +5,19 @@ import { conceptMastery } from '../math';
 import type { Store } from '../storage';
 import type { AttemptRecord, MisconceptionTag } from '../types';
 
-export function SettingsSheet({ store, attempts, onClose, onReset }: { store: Store; attempts: AttemptRecord[]; onClose: () => void; onReset: () => void }) {
+export function SettingsSheet({
+  store,
+  attempts,
+  onClose,
+  onReset,
+  onOpenProfile,
+}: {
+  store: Store;
+  attempts: AttemptRecord[];
+  onClose: () => void;
+  onReset: () => void;
+  onOpenProfile?: () => void;
+}) {
   const [confirm, setConfirm] = useState(false);
   const mastery = conceptMastery(attempts, LESSONS);
   // Open misconceptions: fired on a step whose best score is still below 1.
@@ -58,6 +70,14 @@ export function SettingsSheet({ store, attempts, onClose, onReset }: { store: St
           Coach — with step ids and bucketed progress, never your name, email or device details. No account; progress lives in this browser ({store.backend}).
           Content {CONTENT_VERSION}.
         </p>
+        {onOpenProfile && (
+          <>
+            <h2 className="sheet-sub">Multiplayer</h2>
+            <button type="button" className="btn secondary wide" onClick={onOpenProfile}>
+              Leaderboard profile, badges & squads
+            </button>
+          </>
+        )}
         <div className="btn-col">
           <button type="button" className="btn secondary wide" onClick={exportData}>
             Export my progress (JSON)

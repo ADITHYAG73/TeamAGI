@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/ADITHYAG73/TeamAGI/server/internal/httpapi"
 	"github.com/ADITHYAG73/TeamAGI/server/internal/obs"
 	"github.com/ADITHYAG73/TeamAGI/server/internal/provider"
+	"github.com/ADITHYAG73/TeamAGI/server/internal/social"
 	"github.com/ADITHYAG73/TeamAGI/server/internal/web"
 )
 
@@ -52,6 +54,11 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("invalid configuration:\n%w", err)
 	}
+	// An explicitly empty DATA_DIR selects the in-memory store; config.Load
+	// cannot see the difference between unset and empty through os.Getenv.
+	if v, ok := os.LookupEnv("DATA_DIR"); ok && strings.TrimSpace(v) == "" {
+		cfg.DataDir = ""
+	}
 	log := obs.NewLogger(os.Stdout, cfg.LogLevel, cfg.LogFormat)
 	slog.SetDefault(log)
 	log.Info("starting", "version", version, "commit", commit, "config", cfg.String())
@@ -62,6 +69,14 @@ func run() error {
 	}
 	metrics := obs.NewMetrics()
 	engine, err := provider.FromConfig(cfg, manifest, log, metrics)
+	if err != nil {
+		return err
+	}
+	socialStore, err := social.StoreFromDir(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	socialSvc, err := social.New(social.Options{Store: socialStore})
 	if err != nil {
 		return err
 	}
@@ -77,6 +92,7 @@ func run() error {
 		Static:       web.Dist(),
 		Version:      version,
 		Commit:       commit,
+		Social:       socialSvc,
 	})
 	if !api.StaticBuilt() {
 		log.Warn("frontend_not_built", "hint", "run `make build`; / will answer 503 until then")

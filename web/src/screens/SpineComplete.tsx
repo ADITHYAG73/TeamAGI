@@ -3,8 +3,11 @@ import { CONCEPT_LABELS, LESSONS } from '../content';
 import { buildJourneySummary, shareJourney, type ShareOutcome } from '../journey';
 import { MasteryRow } from './MasteryRow';
 import { conceptMastery } from '../math';
+import type { SocialProfile } from '../socialStore';
 import type { AttemptRecord, LessonId } from '../types';
 import { SpinePicture } from '../visuals';
+import { Badges } from './Badges';
+import { SocialShare } from './SocialShare';
 
 /** Planned tracks — NOT built yet. Plain list items: no buttons, no navigation. */
 const ROADMAP: { title: string; description: string }[] = [
@@ -20,7 +23,19 @@ const SHARE_MESSAGES: Record<ShareOutcome, string> = {
   unavailable: 'Sharing isn’t available in this browser. Select the text below to copy it.',
 };
 
-export function SpineComplete({ completed, attempts, onMap }: { completed: LessonId[]; attempts: AttemptRecord[]; onMap: () => void }) {
+export function SpineComplete({
+  completed,
+  attempts,
+  onMap,
+  social,
+  onNeedProfile,
+}: {
+  completed: LessonId[];
+  attempts: AttemptRecord[];
+  onMap: () => void;
+  social?: SocialProfile | null;
+  onNeedProfile?: () => void;
+}) {
   const mastery = conceptMastery(attempts, LESSONS);
   const [shareOutcome, setShareOutcome] = useState<ShareOutcome | null>(null);
   const summary = buildJourneySummary(completed, attempts);
@@ -44,6 +59,14 @@ export function SpineComplete({ completed, attempts, onMap }: { completed: Lesso
           ))}
         </ul>
 
+        {social && (
+          <section className="share-block" aria-labelledby="badges-title">
+            <h2 id="badges-title">Your badges</h2>
+            <p className="caption">Earned from what you finished — stored on your leaderboard profile.</p>
+            <Badges unlocked={social.player?.badges ?? []} />
+          </section>
+        )}
+
         <section className="share-block" aria-labelledby="share-title">
           <h2 id="share-title">Share your journey</h2>
           <p className="caption">A short summary built from your own progress — nothing you didn’t demonstrate.</p>
@@ -57,6 +80,13 @@ export function SpineComplete({ completed, attempts, onMap }: { completed: Lesso
             <p className="share-fallback-text" tabIndex={0} aria-label="Journey summary to copy">
               {summary}
             </p>
+          )}
+          {onNeedProfile && (
+            <SocialShare
+              profile={social ?? null}
+              onNeedProfile={onNeedProfile}
+              blurb="I just finished the TeamAGI spine: line → boundary → neuron → training → next token."
+            />
           )}
         </section>
 

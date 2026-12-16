@@ -25,6 +25,33 @@ func TestDefaultsAreValid(t *testing.T) {
 	if !c.FallbackToStub || c.LogFormat != "text" || c.EnforceOrigin || c.TrustProxy {
 		t.Fatalf("dev defaults wrong: %+v", c)
 	}
+	if c.DataDir != "var/data" || c.PublicBaseURL != "http://localhost:8080" || !c.SocialEnabled {
+		t.Fatalf("social defaults wrong: data_dir=%q public_base_url=%q social_enabled=%t", c.DataDir, c.PublicBaseURL, c.SocialEnabled)
+	}
+	if c.SocialRateLimitPerMin != 10 || c.SocialRateLimitBurst != 10 {
+		t.Fatalf("social rate limits: %d %d", c.SocialRateLimitPerMin, c.SocialRateLimitBurst)
+	}
+}
+
+func TestSocialConfigOverrides(t *testing.T) {
+	c, err := Load(env(map[string]string{
+		"DATA_DIR":        "memory",
+		"PUBLIC_BASE_URL": "https://teamagi.example/",
+		"SOCIAL_ENABLED":  "false",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.DataDir != "" || c.PublicBaseURL != "https://teamagi.example" || c.SocialEnabled {
+		t.Fatalf("overrides wrong: %+v", c)
+	}
+	c, err = Load(env(map[string]string{"DATA_DIR": "/tmp/teamagi-data"}))
+	if err != nil || c.DataDir != "/tmp/teamagi-data" {
+		t.Fatalf("custom data dir: %v %q", err, c.DataDir)
+	}
+	if s := c.String(); !strings.Contains(s, "data_dir=/tmp/teamagi-data") || !strings.Contains(s, "public_base_url=") {
+		t.Fatalf("String missing social fields: %s", s)
+	}
 }
 
 func TestProdDefaults(t *testing.T) {
@@ -75,6 +102,9 @@ func TestValidationErrors(t *testing.T) {
 		"ALLOWED_ORIGINS":    {"ALLOWED_ORIGINS": "not a url"},
 		"LOG_FORMAT":         {"LOG_FORMAT": "xml"},
 		"RATE_LIMIT_BURST":   {"RATE_LIMIT_BURST": "0"},
+		"PUBLIC_BASE_URL":    {"PUBLIC_BASE_URL": "http://evil.example"},
+		"SOCIAL_ENABLED":     {"SOCIAL_ENABLED": "sometimes"},
+		"SOCIAL_RATE_LIMIT_PER_MIN": {"SOCIAL_RATE_LIMIT_PER_MIN": "0"},
 	}
 	for name, m := range cases {
 		_, err := Load(env(m))

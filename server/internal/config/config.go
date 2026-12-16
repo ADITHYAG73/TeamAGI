@@ -64,6 +64,13 @@ type Config struct {
 	LogFormat string
 
 	MetricsToken string
+
+	// Social / multiplayer (docs/MULTIPLAYER.md).
+	DataDir               string // "" = in-memory store
+	PublicBaseURL         string
+	SocialEnabled         bool
+	SocialRateLimitPerMin int
+	SocialRateLimitBurst  int
 }
 
 // IsProd reports whether ENV=prod.
@@ -126,6 +133,23 @@ func Load(getenv Getenv) (Config, error) {
 	}
 	c.LogFormat = strings.ToLower(p.str("LOG_FORMAT", defFormat))
 	c.MetricsToken = p.str("METRICS_TOKEN", "")
+
+	// DATA_DIR defaults to var/data. Because Getenv cannot distinguish "unset"
+	// from "set to empty", the literal values "memory", "none", "-" and
+	// ":memory:" select the in-memory store; main also honors an explicitly
+	// empty DATA_DIR env var via os.LookupEnv.
+	switch raw := strings.TrimSpace(p.get("DATA_DIR")); raw {
+	case "":
+		c.DataDir = "var/data"
+	case "memory", "none", "-", ":memory:":
+		c.DataDir = ""
+	default:
+		c.DataDir = raw
+	}
+	c.PublicBaseURL = strings.TrimRight(p.str("PUBLIC_BASE_URL", "http://localhost:8080"), "/")
+	c.SocialEnabled = p.bool("SOCIAL_ENABLED", true)
+	c.SocialRateLimitPerMin = p.int("SOCIAL_RATE_LIMIT_PER_MIN", 10)
+	c.SocialRateLimitBurst = p.int("SOCIAL_RATE_LIMIT_BURST", 10)
 
 	if len(errs) > 0 {
 		return c, errors.Join(errs...)
@@ -215,6 +239,14 @@ func (c Config) Validate() error {
 	if c.LogFormat != "json" && c.LogFormat != "text" {
 		bad("LOG_FORMAT must be json|text")
 	}
+	if err := checkURL(c.PublicBaseURL); err != nil {
+		bad("PUBLIC_BASE_URL %v", err)
+	}
+	atLeast("SOCIAL_RATE_LIMIT_PER_MIN", c.SocialRateLimitPerMin, 1)
+	atLeast("SOCIAL_RATE_LIMIT_BURST", c.SocialRateLimitBurst, 1)
+	if strings.ContainsRune(c.DataDir, 0) {
+		bad("DATA_DIR must be a valid path")
+	}
 	return errors.Join(errs...)
 }
 
@@ -231,6 +263,12 @@ func (c Config) String() string {
 		c.RateLimitPerMin, c.RateLimitBurst, c.UpstreamPerIPPerDay, c.GlobalDailyUpstreamCap, c.MaxConcurrentUpstream)
 	fmt.Fprintf(&b, " cache_max_entries=%d cache_ttl=%s fallback_to_stub=%t log_level=%s log_format=%s metrics_token=%s",
 		c.CacheMaxEntries, c.CacheTTL, c.FallbackToStub, c.LogLevel, c.LogFormat, redact(c.MetricsToken))
+	dataDir := c.DataDir
+	if dataDir == "" {
+		dataDir = "<memory>"
+	}
+	fmt.Fprintf(&b, " data_dir=%s public_base_url=%s social_enabled=%t social_rate_limit_per_min=%d social_rate_limit_burst=%d",
+		dataDir, c.PublicBaseURL, c.SocialEnabled, c.SocialRateLimitPerMin, c.SocialRateLimitBurst)
 	return b.String()
 }
 

@@ -1,0 +1,138 @@
+# TeamAGI — Multiplayer, Invites, Leaderboard & Sharing (Design Contract)
+
+> Status: design agreed Dec 16, 2026 (day-hack extension). This file is the source of truth shared by the backend and frontend agents. Keep both sides in sync with it.
+>
+> Principles: **no email, no password, no PII** — a display handle + a server-issued secret token stored on the device. Everything is opt-in; the learning spine keeps working offline and without a profile. The server never trusts client-computed points.
+
+---
+
+## 1. Product concepts
+
+- **Player** — an anonymous learner profile: unique `handle`, server-issued `token` (shown once, stored on device), weekly/total points, streak, lessons/stretches/explains completed, badges.
+- **Squad** — a small group (max 20) joined by a 6-character invite code. Users invite each other by sharing a link `…/#/join/<CODE>` or the code itself. Each player is in at most one squad.
+- **Weekly leaderboard** — resets every Monday 00:00 UTC. Two scopes: **Global** (top 50) and **Squad** (members of a squad, ranked). Ties broken by lessons completed, then stretches solved, then earliest update.
+- **Points (server-awarded, fixed rules)** — `lesson_complete` +10 (once per lesson), `stretch_solved` +5 (once per lesson), `explain_correct` +3 (once per lesson), `daily_active` +1 (once per UTC day). Client sends an event; server decides the points and dedupes.
+- **Achievements (badges, computed from real data)** — `first_line` (L1 done), `boundary_breaker` (L2), `neuron_whisperer` (L3), `downhill` (L4), `token_teller` (L5), `spine_complete` (all 5), `stretch_solver` (≥1 stretch), `stretch_master` (all 5), `streak_3` (3-day streak), `squad_starter` (created or joined a squad).
+- **LinkedIn / share** — a public server-rendered share card `GET /share/<playerId>` with OpenGraph meta tags (no secrets) so LinkedIn/X previews render. The app's Share button uses `https://www.linkedin.com/sharing/share-offsite/?url=<encoded PUBLIC_BASE_URL>/share/<playerId>`, plus native share / copy fallback.
+
+---
+
+## 2. HTTP API (all JSON unless noted)
+
+Base: same origin. Auth header for "me" routes: `Authorization: Bearer <token>`. Errors use the existing envelope `{"error":{"code","message","request_id"}}`.
+
+### 2.1 Players
+
+`POST /api/players` — create profile (public, rate-limited)
+- Body: `{"handle":"Aditya"}`
+- Handle rules: trim; 3–20 chars; letters, digits, space, `_`, `-`; unique case-insensitive; reject reserved names (`admin`, `teamagi`, `null`, `undefined`).
+- 201: `{"player": PlayerSummary, "token":"<64 hex chars>", "squad": null}`
+- 409 `handle_taken`; 400 `invalid_handle`; 429 `rate_limited`.
+
+`GET /api/players/me` — auth. 200 `{"player": PlayerSummary, "squad": SquadSummary|null}`
+
+`PATCH /api/players/me` — auth. Body `{"handle":"NewName"}` → 200 same shape as GET.
+
+`DELETE /api/players/me` — auth. Deletes profile, leaves squad. 204.
+
+### 2.2 Events (points)
+
+`POST /api/players/me/events` — auth. Body:
+```json
+{"event_id":"uuid-v4","kind":"lesson_complete|stretch_solved|explain_correct|daily_active","ref":"regression|classification|neuron|training|next-token|2026-12-16"}
+```
+- `ref`: lesson id for the three lesson kinds; UTC date `YYYY-MM-DD` for `daily_active` (server validates it is today or yesterday, to tolerate timezone skew — award at most once per UTC day).
+- Server awards fixed points (above) only if this `(player, kind, ref)` has not been awarded in the current week (lesson/stretch/explain are once-ever per player; daily is once per day).
+- 200: `{"awarded": 10, "duplicate": false, "player": PlayerSummary}`
+- 400 `invalid_event`; 429 `rate_limited`.
+
+### 2.3 Squads
+
+`POST /api/squads` — auth. Body `{"name":"Builders"}` (2–24 chars, trimmed). Creates squad, joins the caller (leaves any old squad). 201 `{"squad": SquadSummary}`.
+
+`POST /api/squads/join` — auth. Body `{"code":"AB12CD"}` (case-insensitive). 200 `{"squad": SquadSummary}`. 404 `squad_not_found`; 409 `squad_full`.
+
+`POST /api/squads/leave` — auth. 200 `{"squad": null}`.
+
+`GET /api/squads/me` — auth. 200 `{"squad": SquadSummary|null}` (members with weekly points, invite link).
+
+### 2.4 Leaderboard
+
+`GET /api/leaderboard?scope=global|squad&code=<optional squad code>&limit=<1..50>` — public; optional `Authorization` marks `is_you` and lets `scope=squad` without `code` use the caller's squad.
+- 200:
+```json
+{
+  "scope": "global",
+  "week": "2026-W51",
+  "week_start": "2026-12-14T00:00:00Z",
+  "resets_at": "2026-12-21T00:00:00Z",
+  "generated_at": "2026-12-16T10:00:00Z",
+  "squad": null,
+  "entries": [
+    {"rank":1,"player_id":"p_ab12cd34ef56","handle":"Aditya","points":18,
+     "lessons_completed":2,"stretches_solved":1,"streak":2,"is_you":false}
+  ]
+}
+```
+- `squad` is `{"name":"Builders","code":"AB12CD","members":3}` when scope=squad.
+- 404 `squad_not_found` if `scope=squad` and no valid code/squad.
+
+### 2.5 Share card (HTML, public)
+
+`GET /share/{playerId}` — server-rendered HTML (no JS needed), `Content-Type: text/html; charset=utf-8`. Contains OpenGraph + Twitter meta: `og:title` = "<handle> on TeamAGI", `og:description` = "<N> lessons · <M>/5 mastery · <P> points this week — learn AI by doing, from a line of best fit to a generated token.", `og:url`, `og:type=profile`. Body: a clean dark card with handle, badges, weekly points, and a link to `/`. All user text HTML-escaped. 404 for unknown id. Never includes the token or any secret.
+
+### 2.6 PlayerSummary (returned everywhere)
+
+```json
+{
+  "player_id": "p_ab12cd34ef56",
+  "handle": "Aditya",
+  "points_week": 18,
+  "points_total": 42,
+  "lessons_completed": ["regression","classification"],
+  "stretches_solved": ["regression"],
+  "explains_correct": ["classification"],
+  "streak": 2,
+  "badges": ["first_line","boundary_breaker","stretch_solver"],
+  "squad": {"name":"Builders","code":"AB12CD"} | null,
+  "created_at": "2026-12-16T09:00:00Z"
+}
+```
+
+`SquadSummary` = `{"name":"Builders","code":"AB12CD","members":[{"handle":"Aditya","points_week":18,"is_you":true}],"member_count":3,"created_at":"..."}` (members limited to 20).
+
+---
+
+## 3. Server implementation notes
+
+- New package `server/internal/social`: `Store` (interface) + `FileStore` (single JSON file at `DATA_DIR/social.json`, atomic write via temp file + rename, mutex, load on start, create dirs) + in-memory store when `DATA_DIR` is empty. Also expose `MemoryStore` for tests.
+- Config additions: `DATA_DIR` (default `var/data`; empty string = in-memory), `PUBLIC_BASE_URL` (default `http://localhost:8080`), `SOCIAL_ENABLED` (default true). Keep existing config tests passing; update config test expectations.
+- Token: 32 random bytes hex; store only `sha256(token)`. Constant-time compare.
+- Handle uniqueness case-insensitive; preserve display casing.
+- Week math: ISO week in UTC (Monday 00:00 UTC). On every read/mutation, roll the player's week if the stored week ≠ current (reset `points_week`, weekly event keys; keep totals and lifetime sets). Daily streak: compare UTC date of last activity to today/yesterday.
+- Concurrency: one mutex around store mutations; all writes persist atomically.
+- Rate limits: a separate per-IP bucket for social write endpoints (default burst 10, 10/min) so feedback limits are untouched. Body cap 16 KiB for social endpoints.
+- Routes wired in `httpapi/router.go`; new `social.go` handlers; reuse `writeJSON`/`writeError`/middleware helpers. CORS applies; `/share/` is public HTML, not SPA fallback.
+- Metrics: add `social_requests_total{route,status}` optional; at minimum log with request id.
+- Tests in `internal/social` and `internal/httpapi`: create player, duplicate handle, auth required, event idempotency + weekly reset (inject clock via `Now func() time.Time`), squad create/join/leave/full, leaderboard ordering/tie-break/is_you, share HTML escaping + OG tags, file persistence round-trip.
+
+---
+
+## 4. Frontend implementation notes
+
+- Storage: add `social` record in IndexedDB `meta` (or localStorage fallback): `{playerId, token, handle, squadCode?, cachedLeaderboard?, pendingEvents: SocialEvent[]}`. Tokens never leave the device except in the `Authorization` header to our own API.
+- **Opt-in profile**: Map shows a compact "Join the weekly leaderboard" card when no profile exists; tapping opens a sheet with handle input → `POST /api/players`. If a profile exists, show handle + points + streak + a "Leaderboard" entry point.
+- **Invite link**: squad sheet shows code, `…/#/join/<CODE>` link, Copy button, Share button (native share / LinkedIn). Opening `#/join/<CODE>` shows a join card: create a handle if needed, then `POST /api/squads/join`. Works without an existing profile (create → join).
+- **Leaderboard screen** (`#/leaderboard`): tabs Global | Squad; rows with rank, handle, points, lessons, streak, badges, "you" highlight; countdown to Monday 00:00 UTC reset; refresh; offline shows cached snapshot with a note; empty states.
+- **Event sync**: after a local `AttemptRecord` is recorded / lesson completed / stretch solved, enqueue an event (`event_id` uuid) in IndexedDB and flush when online & profile exists. Never block the lesson; failures stay queued. `daily_active` on app boot (once per day).
+- **Share**: on Spine Complete and Lesson Complete, "Share on LinkedIn" uses `https://www.linkedin.com/sharing/share-offsite/?url=<encoded ${PUBLIC_BASE_URL}/share/${playerId}>` when a profile exists (prompt to create one if not), plus native share / copy text fallback. Never put tokens in URLs.
+- **Badges**: render the badge list from PlayerSummary; show unlocked/locked states.
+- API base: same origin `/api`. Use existing `api.ts` style fetch wrapper; timeout 8 s; graceful offline fallbacks everywhere.
+- Add tests for: social client parsing, event queue dedupe/flush, leaderboard formatting/rank display, invite code parsing, share URL building, handle validation.
+
+---
+
+## 5. Docs & demo
+
+- Update `docs/PRODUCT.md` features (F12 multiplayer/squads, F13 weekly leaderboard, F14 LinkedIn share/badges), `docs/ARCHITECTURE.md` (social package, endpoints, persistence caveat: JSON file needs a volume on Fly), `docs/ROADMAP.md` (mark multiplayer built), `docs/DEMO_SCRIPT.md` (optional 20-second multiplayer beat), `docs/architecture.html` (add social API box), `README.md` (feature bullets, API list, env vars).
+- Compliance: no PII collected (handle only), no external auth; disclose in README privacy note.

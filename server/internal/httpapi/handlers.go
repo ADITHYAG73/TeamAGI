@@ -89,6 +89,7 @@ func (s *Server) publicConfig(w http.ResponseWriter, _ *http.Request) {
 			"coach":         true,
 			"live_model":    s.chain.HasLive(),
 			"fallback_stub": s.cfg.FallbackToStub || s.cfg.Provider == "stub",
+			"social":        s.cfg.SocialEnabled,
 		},
 		"version": s.version,
 	})

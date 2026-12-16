@@ -1,7 +1,9 @@
 import { CONCEPT_LABELS, LESSONS } from '../content';
 import { isUnlocked, nextLessonId } from '../machine';
 import { conceptMastery, masteryBand } from '../math';
+import type { SocialProfile } from '../socialStore';
 import type { AttemptRecord, LessonId, Progress } from '../types';
+import { SocialCard } from './SocialCard';
 
 export function LessonMap({
   progress,
@@ -10,6 +12,10 @@ export function LessonMap({
   onSettings,
   updateReady,
   onUpdate,
+  social,
+  onOpenProfile,
+  onLeaderboard,
+  onOpenSquad,
 }: {
   progress: Progress;
   attempts: AttemptRecord[];
@@ -17,6 +23,10 @@ export function LessonMap({
   onSettings: () => void;
   updateReady: boolean;
   onUpdate: () => void;
+  social: SocialProfile | null;
+  onOpenProfile: () => void;
+  onLeaderboard: () => void;
+  onOpenSquad: () => void;
 }) {
   const mastery = conceptMastery(attempts, LESSONS);
   const s = progress.session;
@@ -108,6 +118,9 @@ export function LessonMap({
             );
           })}
         </ol>
+        <div className="map-social">
+          <SocialCard profile={social} onOpenProfile={onOpenProfile} onLeaderboard={onLeaderboard} onOpenSquad={onOpenSquad} />
+        </div>
         <p className="footnote">Add to Home Screen to play offline.</p>
       </main>
 

@@ -12,6 +12,7 @@ export type Backend = 'indexeddb' | 'localstorage' | 'memory';
 interface KV {
   get<T>(store: string, key: string): Promise<T | undefined>;
   put(store: string, key: string, value: unknown): Promise<void>;
+  del(store: string, key: string): Promise<void>;
   all<T>(store: string): Promise<T[]>;
   clear(): Promise<void>;
 }
@@ -33,6 +34,9 @@ class IdbKV implements KV {
   async put(store: string, key: string, value: unknown) {
     await this.db.put(store, value, key);
   }
+  async del(store: string, key: string) {
+    await this.db.delete(store, key);
+  }
   async all<T>(store: string) {
     return (await this.db.getAll(store)) as T[];
   }
@@ -49,6 +53,9 @@ class LocalKV implements KV {
   }
   async put(store: string, key: string, value: unknown) {
     localStorage.setItem(this.k(store, key), JSON.stringify(value));
+  }
+  async del(store: string, key: string) {
+    localStorage.removeItem(this.k(store, key));
   }
   async all<T>(store: string) {
     const out: T[] = [];
@@ -76,6 +83,9 @@ export class MemoryKV implements KV {
   }
   async put(store: string, key: string, value: unknown) {
     this.m.set(`${store}:${key}`, structuredCloneSafe(value));
+  }
+  async del(store: string, key: string) {
+    this.m.delete(`${store}:${key}`);
   }
   async all<T>(store: string) {
     return [...this.m.entries()].filter(([k]) => k.startsWith(`${store}:`)).map(([, v]) => v as T);
@@ -185,6 +195,30 @@ export class Store {
 
   putFeedback(key: string, response: FeedbackResponse) {
     return this.safePut('feedbackCache', key, { key, response, at: Date.now() } satisfies CachedFeedback);
+  }
+
+  /** Social profile record (token, handle, cached leaderboard, pending events) in `meta`. */
+  async getSocial(): Promise<unknown> {
+    try {
+      return await this.kv.get<unknown>('meta', 'social');
+    } catch {
+      return undefined;
+    }
+  }
+
+  putSocial(profile: unknown) {
+    return this.safePut('meta', 'social', profile);
+  }
+
+  async deleteSocial() {
+    try {
+      await this.kv.del('meta', 'social');
+      return true;
+    } catch (err) {
+      console.warn('[storage] delete failed', 'meta', 'social', err);
+      this.onWriteError?.(err);
+      return false;
+    }
   }
 
   async exportAll() {

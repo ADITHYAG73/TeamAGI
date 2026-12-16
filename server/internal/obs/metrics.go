@@ -89,6 +89,7 @@ type Metrics struct {
 	sources        labeled // source rung
 	upstreamErrors labeled // provider:kind
 	statuses       labeled // http status class
+	social         labeled // route|status
 
 	RequestLatency  *Histogram
 	UpstreamLatency *Histogram
@@ -105,6 +106,7 @@ func NewMetrics() *Metrics {
 		sources:         labeled{m: map[string]*atomic.Int64{}},
 		upstreamErrors:  labeled{m: map[string]*atomic.Int64{}},
 		statuses:        labeled{m: map[string]*atomic.Int64{}},
+		social:          labeled{m: map[string]*atomic.Int64{}},
 		RequestLatency:  newHistogram(),
 		UpstreamLatency: newHistogram(),
 		gauges:          map[string]func() int64{},
@@ -130,6 +132,11 @@ func (m *Metrics) IncUpstreamError(provider, kind string) {
 	m.upstreamErrors.inc(provider + ":" + kind)
 }
 
+// IncSocialRequest counts a social/multiplayer endpoint hit by route and status.
+func (m *Metrics) IncSocialRequest(route string, status int) {
+	m.social.inc(route + "|" + itoa(int64(status)))
+}
+
 // IncStatus counts a response status code class (2xx, 4xx, ...).
 func (m *Metrics) IncStatus(code int) {
 	m.statuses.inc(itoa(int64(code/100)) + "xx")
@@ -152,6 +159,7 @@ type Snapshot struct {
 	ResponsesByClass     map[string]int64  `json:"responses_total"`
 	FeedbackTotal        map[string]int64  `json:"feedback_total"`
 	FeedbackBySource     map[string]int64  `json:"feedback_by_source"`
+	SocialRequestsTotal  map[string]int64  `json:"social_requests_total"`
 	UpstreamErrorsTotal  map[string]int64  `json:"upstream_errors_total"`
 	RateLimitedTotal     int64             `json:"rate_limited_total"`
 	BudgetExhaustedTotal int64             `json:"budget_exhausted_total"`
@@ -177,6 +185,7 @@ func (m *Metrics) Snapshot() Snapshot {
 		ResponsesByClass:     m.statuses.snapshot(),
 		FeedbackTotal:        m.feedback.snapshot(),
 		FeedbackBySource:     m.sources.snapshot(),
+		SocialRequestsTotal:  m.social.snapshot(),
 		UpstreamErrorsTotal:  m.upstreamErrors.snapshot(),
 		RateLimitedTotal:     m.RateLimitedTotal.Load(),
 		BudgetExhaustedTotal: m.BudgetExhaustedTotal.Load(),

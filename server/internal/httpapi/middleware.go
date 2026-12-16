@@ -280,8 +280,8 @@ func CORS(allowed []string) Middleware {
 			if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
 				if listed {
 					h := w.Header()
-					h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-					h.Set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id")
+					h.Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+					h.Set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id, Authorization")
 					h.Set("Access-Control-Max-Age", "600")
 				}
 				w.WriteHeader(http.StatusNoContent)

@@ -13,6 +13,7 @@ import (
 	"github.com/ADITHYAG73/TeamAGI/server/internal/obs"
 	"github.com/ADITHYAG73/TeamAGI/server/internal/provider"
 	"github.com/ADITHYAG73/TeamAGI/server/internal/ratelimit"
+	"github.com/ADITHYAG73/TeamAGI/server/internal/social"
 )
 
 // Deps are the server's collaborators.
@@ -27,23 +28,28 @@ type Deps struct {
 	Static       fs.FS
 	Version      string
 	Commit       string
+	// Social is the multiplayer service. When nil, an in-memory service is
+	// created (tests and dev convenience); main injects the file-backed one.
+	Social *social.Service
 }
 
 // Server holds handler state.
 type Server struct {
-	cfg          config.Config
-	manifest     *content.Manifest
-	chain        *provider.Chain
-	cacheLen     func() int
-	primaryModel string
-	metrics      *obs.Metrics
-	log          *slog.Logger
-	static       *Static
-	limiter      *ratelimit.KeyedBucket
-	hasher       *obs.Hasher
-	version      string
-	commit       string
-	started      time.Time
+	cfg           config.Config
+	manifest      *content.Manifest
+	chain         *provider.Chain
+	cacheLen      func() int
+	primaryModel  string
+	metrics       *obs.Metrics
+	log           *slog.Logger
+	static        *Static
+	limiter       *ratelimit.KeyedBucket
+	socialLimiter *ratelimit.KeyedBucket
+	social        *social.Service
+	hasher        *obs.Hasher
+	version       string
+	commit        string
+	started       time.Time
 }
 
 // New builds a Server.
@@ -57,20 +63,32 @@ func New(d Deps) *Server {
 	if d.CacheLen == nil {
 		d.CacheLen = func() int { return 0 }
 	}
+	socialSvc := d.Social
+	if socialSvc == nil {
+		// Memory-backed fallback so handlers always have a service; main wires
+		// the FileStore when DATA_DIR is set.
+		svc, err := social.New(social.Options{})
+		if err != nil {
+			panic("httpapi: init in-memory social service: " + err.Error())
+		}
+		socialSvc = svc
+	}
 	return &Server{
-		cfg:          d.Config,
-		manifest:     d.Manifest,
-		chain:        d.Chain,
-		cacheLen:     d.CacheLen,
-		primaryModel: d.PrimaryModel,
-		metrics:      d.Metrics,
-		log:          d.Log,
-		static:       NewStatic(d.Static),
-		limiter:      ratelimit.NewKeyedBucket(d.Config.RateLimitPerMin, d.Config.RateLimitBurst, nil),
-		hasher:       obs.NewHasher(),
-		version:      d.Version,
-		commit:       d.Commit,
-		started:      time.Now(),
+		cfg:           d.Config,
+		manifest:      d.Manifest,
+		chain:         d.Chain,
+		cacheLen:      d.CacheLen,
+		primaryModel:  d.PrimaryModel,
+		metrics:       d.Metrics,
+		log:           d.Log,
+		static:        NewStatic(d.Static),
+		limiter:       ratelimit.NewKeyedBucket(d.Config.RateLimitPerMin, d.Config.RateLimitBurst, nil),
+		socialLimiter: ratelimit.NewKeyedBucket(d.Config.SocialRateLimitPerMin, d.Config.SocialRateLimitBurst, nil),
+		social:        socialSvc,
+		hasher:        obs.NewHasher(),
+		version:       d.Version,
+		commit:        d.Commit,
+		started:       time.Now(),
 	}
 }
 
@@ -94,6 +112,34 @@ func (s *Server) Handler() http.Handler {
 		RateLimit(s.limiter, s.metrics),
 		MaxBytes(MaxBodyBytes),
 	))
+
+	// Social / multiplayer routes (docs/MULTIPLAYER.md §2). Write endpoints
+	// get their own per-IP bucket (never the feedback limiter), origin check
+	// and a 16 KiB body cap. Social metrics wrap every social route.
+	socialWrite := func(h http.HandlerFunc) http.Handler {
+		return Chain(h,
+			OriginCheck(s.cfg.AllowedOrigins, s.cfg.EnforceOrigin, s.log),
+			RateLimit(s.socialLimiter, s.metrics),
+			MaxBytes(MaxSocialBodyBytes),
+			SocialMetrics(s.metrics),
+		)
+	}
+	socialRead := func(h http.HandlerFunc) http.Handler {
+		return Chain(h, SocialMetrics(s.metrics))
+	}
+	mux.Handle("POST /api/players", socialWrite(s.createPlayer))
+	mux.Handle("GET /api/players/me", socialRead(s.getMe))
+	mux.Handle("PATCH /api/players/me", socialWrite(s.patchMe))
+	mux.Handle("DELETE /api/players/me", socialWrite(s.deleteMe))
+	mux.Handle("POST /api/players/me/events", socialWrite(s.postEvent))
+	mux.Handle("POST /api/squads", socialWrite(s.createSquad))
+	mux.Handle("POST /api/squads/join", socialWrite(s.joinSquad))
+	mux.Handle("POST /api/squads/leave", socialWrite(s.leaveSquad))
+	mux.Handle("GET /api/squads/me", socialRead(s.getMySquad))
+	mux.Handle("GET /api/leaderboard", socialRead(s.leaderboard))
+	mux.Handle("GET /share/{playerId}", socialRead(s.shareCard))
+	mux.Handle("GET /share/", socialRead(s.shareNotFound))
+
 	mux.HandleFunc("/api/", s.apiNotFound)
 	mux.HandleFunc("/api", s.apiNotFound)
 	mux.Handle("/", s.static)

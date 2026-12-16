@@ -8,8 +8,11 @@ import type { SessionEvent } from './machine';
 import { bucketMastery, conceptMastery } from './math';
 import { MasteryRow } from './screens/MasteryRow';
 import { canSubmit, initialAnswer, StepBody } from './screens/StepViews';
+import { Badges } from './screens/Badges';
+import { SocialShare } from './screens/SocialShare';
 import { newId, type Store } from './storage';
 import { StretchView } from './StretchView';
+import type { SocialProfile } from './socialStore';
 import type { AttemptRecord, CoachState, FeedbackRequest, FeedbackResponse, Lesson, MisconceptionTag, Session } from './types';
 
 export interface LessonPlayerProps {
@@ -23,6 +26,9 @@ export interface LessonPlayerProps {
   onAttempt: (a: AttemptRecord) => void;
   onExit: () => void;
   onComplete: (lessonId: Lesson['id'], next: 'map' | 'next') => void;
+  /** Opt-in leaderboard profile (for the share card + badges on the complete sheet). */
+  social?: SocialProfile | null;
+  onNeedProfile?: () => void;
 }
 
 const SLOW_MS = 4000;
@@ -177,6 +183,8 @@ export function LessonPlayer(props: LessonPlayerProps) {
         onReview={() => dispatch({ type: 'GOTO', stepIndex: 1 })}
         onStretch={lesson.stretch ? () => setStretchOpen(true) : undefined}
         onDone={(n) => props.onComplete(lesson.id, n)}
+        social={props.social ?? null}
+        onNeedProfile={props.onNeedProfile}
       />
     );
   }
@@ -346,12 +354,16 @@ function LessonComplete({
   onReview,
   onStretch,
   onDone,
+  social,
+  onNeedProfile,
 }: {
   lesson: Lesson;
   attempts: AttemptRecord[];
   onReview: () => void;
   onStretch?: () => void;
   onDone: (n: 'map' | 'next') => void;
+  social: SocialProfile | null;
+  onNeedProfile?: () => void;
 }) {
   const mastery = conceptMastery(attempts, LESSONS);
   const concepts = [...new Set(lesson.steps.flatMap((s) => s.conceptIds))];
@@ -377,6 +389,14 @@ function LessonComplete({
           <button type="button" className="btn secondary wide" onClick={onStretch}>
             Try a harder one
           </button>
+        )}
+        {social && (
+          <div className="lesson-complete-badges">
+            <Badges unlocked={social.player?.badges ?? []} compact />
+          </div>
+        )}
+        {onNeedProfile && (
+          <SocialShare profile={social} onNeedProfile={onNeedProfile} blurb={`I just finished “${lesson.title}” on TeamAGI.`} />
         )}
         <div className="btn-col">
           <button type="button" className="btn primary wide" onClick={() => onDone('next')}>

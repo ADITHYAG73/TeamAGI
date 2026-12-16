@@ -19,6 +19,14 @@ const (
 	CodeProviderError   = "provider_error" // 502
 	CodeTimeout         = "timeout"        // 504
 	CodeInternal        = "internal"       // 500
+
+	// Social / multiplayer codes (docs/MULTIPLAYER.md).
+	CodeHandleTaken    = "handle_taken"    // 409
+	CodeInvalidHandle  = "invalid_handle"  // 400
+	CodeInvalidEvent   = "invalid_event"   // 400
+	CodeSquadNotFound  = "squad_not_found" // 404
+	CodeSquadFull      = "squad_full"      // 409
+	CodeSocialDisabled = "social_disabled" // 503
 )
 
 type errorBody struct {
