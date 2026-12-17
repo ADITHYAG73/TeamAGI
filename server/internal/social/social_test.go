@@ -276,7 +276,7 @@ func TestEventValidation(t *testing.T) {
 			}
 		}
 	}
-	if len(KnownLessons) != 10 || len(SpineLessons) != 5 {
+	if len(KnownLessons) != 11 || len(SpineLessons) != 5 {
 		t.Fatalf("lesson lists: known=%v spine=%v", KnownLessons, SpineLessons)
 	}
 	if _, err := svc.AwardEvent("p_missing", Event{EventID: "e", Kind: KindLessonComplete, Ref: "regression"}); !errors.Is(err, ErrPlayerNotFound) {
@@ -398,7 +398,7 @@ func TestStreakAndBadges(t *testing.T) {
 		mustEvent(t, svc2, id2, Event{EventID: "l-" + l, Kind: KindLessonComplete, Ref: l})
 		mustEvent(t, svc2, id2, Event{EventID: "s-" + l, Kind: KindStretchSolved, Ref: l})
 	}
-	// The first five lessons alone do not finish the journey (client copy: "all ten").
+	// The first five lessons alone do not finish the journey (client copy: "all lessons").
 	if p5, _, _ := svc2.GetMe(id2); containsString(p5.Badges, BadgeSpineComplete) || containsString(p5.Badges, BadgeStretchMaster) {
 		t.Fatalf("journey badges after 5 of %d lessons: %v", TotalLessons, p5.Badges)
 	}

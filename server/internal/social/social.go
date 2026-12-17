@@ -63,12 +63,12 @@ var SpineLessons = []string{"regression", "classification", "neuron", "training"
 
 // DeepLessons are the follow-on lesson ids after the original five, in order.
 // Together with SpineLessons they make up the full curriculum (KnownLessons).
-var DeepLessons = []string{"backprop", "embeddings", "attention", "convolution", "diffusion"}
+var DeepLessons = []string{"backprop", "embeddings", "attention", "convolution", "diffusion", "rag"}
 
 // KnownLessons is every lesson id accepted as an event ref for lesson-scoped
 // event kinds (lesson_complete, stretch_solved, explain_correct). It is also
 // the set spine_complete ("Journey complete") and stretch_master are defined
-// over, matching the client's badge copy ("all ten lessons/stretches").
+// over, matching the client's badge copy ("all lessons/stretches").
 var KnownLessons = append(copyStrings(SpineLessons), DeepLessons...)
 
 // TotalLessons is the number of lessons in the curriculum.

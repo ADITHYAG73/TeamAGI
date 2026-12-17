@@ -12,6 +12,7 @@ export const LESSON_IDS = [
   'attention',
   'convolution',
   'diffusion',
+  'rag',
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -68,6 +69,10 @@ export const MISCONCEPTION_TAGS = [
   'DIFF_REVERSE_ADDS_NOISE',
   'DIFF_SMALLER_MODEL',
   'DIFF_NO_NOISY_TRAINING',
+  // retrieval & RAG
+  'RAG_KEYWORD_SEARCH',
+  'RAG_MODEL_READS_ALL',
+  'RAG_TOP1_ALWAYS_ENOUGH',
 ] as const;
 export type MisconceptionTag = (typeof MISCONCEPTION_TAGS)[number];
 
@@ -95,7 +100,10 @@ export type ConceptId =
   | 'cv.filter'
   | 'cv.feature'
   | 'diff.noise'
-  | 'diff.reverse';
+  | 'diff.reverse'
+  | 'rag.embed'
+  | 'rag.retrieve'
+  | 'rag.ground';
 
 export interface Day {
   day: number;
@@ -135,7 +143,13 @@ export type Visual =
   | { type: 'neuron_stack' }
   | { type: 'loss_compare' }
   | { type: 'token_prompt'; context: string[] }
-  | { type: 'question_bars'; context: string; bars: { token: string; p: number }[] };
+  | { type: 'question_bars'; context: string; bars: { token: string; p: number }[] }
+  | { type: 'backprop_chain' }
+  | { type: 'embed_plane' }
+  | { type: 'attention_dial' }
+  | { type: 'conv_window' }
+  | { type: 'diffusion_grid' }
+  | { type: 'rag_map' };
 
 export interface CodeTest {
   name: string;

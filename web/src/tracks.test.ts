@@ -4,7 +4,8 @@ import { TRACKS, TRACK_BY_ID, trackForLesson, trackLessonIds, unitForLesson } fr
 import { LESSON_IDS, type LessonId } from './types';
 
 describe('curriculum tracks', () => {
-  it('four tracks cover all ten lessons exactly once', () => {
+  it('four tracks cover all eleven lessons exactly once', () => {
+    expect(LESSON_IDS).toHaveLength(11);
     expect(TRACKS).toHaveLength(4);
     const all = TRACKS.flatMap(trackLessonIds);
     expect(all).toHaveLength(LESSON_IDS.length);
@@ -16,6 +17,10 @@ describe('curriculum tracks', () => {
       expect(unitForLesson(id)?.lessonIds).toContain(id);
     }
     expect(TRACK_BY_ID.nlp.title).toContain('Language');
+    // Retrieval (vector databases & RAG) follows attention in the language track.
+    const nlpUnits = TRACK_BY_ID.nlp.units.map((u) => u.id);
+    expect(nlpUnits.indexOf('retrieval')).toBe(nlpUnits.indexOf('attention') + 1);
+    expect(unitForLesson('rag')?.id).toBe('retrieval');
     expect(TRACK_BY_ID['computer-vision'].title).toContain('Vision');
   });
 

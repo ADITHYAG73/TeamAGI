@@ -13,10 +13,10 @@ const step = (id: string) => {
 const DEMO = "Yes, 26 is above the line, so it's a cold day and nobody will buy lemonade.";
 
 describe('content integrity', () => {
-  it('10 lessons × 4 steps, unique ids, Hook → Explore → Check/Explain → Code', () => {
-    expect(LESSONS).toHaveLength(10);
+  it('11 lessons × 4 steps, unique ids, Hook → Explore → Check/Explain → Code', () => {
+    expect(LESSONS).toHaveLength(11);
     const ids = LESSONS.flatMap((l) => l.steps.map((s) => s.id));
-    expect(new Set(ids).size).toBe(40);
+    expect(new Set(ids).size).toBe(44);
     for (const l of LESSONS) {
       expect(l.steps).toHaveLength(4);
       expect(l.steps.map((s) => s.kind)).toEqual(['hook', 'explore', l.steps[2].kind, 'code']);

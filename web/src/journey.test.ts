@@ -35,11 +35,11 @@ function attemptsFor(lessonIds: LessonId[], wrongStepIds: string | string[] = []
 const ALL: LessonId[] = LESSONS.map((l) => l.id);
 
 describe('journey summary', () => {
-  it('full journey with one imperfect lesson: states 9/10 solid and never overclaims', () => {
+  it('full journey with one imperfect lesson: states 10/11 solid and never overclaims', () => {
     const attempts = attemptsFor(ALL, ['next-token.explain', 'next-token.code']);
     const text = buildJourneySummary(ALL, attempts);
-    expect(text).toContain('I just finished the TeamAGI journey: all 10 lessons across 4 tracks.');
-    expect(text).toContain('9/10 lessons solid.');
+    expect(text).toContain('I just finished the TeamAGI journey: all 11 lessons across 4 tracks.');
+    expect(text).toContain('10/11 lessons solid.');
     expect(text).toContain('The Line — Solid');
     expect(text).toContain('Next Token — Getting it');
     expect(text).not.toContain('Next Token — Solid');
@@ -50,7 +50,7 @@ describe('journey summary', () => {
     const attempts = attemptsFor(['regression']);
     const text = buildJourneySummary(['regression'], attempts);
     expect(text).toContain("I'm working through the TeamAGI journey");
-    expect(text).toContain('1/10 lessons done · 1/10 lessons solid.');
+    expect(text).toContain('1/11 lessons done · 1/11 lessons solid.');
     expect(text).toContain('The Line — Solid');
     expect(text).not.toContain('The Boundary');
     expect(text).not.toContain('Next Token');
@@ -59,7 +59,7 @@ describe('journey summary', () => {
   it('no completed lessons: no mastery claims at all', () => {
     const text = buildJourneySummary([], []);
     expect(text).toContain("I'm starting the TeamAGI journey");
-    expect(text).toContain('10 lessons');
+    expect(text).toContain('11 lessons');
     expect(text).not.toContain('Mastery:');
     expect(text).not.toContain('solid');
     expect(text.toLowerCase()).not.toContain('spine');
@@ -72,7 +72,7 @@ describe('journey summary', () => {
     expect(buildJourneySummary(['regression'], wrong)).not.toContain('Stretch');
     const right = [...base, rec('regression', stretchId, 'correct', ['reg.fit', 'reg.error'])];
     const text = buildJourneySummary(['regression'], right);
-    expect(text).toContain('Stretch challenges solved: 1/10.');
+    expect(text).toContain('Stretch challenges solved: 1/11.');
     expect(lessonProgress(['regression'], right)[0].stretchPassed).toBe(true);
     expect(lessonProgress(['regression'], wrong)[0].stretchPassed).toBe(false);
   });

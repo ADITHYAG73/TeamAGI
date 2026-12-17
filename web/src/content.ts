@@ -1,4 +1,4 @@
-// Content pack: the lemonade-10 dataset and the ten-lesson modular curriculum.
+// Content pack: the lemonade-10 dataset and the eleven-lesson modular curriculum.
 // Data only — no functions, no JSX. Evaluation lives in evaluator.ts.
 import type { Day, Lesson, LessonId, MisconceptionTag } from './types';
 
@@ -192,6 +192,16 @@ export const FALLBACK_FEEDBACK: Record<MisconceptionTag, { text: string; quoted?
   DIFF_NO_NOISY_TRAINING: {
     text: 'Training is all about noisy images: a clean image has noise added at a known level, and the model learns to predict that noise. Without noisy training examples there would be no denoiser to run.',
   },
+  // retrieval & RAG
+  RAG_KEYWORD_SEARCH: {
+    text: 'Retrieval is not keyword matching. Each chunk is stored as an embedding, and the query is matched by direction (cosine similarity) — which is why "I forgot my login" finds "Reset via Settings › Security" even though they share no words.',
+  },
+  RAG_MODEL_READS_ALL: {
+    text: 'The model does not read the whole database on every question — that would be slow, costly and easy to lose in. Retrieval fetches only the top-k chunks by embedding similarity and puts just those in the context.',
+  },
+  RAG_TOP1_ALWAYS_ENOUGH: {
+    text: 'One chunk is rarely enough. A good answer often needs two or three pieces (where to go and what the rule is), so retrieval passes the top-k chunks — but too large a k adds irrelevant context that can distract the model.',
+  },
 };
 
 /** Human-readable names for misconception chips. */
@@ -248,6 +258,10 @@ export const MISCONCEPTION_LABELS: Record<MisconceptionTag, string> = {
   DIFF_REVERSE_ADDS_NOISE: 'Reverse removes noise',
   DIFF_SMALLER_MODEL: 'Many steps ≠ smaller model',
   DIFF_NO_NOISY_TRAINING: 'Training uses noisy images',
+  // retrieval & RAG
+  RAG_KEYWORD_SEARCH: 'Embeddings, not keywords',
+  RAG_MODEL_READS_ALL: 'Retrieve, do not read everything',
+  RAG_TOP1_ALWAYS_ENOUGH: 'Top-1 is rarely enough',
 };
 
 export const CONCEPT_LABELS: Record<string, string> = {
@@ -271,6 +285,9 @@ export const CONCEPT_LABELS: Record<string, string> = {
   'cv.feature': 'Feature maps',
   'diff.noise': 'Adding noise',
   'diff.reverse': 'Reverse denoising',
+  'rag.embed': 'Embedding chunks & queries',
+  'rag.retrieve': 'Top-k retrieval by similarity',
+  'rag.ground': 'Grounded answers & citations',
 };
 
 // ------------------------------------------------------------------ lessons
@@ -1285,15 +1302,16 @@ def softmax_temperature(logits, temperature):
         id: 'backprop.explore',
         kind: 'explore',
         title: 'Follow the chain',
-        prompt: 'A tiny network: z = w·x, a = sigmoid(z), loss = (a − y)². With x = 2, w = 0.5, y = 1: z = 1, a ≈ 0.731, dL/da = 2(a − y) ≈ −0.538, and da/dz = a(1 − a) ≈ 0.197. What is dL/dw, and which way should w move?',
+        prompt: 'A tiny network: z = w·x, a = sigmoid(z), loss = (a − y)² with x = 2, y = 1. Set w = 0.5 in the visual: z = 1, a ≈ 0.731, dL/da = 2(a − y) ≈ −0.538, da/dz = a(1 − a) ≈ 0.197, dz/dw = x = 2. What is dL/dw, and what does one gradient step do to w?',
         conceptIds: ['nn.chain'],
         interaction: {
           type: 'pick_one',
+          visual: { type: 'backprop_chain' },
           options: [
             {
               id: 'a',
-              label: 'dL/dw ≈ −0.21, so increase w to lower the loss.',
-              reply: 'Right: multiply the three links, −0.538 × 0.197 × 2 ≈ −0.21. A negative gradient means a small increase in w lowers the loss.',
+              label: 'dL/dw ≈ −0.21, so one gradient step (w ← w − η·dL/dw) increases w.',
+              reply: 'Right: multiply the three links, −0.538 × 0.197 × 2 ≈ −0.21. The gradient is negative, so stepping against it means going up in w — press Apply step and watch the marker slide right.',
             },
             {
               id: 'b',
@@ -1510,30 +1528,37 @@ def softmax_temperature(logits, temperature):
         id: 'embeddings.explore',
         kind: 'explore',
         title: 'Measure the angle',
-        prompt: 'Take two-dimensional embeddings: king = [0.8, 0.6], queen = [0.7, 0.7], banana = [−0.9, 0.1]. Cosine similarity is the dot product divided by the product of the lengths. Which comparison is right?',
+        prompt: 'Two-dimensional embeddings: king = [0.8, 0.6], queen = [0.7, 0.7], banana = [−0.9, 0.1]. Cosine similarity is the dot product divided by the product of the lengths. Drag the tips or press ×2 length, then pick the true statement.',
         conceptIds: ['emb.cosine', 'emb.vector'],
         interaction: {
           type: 'pick_one',
+          visual: { type: 'embed_plane' },
           options: [
             {
               id: 'a',
-              label: 'cos(king, queen) ≈ 0.99 and cos(king, banana) ≈ −0.73 — queen is much closer.',
-              reply: 'Right: king·queen = 0.98, |king| = 1, |queen| ≈ 0.99, so cos ≈ 0.99. king·banana = −0.66, giving cos ≈ −0.73: opposite directions.',
+              label: 'cos(king, queen) ≈ 0.99 and cos(king, banana) ≈ −0.73; doubling queen to [1.4, 1.4] leaves its cosine with king at 0.99.',
+              reply: 'Right: king·queen = 0.98, |king| = 1, |queen| ≈ 0.99, so cos ≈ 0.99. king·banana = −0.66 gives cos ≈ −0.73: opposite directions. Doubling a vector doubles both dot product and length, so the cosine is unchanged.',
             },
             {
               id: 'b',
+              label: 'Doubling queen to [1.4, 1.4] pushes cos(king, queen) closer to 1, because the vector is now bigger.',
+              tag: 'EMB_LENGTH_MEANS_SIMILAR',
+              reply: 'Length only says how big a vector is. Press ×2 length: the dot product doubles and ‖b‖ doubles, so the cosine stays 0.990 — cosine compares direction, not size.',
+            },
+            {
+              id: 'c',
               label: 'They are equally close because both vectors have length about 1.',
               tag: 'EMB_IGNORE_DIRECTION',
               reply: 'Length only says how big a vector is. Cosine similarity divides the lengths out and compares direction, which is where meaning lives.',
             },
             {
-              id: 'c',
+              id: 'd',
               label: 'You cannot compare them until you know what each axis means.',
               tag: 'EMB_AXES_MEANING',
               reply: 'Individual axes rarely have clean labels. Similarity is measured geometrically across all dimensions at once.',
             },
             {
-              id: 'd',
+              id: 'e',
               label: 'Only the first number matters: king starts with 0.8 and queen with 0.7, so they are close.',
               tag: 'EMB_SINGLE_NUMBER',
               reply: 'No single coordinate carries the meaning. Use the whole vector: dot product over every dimension, divided by both lengths.',
@@ -1541,8 +1566,8 @@ def softmax_temperature(logits, temperature):
           ],
         },
         rubric: { type: 'choice', correct: 'a' },
-        hints: ['king·queen = 0.8×0.7 + 0.6×0.7. Divide by |king|·|queen|.', 'A negative dot product means the vectors point in opposite directions.'],
-        misconceptions: ['EMB_IGNORE_DIRECTION', 'EMB_AXES_MEANING', 'EMB_SINGLE_NUMBER'],
+        hints: ['king·queen = 0.8×0.7 + 0.6×0.7. Divide by |king|·|queen|.', 'A negative dot product means the vectors point in opposite directions; press ×2 length and watch the cosine stay put.'],
+        misconceptions: ['EMB_LENGTH_MEANS_SIMILAR', 'EMB_IGNORE_DIRECTION', 'EMB_AXES_MEANING', 'EMB_SINGLE_NUMBER'],
         feedback: {
           correct: 'Cosine turns "points the same way" into a number between −1 and 1.',
           partial: '',
@@ -1730,15 +1755,16 @@ def cosine_similarity(a, b):
         id: 'attention.explore',
         kind: 'explore',
         title: 'Weigh the keys',
-        prompt: 'An attention head scores words with dot products. Query for "it": q = [1, 0]. Keys: animal = [1, 0.2], street = [0, 1], tired = [0.1, 0.9]. Scores q·k are 1.0, 0.0, 0.1; after softmax the weights are about 0.56, 0.21, 0.23. Which statement is right?',
+        prompt: 'An attention head scores words with dot products. Drag the query on the pad to q = [1, 0]. Keys: animal = [1, 0.2], street = [0, 1], tired = [0.1, 0.9]. Scores q·k are 1.0, 0.0, 0.1; after softmax (T = 1) the weights are 0.5636, 0.2073, 0.2291 — summing to 1.000. Which statement is right?',
         conceptIds: ['att.weights'],
         interaction: {
           type: 'pick_one',
+          visual: { type: 'attention_dial' },
           options: [
             {
               id: 'a',
-              label: '"animal" gets the largest weight (≈ 0.56) because its key aligns most with the query.',
-              reply: 'Right: animal·q = 1.0 is the highest score, so softmax gives it the largest share of the attention.',
+              label: '"animal" gets the largest weight (≈ 0.56) because its key aligns most with the query — yet the other keys still keep 0.21 and 0.23.',
+              reply: 'Right: animal·q = 1.0 is the highest score, so softmax gives it the largest share of the attention (0.5636). The others are not zero: 0.2073 and 0.2291, summing to 1.',
             },
             {
               id: 'b',
@@ -1971,15 +1997,16 @@ def attention_weights(query, keys):
         id: 'convolution.explore',
         kind: 'explore',
         title: 'Convolve by hand',
-        prompt: 'A 3×3 brightness patch is multiplied element-by-element with a 2×2 filter and summed. Top-left 2×2 patch under the filter: [[1, 2], [4, 5]]. Filter: [[1, 0], [0, −1]]. What is the output at the top-left position, and what does the filter detect?',
+        prompt: 'A 3×3 brightness image [[1, 2, 3], [4, 5, 6], [7, 8, 9]] is multiplied element-by-element with a 2×2 filter and summed. Move the window to the top-left position (it starts there): the patch is [[1, 2], [4, 5]] and the diagonal filter is [[1, 0], [0, −1]]. What is the output at the top-left position, and what does the filter detect?',
         conceptIds: ['cv.filter', 'cv.feature'],
         interaction: {
           type: 'pick_one',
+          visual: { type: 'conv_window' },
           options: [
             {
               id: 'a',
               label: '−4 — the filter responds to brightness falling from top-left to bottom-right (a diagonal edge).',
-              reply: 'Right: 1×1 + 2×0 + 4×0 + 5×(−1) = 1 − 5 = −4. The filter compares the top-left pixel with the bottom-right one.',
+              reply: 'Right: 1×1 + 2×0 + 4×0 + 5×(−1) = 1 − 5 = −4, the running sum shown in the visual. The filter compares the top-left pixel with the bottom-right one — and because the same filter slides everywhere, all four outputs are −4.',
             },
             {
               id: 'b',
@@ -2210,15 +2237,16 @@ def attention_weights(query, keys):
         id: 'diffusion.explore',
         kind: 'explore',
         title: 'Forward vs reverse',
-        prompt: 'Forward: take a real image x₀ and add a fixed amount of Gaussian noise at each step, xₜ = √ᾱₜ·x₀ + √(1−ᾱₜ)·ε, until x_T is pure noise. Reverse: start from pure noise and apply the learned denoiser many times. Why is generation iterative?',
+        prompt: 'Forward: take a real image x₀ and mix in noise, x_t = √α·x₀ + √(1−α)·ε, until α = 0 gives pure noise (drag α or press Add noise). Reverse: start from pure noise and apply the learned denoiser many times (press Denoise). Why is generation iterative?',
         conceptIds: ['diff.noise', 'diff.reverse'],
         interaction: {
           type: 'pick_one',
+          visual: { type: 'diffusion_grid' },
           options: [
             {
               id: 'a',
               label: 'Each reverse step removes only a little noise; repeating the small denoising step turns static into a coherent image.',
-              reply: 'Exactly. Every step solves an easy subproblem — remove a bit of noise — and together they build the image.',
+              reply: 'Exactly. Every step solves an easy subproblem — remove a bit of noise — and together they build the image, just as the Denoise button steps α from 0 to 1.',
             },
             {
               id: 'b',
@@ -2384,6 +2412,261 @@ def forward_noise(image, noise, alpha):
       coach: false,
       explanation:
         'Classifier-free guidance steers each denoising step along the direction from the unconditional prediction to the conditional one. A guidance scale above 1 amplifies that direction, making the output match the prompt more strongly; too high and images can look oversaturated or less diverse.',
+    },
+  },
+  {
+    id: 'rag',
+    number: 11,
+    title: 'Retrieval & RAG',
+    concept: 'Vector databases',
+    summary: 'Store meaning as vectors, retrieve the best chunks, and ground the answer in them.',
+    aha: 'RAG = embed every chunk, retrieve the top-k most similar ones to the question, and hand them to the model as context so the answer is grounded in real text you can cite.',
+    steps: [
+      {
+        id: 'rag.hook',
+        kind: 'hook',
+        title: 'How does a chatbot read the docs?',
+        prompt: 'A company wants its chatbot to answer questions about its own help centre. The docs are too long to paste into every prompt and change every week. What does RAG (retrieval-augmented generation) do?',
+        conceptIds: ['rag.retrieve', 'rag.ground'],
+        interaction: {
+          type: 'pick_one',
+          options: [
+            {
+              id: 'a',
+              label: 'On every question the model reads the entire document database from start to finish.',
+              tag: 'RAG_MODEL_READS_ALL',
+              reply: 'Reading everything on every question would be slow, costly and easy to lose in. RAG retrieves only the few chunks most similar to the question and puts those in the context.',
+            },
+            {
+              id: 'b',
+              label: 'Before answering, it embeds the question, retrieves the most similar chunks from a vector database, and puts them in the model\'s context to ground the answer.',
+              reply: 'Yes. Retrieval finds the relevant chunks by embedding similarity; generation answers from those chunks and can cite them.',
+            },
+            {
+              id: 'c',
+              label: 'It searches the docs for chunks that contain the exact keywords from the question.',
+              tag: 'RAG_KEYWORD_SEARCH',
+              reply: 'Keyword search misses paraphrases. Embedding retrieval matches meaning: "I forgot my login" can find "Reset via Settings › Security" with no shared words.',
+            },
+            {
+              id: 'd',
+              label: 'It fine-tunes the model on the documents so the knowledge is stored in the weights.',
+              reply: 'Fine-tuning bakes knowledge into weights, which goes stale and cannot cite sources. RAG keeps the documents outside the model, so they stay fresh and every answer can point to its evidence.',
+            },
+          ],
+        },
+        rubric: { type: 'choice', correct: 'b' },
+        hints: ['Think about a library: you do not read every book — you look up the few pages that answer the question.', 'What does the "R" in RAG stand for, and where does the retrieved text go?'],
+        misconceptions: ['RAG_MODEL_READS_ALL', 'RAG_KEYWORD_SEARCH'],
+        feedback: {
+          correct: 'Now see retrieval happen on the embedding map.',
+          partial: '',
+          incorrect: 'RAG retrieves a few relevant chunks by embedding similarity and gives them to the model as context.',
+        },
+        coach: false,
+      },
+      {
+        id: 'rag.explore',
+        kind: 'explore',
+        title: 'Match meaning, not words',
+        prompt: 'On the map, press the preset query “I forgot my login”. It shares no words with “Reset via Settings › Security” (chunk C1), yet C1 ranks #1 with cosine ≈ 0.99. Drag the query around and try other presets. Why did a word-free match win?',
+        conceptIds: ['rag.embed', 'rag.retrieve'],
+        interaction: {
+          type: 'pick_one',
+          visual: { type: 'rag_map' },
+          options: [
+            {
+              id: 'a',
+              label: 'Embeddings put texts with the same meaning near each other, so retrieval scores similarity by direction (cosine) — not by shared words.',
+              reply: 'Right: the query and C1 point in almost the same direction, so cosine ≈ 0.99. A keyword search would have missed it because no words overlap.',
+            },
+            {
+              id: 'b',
+              label: 'The retriever fell back to keyword matching and matched the word "login" inside C1.',
+              tag: 'RAG_KEYWORD_SEARCH',
+              reply: 'C1 is "Reset via Settings › Security" — it contains neither "forgot" nor "login". The match came from the embedding vectors, not shared words.',
+            },
+            {
+              id: 'c',
+              label: 'C1 ranked first only because it is listed first in the database.',
+              tag: 'RAG_MODEL_READS_ALL',
+              reply: 'Order comes from the cosine score, not storage order. Drag the query toward "Refund policy" and watch C3 climb to #1.',
+            },
+            {
+              id: 'd',
+              label: 'The model read every chunk and chose the best one.',
+              tag: 'RAG_MODEL_READS_ALL',
+              reply: 'The retriever picks the top-k by similarity before the model sees anything; the model only reads those k chunks in the context.',
+            },
+          ],
+        },
+        rubric: { type: 'choice', correct: 'a' },
+        hints: ['Compare the directions of the query vector and each chunk vector, not their text.', 'Cosine similarity = dot / (‖a‖·‖b‖); larger means the vectors point more nearly the same way.'],
+        misconceptions: ['RAG_KEYWORD_SEARCH', 'RAG_MODEL_READS_ALL'],
+        feedback: {
+          correct: 'Retrieval is a similarity search in embedding space — meaning, not spelling.',
+          partial: '',
+          incorrect: 'The query and chunk are compared as vectors by cosine similarity, so texts with the same meaning match even with no shared words.',
+        },
+        coach: false,
+      },
+      {
+        id: 'rag.check',
+        kind: 'check',
+        title: 'How many chunks?',
+        prompt: 'The retriever passes the top-k chunks (k = 3 in the map) into the context sent to the model. What is the trade-off in choosing k?',
+        conceptIds: ['rag.retrieve', 'rag.ground'],
+        interaction: {
+          type: 'pick_one',
+          options: [
+            {
+              id: 'a',
+              label: 'Too small a k can miss a piece of evidence the answer needs; too large a k adds irrelevant chunks that distract the model and cost tokens.',
+              reply: 'Exactly. With k = 1 the answer may lack the second detail; with k = 4 the shipping chunk sneaks in. Good RAG picks a k that covers the evidence without flooding the context.',
+            },
+            {
+              id: 'b',
+              label: 'k = 1 is always best, because the single most similar chunk is the only one that matters.',
+              tag: 'RAG_TOP1_ALWAYS_ENOUGH',
+              reply: 'One chunk is rarely enough: the answer here needs both where to go (C1) and the password rule (C2). Retrieval passes several chunks so the model can combine them.',
+            },
+            {
+              id: 'c',
+              label: 'k should be every chunk in the database, so the model has all the facts.',
+              tag: 'RAG_MODEL_READS_ALL',
+              reply: 'Passing everything defeats retrieval: it is slow, expensive, and irrelevant chunks crowd out the useful ones. Retrieval exists to narrow the context to what is likely relevant.',
+            },
+            {
+              id: 'd',
+              label: 'k only changes how fast the database is queried; it has no effect on the answer.',
+              tag: 'RAG_TOP1_ALWAYS_ENOUGH',
+              reply: 'k decides which evidence reaches the model. Change k in the map from 1 to 4 and watch the context box and the cited answer change.',
+            },
+          ],
+        },
+        rubric: { type: 'choice', correct: 'a' },
+        hints: ['Look at the context box in the map when k = 1 versus k = 4.', 'What does the model lose if the needed chunk is not in the top-k? What does it lose if unrelated chunks are?'],
+        misconceptions: ['RAG_TOP1_ALWAYS_ENOUGH', 'RAG_MODEL_READS_ALL'],
+        feedback: {
+          correct: 'Right: k balances recall (enough evidence) against noise and cost.',
+          partial: '',
+          incorrect: 'k trades missing evidence against irrelevant context — too few chunks miss facts, too many distract the model.',
+        },
+        coach: false,
+      },
+      {
+        id: 'rag.code',
+        kind: 'code',
+        title: 'Code top-k retrieval',
+        prompt: 'Write `retrieve(query_vec, chunk_vecs, k)` that returns the indices of the `k` chunks most similar to `query_vec`, best match first, using cosine similarity (a helper is already written).',
+        conceptIds: ['rag.retrieve', 'rag.embed'],
+        interaction: {
+          type: 'code',
+          language: 'python',
+          pseudocode: [
+            'Score every chunk: score = cosine(query_vec, chunk_vecs[i]) together with its index i.',
+            'Sort the (score, index) pairs by score, highest first.',
+            'Return the indices of the first k pairs as a list.',
+          ],
+          starter: `import math
+
+def cosine(a, b):
+    """Return the cosine similarity between vectors a and b."""
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    if na == 0.0 or nb == 0.0:
+        return 0.0
+    return dot / (na * nb)
+
+def retrieve(query_vec, chunk_vecs, k):
+    """Return the indices of the k chunks most similar to query_vec, best first."""
+    # Fill in: score every chunk with cosine(), sort highest first, return the first k indices
+    return []`,
+          tests: [
+            {
+              name: 'the most similar chunk comes first',
+              code: 'assert retrieve([1, 0], [[0, 1], [1, 0], [0.7, 0.7]], 1) == [1]',
+            },
+            {
+              name: 'returns k indices in descending similarity',
+              code: 'r = retrieve([0.8, 0.6], [[-0.9, 0.1], [0.7, 0.7], [0.8, 0.6]], 2)\nassert r == [2, 1]',
+            },
+            {
+              name: 'k larger than the number of chunks returns them all',
+              code: 'r = retrieve([1, 0], [[1, 0], [0, 1]], 5)\nassert sorted(r) == [0, 1] and r[0] == 0',
+            },
+          ],
+          solution: `import math
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    if na == 0.0 or nb == 0.0:
+        return 0.0
+    return dot / (na * nb)
+
+def retrieve(query_vec, chunk_vecs, k):
+    scored = [(cosine(query_vec, chunk), i) for i, chunk in enumerate(chunk_vecs)]
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [i for _, i in scored[:k]]`,
+        },
+        rubric: { type: 'tests' },
+        hints: ['Build a list of pairs: `[(cosine(query_vec, c), i) for i, c in enumerate(chunk_vecs)]`.', 'Sort with `scored.sort(key=lambda pair: pair[0], reverse=True)` and return `[i for _, i in scored[:k]]`.'],
+        misconceptions: ['RAG_KEYWORD_SEARCH', 'RAG_TOP1_ALWAYS_ENOUGH'],
+        feedback: {
+          correct: 'That is a vector-database query in miniature: score by cosine, sort, keep the top k.',
+          partial: 'Some tests pass. Check that you sort by score descending and return indices (not vectors).',
+          incorrect: 'Score each chunk with cosine(query_vec, chunk), sort the (score, index) pairs highest first, and return the first k indices.',
+        },
+        coach: false,
+      },
+    ],
+    stretch: {
+      id: 'rag.stretch',
+      kind: 'check',
+      title: 'Why chunk at all?',
+      prompt: 'A help centre has long articles. Instead of embedding each whole article as one vector, RAG splits each article into small chunks (a few sentences each) and embeds every chunk. Why?',
+      conceptIds: ['rag.embed', 'rag.retrieve'],
+      interaction: {
+        type: 'pick_one',
+        options: [
+          {
+            id: 'a',
+            label: 'One vector per article blurs many topics together; small chunks give sharper matches and let the context hold just the relevant passage.',
+            reply: 'Exactly. Chunking keeps each embedding focused on one idea, so the top-k hits are precise and fit the context window.',
+          },
+          {
+            id: 'b',
+            label: 'Because embeddings can only represent a few sentences at a time and fail on longer text.',
+            reply: 'Embedding models can embed long text — the problem is that a long vector averages many topics, so it matches everything weakly.',
+          },
+          {
+            id: 'c',
+            label: 'So the retriever can search for exact keywords inside each chunk.',
+            tag: 'RAG_KEYWORD_SEARCH',
+            reply: 'Chunking is not about keyword search. Each chunk is still matched by embedding similarity; smaller chunks simply have sharper, single-topic vectors.',
+          },
+          {
+            id: 'd',
+            label: 'So the model reads every chunk and picks the answer itself.',
+            tag: 'RAG_MODEL_READS_ALL',
+            reply: 'The retriever picks the top-k chunks by similarity; the model only reads those few in its context.',
+          },
+        ],
+      },
+      rubric: { type: 'choice', correct: 'a' },
+      hints: ['Think about what a single vector for a 2,000-word article has to summarise.', 'What happens to a similarity score when the vector averages ten different topics?'],
+      misconceptions: ['RAG_KEYWORD_SEARCH', 'RAG_MODEL_READS_ALL'],
+      feedback: {
+        correct: 'Right: smaller chunks mean sharper embeddings, more precise retrieval and a cleaner context.',
+        partial: '',
+        incorrect: 'A whole-article vector averages many topics; small chunks keep each vector focused so top-k retrieval is precise.',
+      },
+      coach: false,
+      explanation:
+        'An embedding compresses its text into one direction. A long article about passwords, refunds and shipping averages those topics, so its vector points only loosely toward any single question. Chunking gives each passage its own focused vector: cosine similarity is sharper, the top-k hits are more precise, and only the relevant passages fit in the context window.',
     },
   },
 ];

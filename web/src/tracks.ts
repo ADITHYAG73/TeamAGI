@@ -1,4 +1,4 @@
-// Curriculum tracks: four modular paths over the ten lessons.
+// Curriculum tracks: four modular paths over the eleven lessons.
 // Data + lookup helpers only — screens render these; content.ts holds the lessons themselves.
 import type { LessonId, Track, TrackId, Unit } from './types';
 
@@ -48,7 +48,7 @@ export const TRACKS: Track[] = [
     title: 'Generative AI · Language',
     tagline: 'How machines turn words into tokens, vectors and context.',
     description:
-      'The generative side of AI for language: generate one token at a time, represent meaning as vectors, and let attention weigh which words in the context matter most.',
+      'The generative side of AI for language: generate one token at a time, represent meaning as vectors, let attention weigh which words in the context matter most, and retrieve the right chunks with RAG.',
     icon: 'language',
     accent: 'blue',
     units: [
@@ -69,6 +69,12 @@ export const TRACKS: Track[] = [
         title: 'Attention',
         description: 'Attention weights, queries/keys/values, and why a token\'s meaning depends on its context.',
         lessonIds: ['attention'],
+      },
+      {
+        id: 'retrieval',
+        title: 'Retrieval',
+        description: 'Vector databases and RAG: embed text as vectors, retrieve the top-k most similar chunks, and ground the model\'s answer in them.',
+        lessonIds: ['rag'],
       },
     ],
   },

@@ -21,7 +21,7 @@ describe('inline code in lesson copy', () => {
 
   it('renders every code-step prompt without literal backticks', () => {
     const prompts = LESSONS.flatMap((l) => l.steps.filter((s) => s.kind === 'code').map((s) => s.prompt));
-    expect(prompts.length).toBe(10);
+    expect(prompts.length).toBe(11);
     for (const p of prompts) {
       const html = renderToStaticMarkup(<InlineCode text={p} />);
       expect(html).not.toContain('`');

@@ -37,6 +37,7 @@ export function tapFeedback(): void {
   haptic('tap');
 }
 import { LossCurve, LossSurface, ProbabilityBars, TokenStrip, type HalfPlane } from '../visuals';
+import { AttentionDial, BackpropChain, ConvWindow, DiffusionGrid, EmbedPlane, RagMap } from '../advancedVisuals';
 
 // ------------------------------------------------------------------ initial answers
 
@@ -200,6 +201,18 @@ export function VisualView({ visual, carried, showBoundary }: { visual: Visual; 
           <ProbabilityBars ariaLabel={`Next-token bars after "${visual.context}"`} items={visual.bars} />
         </div>
       );
+    case 'backprop_chain':
+      return <BackpropChain />;
+    case 'embed_plane':
+      return <EmbedPlane />;
+    case 'attention_dial':
+      return <AttentionDial />;
+    case 'conv_window':
+      return <ConvWindow />;
+    case 'diffusion_grid':
+      return <DiffusionGrid />;
+    case 'rag_map':
+      return <RagMap />;
   }
 }
 
