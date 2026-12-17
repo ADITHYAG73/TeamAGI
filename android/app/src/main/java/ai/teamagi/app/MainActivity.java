@@ -54,6 +54,8 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private View errorView;
+    private static int insetTopPx = 0;
+    private static int insetBottomPx = 0;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -111,11 +113,13 @@ public class MainActivity extends Activity {
                 @Override
                 @SuppressWarnings("deprecation")
                 public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    insetTopPx = insets.getSystemWindowInsetTop();
+                    insetBottomPx = insets.getSystemWindowInsetBottom();
                     v.setPadding(
                             insets.getSystemWindowInsetLeft(),
-                            insets.getSystemWindowInsetTop(),
+                            insetTopPx,
                             insets.getSystemWindowInsetRight(),
-                            insets.getSystemWindowInsetBottom());
+                            insetBottomPx);
                     return insets.consumeSystemWindowInsets();
                 }
             });
@@ -146,6 +150,8 @@ public class MainActivity extends Activity {
                             WindowInsets.Type.systemBars()
                                     | WindowInsets.Type.displayCutout()
                                     | WindowInsets.Type.ime());
+                    insetTopPx = bars.top;
+                    insetBottomPx = bars.bottom;
                     v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                     return WindowInsets.CONSUMED;
                 }
@@ -286,6 +292,20 @@ public class MainActivity extends Activity {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             hideError();
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            // Android WebView does not expose env(safe-area-inset-*) reliably. Push the real
+            // system-bar insets into the page's CSS variables so sticky bottom bars clear the
+            // navigation bar on every Android version.
+            float density = getResources().getDisplayMetrics().density;
+            if (density <= 0) density = 1f;
+            String js = "(function(){var s=document.documentElement.style;"
+                    + "s.setProperty('--safe-t','" + (insetTopPx / density) + "px');"
+                    + "s.setProperty('--safe-b','" + (insetBottomPx / density) + "px');})()";
+            view.evaluateJavascript(js, null);
         }
 
         @Override
