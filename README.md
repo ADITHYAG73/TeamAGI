@@ -1,6 +1,6 @@
 # TeamAGI
 
-**Learn machine learning by doing it.** Ten interactive lessons across four tracks — from dragging a line of best fit to backpropagation, attention, convolutions and diffusion — each with a real Python code lab and a Coach that responds to what you actually wrote.
+**Learn machine learning by doing it.** Eleven interactive lessons across four tracks — from dragging a line of best fit to backpropagation, embeddings, attention, retrieval-augmented generation (RAG), convolutions and diffusion — each with a real Python code lab and a Coach that responds to what you actually wrote.
 
 Built for the **Fireworks Ultra-fast Buildathon** (Dec 14–20, 2026), **Indie track**.
 
@@ -23,7 +23,7 @@ make dev
 open http://127.0.0.1:8080
 ```
 
-`make dev` builds the PWA, embeds it into the Go binary, and runs with the default **`PROVIDER=auto`**, which resolves to the **stub provider** when no key is configured — no API key needed, fully offline-capable. All ten lessons, every interactive canvas, the in-browser Python code labs (after Python loads once from CDN — see Known limitations), deterministic grading and progress persistence work this way. Only the Coach's personalised wording needs a model.
+`make dev` builds the PWA, embeds it into the Go binary, and runs with the default **`PROVIDER=auto`**, which resolves to the **stub provider** when no key is configured — no API key needed, fully offline-capable. All eleven lessons, every interactive canvas, the in-browser Python code labs (after Python loads once from CDN — see Known limitations), deterministic grading and progress persistence work this way. Only the Coach's personalised wording needs a model.
 
 ### Run with a live model
 
@@ -45,11 +45,18 @@ Optional multiplayer env vars (defaults shown): `SOCIAL_ENABLED=true`, `DATA_DIR
 
 ## What it does
 
-- **Four tracks, ten lessons** — the same ten-day lemonade-stand dataset (`lemonade-10`) runs through every lesson, so each idea builds on the last. The first lesson of every track is open from the start; the next unlocks when you finish the one before it.
+- **Four tracks, eleven lessons, nine units** — the same ten-day lemonade-stand dataset (`lemonade-10`) runs through every lesson, so each idea builds on the last. The first lesson of every track is open from the start; the next unlocks when you finish the one before it.
   - **Classical ML** — *Regression* unit: **The Line** (drag a line of best fit), **Downhill** (take gradient steps, watch learning rate 2.0 explode); *Classification* unit: **The Boundary** (drag a boundary in the temperature × price plane), **The Neuron** (three weights and a bias, then stack neurons).
   - **Deep Learning** — *Networks* unit: **Backpropagation** (who gets the blame, the chain rule by hand, why non-linearity matters).
-  - **Generative AI · Language** — *Tokens*: **Next Token** (tap the next word, see the bars, turn the temperature); *Meaning*: **Embeddings** (words as vectors, cosine similarity, analogies); *Attention*: **Attention** (queries, keys, values, softmax weights).
+  - **Generative AI · Language** — *Tokens*: **Next Token** (tap the next word, see the bars, turn the temperature); *Meaning*: **Embeddings** (words as vectors, cosine similarity, analogies); *Attention*: **Attention** (queries, keys, values, softmax weights); *Retrieval*: **Retrieval & RAG** (vector databases — embed chunks and a query, rank them by cosine similarity, choose top-k, ground the answer with citations).
   - **Generative AI · Vision** — *Seeing*: **Convolution** (slide a filter over pixels, build a feature map); *Generating*: **Diffusion** (forward noising, reverse denoising, why generation is iterative).
+- **Six bespoke interactive visuals** — the Explore step of each advanced lesson is a purpose-built SVG playground, backed by pure, unit-tested math in `web/src/advancedMath.ts` that matches the Python code labs exactly:
+  - **Backprop chain** — drag the weight `w` and learning rate `η`, read the forward pass (z → σ(z) → loss) and every local derivative, then take one gradient step and watch the loss curve move.
+  - **Embeddings vector plane** — drag vectors and scale their length on a 2-D plane; see the dot product, lengths and cosine similarity recompute live.
+  - **Attention dial** — drag the query and keys, turn the temperature, watch dot-product scores pass through softmax into weights that mix the value vectors.
+  - **Convolution window** — slide a 2×2 filter over a 3×3 pixel patch, watch the weighted sum build a feature map.
+  - **Diffusion grid** — compare forward noising and reverse denoising with a deterministic noise schedule.
+  - **RAG map** — drag a query (or press a preset such as “I forgot my login”) across an embedding-space projection of help-centre chunks, see cosine-ranked rows, change top-k (1–4), and watch the context box and grounded, cited answer update. “I forgot my login” ranks “Reset via Settings › Security” #1 (cosine ≈ 0.99) with no shared words.
 - **Every lesson has a Python code lab** — each lesson is four steps: **Hook** (one prediction) → **Explore** (the interactive canvas) → **Check / Explain** → **Code**. The code step shows short pseudocode, loads a starter function, and runs the lesson's Python tests in the browser with **Pyodide** inside a dedicated Web Worker. The starter fails until you fill it in; "Show solution" appears after two failed runs; Continue unlocks when every test passes. Each lab's tests are deterministic and local — code steps never call the Coach.
 - **Adaptive Coach** — on three Explain steps (The Boundary, Downhill, Next Token) a live model reads the learner's own words, names the specific misconception and replies in ≤ 55 words. With `PROVIDER=auto` and a key (or `PROVIDER=ollama`) this is model-generated; with no key configured the server uses the deterministic stub provider and the UI honestly shows a **Quick take** chip with authored feedback keyed to the misconception tag. Offline or on error the card falls back to the same authored quick take — the lesson still completes. The UI also labels **Live** (model answer) vs **Saved** (cache hit).
 - **Instant local verdicts** — correctness is deterministic and on-device (< 100 ms); the model only adds diagnosis and prose.
@@ -66,6 +73,7 @@ Optional multiplayer env vars (defaults shown): `SOCIAL_ENABLED=true`, `DATA_DIR
 
 ```
 Phone PWA (React + Vite + TS)  ──POST /api/feedback──►  Go single binary (stdlib net/http, go:embed)
+  ├─ Android shell (optional) → 127.0.0.1:8080 (adb reverse) │
   ├─ Pyodide Web Worker (code lab, lazy CDN)                 │
   └─ IndexedDB (progress, attempts, feedback cache)          ▼
                                               Provider chain (one Explainer interface)
@@ -84,11 +92,13 @@ Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/PRODUCT.md
 ## Repo layout
 
 ```
-web/       React + Vite + TypeScript PWA (content, tracks, primitives, PySandbox + Pyodide worker, screens)
+web/       React + Vite + TypeScript PWA (content, tracks, primitives, advancedVisuals + advancedMath, PySandbox + Pyodide worker, screens)
 server/    Go single binary (API, provider chain, cache, rate limit, observability, social)
+android/   minimal Java WebView shell around the PWA (see android/README.md)
 content/   empty placeholder — lesson content lives in web/src/content.ts
 docs/      architecture, product, compliance, visual one-pager
 scripts/   smoke.sh · check-secrets.sh · seed-cache.sh
+.github/workflows/  ci.yml (web + server + secrets) · android.yml (debug APK)
 ```
 
 ## Tests & CI
@@ -100,15 +110,32 @@ make smoke    # curl the running server's endpoints
 make check-secrets
 ```
 
-CI runs the same targets on every push. All tests run with `PROVIDER=stub` (the live Coach path is also tested in `server/internal/httpapi/live_test.go` against a fake OpenAI-compatible server); no secrets in CI.
+CI (`ci.yml`) runs the same targets on every push. All tests run with `PROVIDER=stub` (the live Coach path is also tested in `server/internal/httpapi/live_test.go` against a fake OpenAI-compatible server); no secrets in CI. A second workflow, **`android.yml`**, builds the Android debug APK (see below).
 
 ## Deployment
 
 Single binary on Fly.io (`fly.toml`, 256 MB shared-cpu-1x, always on, HTTPS). `make deploy` runs `fly deploy --remote-only`. Secrets: `fly secrets set NEXUS_API_KEY=...`. Fallback host: Render.
 
+## Android app
+
+`android/` is a minimal native Android shell (package `ai.teamagi.app`, minSdk 26, Java 17, plain `Activity` + `WebView`, no AndroidX/Kotlin) that loads the real app from `http://127.0.0.1:8080/`. There is no copy of the web app inside the APK — whatever the Go server serves on port 8080 is what the phone shows.
+
+1. **Build the APK in GitHub Actions** — workflow **`android.yml`** runs on `workflow_dispatch` and on pushes that touch `android/**`; it uploads the artifact **`teamagi-debug-apk`** (contains `app-debug.apk`, kept 14 days):
+   ```bash
+   gh workflow run android.yml --ref ag-nexus-hakcathon
+   gh run download <run-id> -n teamagi-debug-apk -D android-dist
+   ```
+2. **Start the server on the computer** — `make dev` (leave it running; serves `http://127.0.0.1:8080`).
+3. **Connect the phone** — pair over **wireless debugging** (same Wi-Fi: `adb pair <ip:port> <code>`, then `adb connect <ip:port>`), or simply use USB debugging.
+4. **Tunnel port 8080** — `adb reverse tcp:8080 tcp:8080` (re-run after any adb reconnect; the reverse mapping is lost when adb disconnects).
+5. **Install and open** — `adb install -r android-dist/app-debug.apk`, then open **TeamAGI**. If the phone can't reach the server the shell shows a native "Can't reach TeamAGI" overlay with a Retry button.
+
+Full instructions and troubleshooting: [`android/README.md`](android/README.md).
+
 ## Known limitations
 
 - **Python code lab loads Pyodide from a CDN** (`cdn.jsdelivr.net/pyodide/v314.0.8/full/`) on first open of a code step — it needs a network connection once. The service worker does not cache the CDN, so an offline device that has never loaded Pyodide sees "Python unavailable" with a Retry button (the pseudocode, starter and solution remain readable; a code step cannot be completed offline until Python has loaded once).
+- **Android APK is a debug build** — unsigned for release, built in CI as artifact `teamagi-debug-apk` (14-day retention), no Play Store distribution. The wrapper is a thin WebView around the local server: the phone must reach `http://127.0.0.1:8080` through `adb reverse tcp:8080 tcp:8080` (or USB), the reverse mapping is lost whenever adb disconnects, and the APK contains no offline copy of the app. `android.yml` has not been exercised on a physical device in this repo's CI; see [`android/README.md`](android/README.md) for troubleshooting. Installing over a build signed with a different key fails (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) — uninstall first.
 - **Sound and haptics** are best on a real phone. Sounds are synthesized with Web Audio and only start after the first tap/keypress (browser autoplay rules); haptics use `navigator.vibrate`, which iOS Safari does not support.
 - Progress is per-device (IndexedDB); there is no cross-device sync and no account system.
 - Rate limits are in-memory and reset on deploy.

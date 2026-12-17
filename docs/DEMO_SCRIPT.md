@@ -3,7 +3,7 @@
 > **Event:** Fireworks Ultra-fast Buildathon · **Track:** Indie
 > **Deadline:** Mon Dec 21, 07:59 UTC = Sun Dec 20, 11:59 PM PST
 > **Length:** 3:00. **Format:** real screen capture on a real phone + human voice only. Captions burned in.
-> Every on-screen string below was verified against the implemented app (`web/src/content.ts`, `web/src/tracks.ts`, `web/src/LessonPlayer.tsx`, `web/src/PySandbox.tsx`, `web/src/App.tsx`, `web/src/screens/*`, `web/src/primitives.tsx`) on 2026-12-16, after the four-track redesign (commit `4172f22`).
+> Every on-screen string below was verified against the implemented app (`web/src/content.ts`, `web/src/tracks.ts`, `web/src/advancedVisuals.tsx`, `web/src/LessonPlayer.tsx`, `web/src/PySandbox.tsx`, `web/src/App.tsx`, `web/src/screens/*`, `web/src/primitives.tsx`) on 2026-12-16 after the four-track redesign (commit `4172f22`), and the counts / new lesson and visuals were re-checked on 2026-12-17 against commit `6c99b79` (11 lessons, 44 steps, six bespoke visuals, **Retrieval & RAG**) and the Android wrapper in commit `f226b3f`.
 
 The video must contain the four required parts, in order:
 
@@ -37,7 +37,8 @@ Judging weights (Indie, per the Dec 14 kickoff slides — re-check `/rules` befo
 - [ ] **Warm the Python code lab once while online**: open any lesson's Code step (e.g. The Line → step 4) before recording so the first CDN load of Pyodide (~v314.0.8) is out of the way. Pyodide is **not** cached by the service worker, so the device must be online when the code lab is shown.
 - [ ] **Pre-warm the Coach cache** (optional, recommended): run the exact demo answers once, online, in the same order with **no hints and no retries** — the server cache key includes `step_id`, normalised answer, the recent-misconception tags, attempt number and `hint_used`. A hit shows **Saved**; a miss calls the live model (usually 1–3 s) and shows **Live**. Both are honest.
 - [ ] **Airplane-mode rehearsal**: confirm the phone's network toggle (or the browser's offline mode) actually fires the `offline` event — the top pill must read **"Offline — lessons still work. Coach needs a connection."**
-- [ ] **Second, pre-completed profile** (optional, for the Journey Complete beat): a second browser profile where all ten lessons are marked complete, so you can show **"Every track, complete."** — or simply end the demo on the Map after the last lesson. Do not fake completion on the main profile.
+- [ ] **Second, pre-completed profile** (optional, for the Journey Complete beat): a second browser profile where all eleven lessons are marked complete, so you can show **"Every track, complete."** — or simply end the demo on the Map after the last lesson. Do not fake completion on the main profile.
+- [ ] **Android phone path (optional — see §7):** if you want the demo on the Android app instead of the mobile browser, download the APK artifact `teamagi-debug-apk` from the `android.yml` workflow (`gh run download <run-id> -n teamagi-debug-apk -D android-dist`), keep `make dev` running on the Mac, pair the phone over **wireless debugging** on the same Wi-Fi (`adb pair <ip:port> <code>` → `adb connect <ip:port>`), run **`adb reverse tcp:8080 tcp:8080`**, then `adb install -r android-dist/app-debug.apk`. Re-run `adb reverse tcp:8080 tcp:8080` after any adb reconnect. See [`../android/README.md`](../android/README.md).
 - [ ] **Claude Code via Nexus session ready** in a terminal tab: run `nexus login`, then `nexus claude` (Nexus **Auto** model option). Have one real commit/diff from this build visible in the session (`git show --stat 4172f22` or the agent's edit view) — something the agent actually wrote, e.g. the provider chain or the Pyodide code lab.
 - [ ] **Redacted dashboard screenshots** ready in a viewer: **Analytics** and **Savings** from **both** builder accounts (Aditya + Tushar), cropped to show models used and usage/spend during the build window + estimated savings. Use the redacted copies in the video; put the originals in the private channel.
 - [ ] **End card** with the live app URL, the public repo URL (`github.com/ADITHYAG73/TeamAGI`) and a QR code to the live URL.
@@ -53,7 +54,7 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 
 **On screen:** phone in hand on the **Welcome** screen (Pip waving, **"Learn AI by doing it."**, the four track chips, **"Start learning"**), then 3 quick cuts of the real lessons — L1 line with red error bars, L2 boundary on the price × temperature plane, and a Python code lab showing **"All tests passed!"** — back to Welcome.
 
-**VO:** "Most people told to 'learn AI' bounce off disconnected tutorials and notebooks. TeamAGI is for students and early-career developers who want to understand machine learning by actually doing it: ten short lessons across four tracks — Classical ML, Deep Learning, Language and Vision — on one tiny lemonade-stand dataset, each ending with real Python you run in the browser."
+**VO:** "Most people told to 'learn AI' bounce off disconnected tutorials and notebooks. TeamAGI is for students and early-career developers who want to understand machine learning by actually doing it: eleven short lessons across four tracks — Classical ML, Deep Learning, Language and Vision — on one tiny lemonade-stand dataset, each ending with real Python you run in the browser."
 
 ### 0:18–0:52 · Part 02 — Your walkthrough (34 s) · *Technical execution (30%), Presentation (25%)*
 
@@ -67,9 +68,9 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 
 ### 0:52–1:00 · Part 03 — Demo opens (8 s)
 
-**Do:** Fresh browser → open the live URL → **Welcome** → tap **"Start learning"** → **Track Map**: four track cards — **Classical ML**, **Deep Learning**, **Generative AI · Language**, **Generative AI · Vision** — the first lesson of every track open (The Line, Backpropagation, Next Token, Convolution), the rest locked behind it; stat strip **0 pts this week · 0 day streak · 0/10 lessons**; bottom nav **Learn · Leaderboard · Squad · Profile**; Pip idle in the header.
+**Do:** Fresh browser → open the live URL → **Welcome** → tap **"Start learning"** → **Track Map**: four track cards — **Classical ML**, **Deep Learning**, **Generative AI · Language**, **Generative AI · Vision** — the first lesson of every track open (The Line, Backpropagation, Next Token, Convolution), the rest locked behind it; stat strip **0 pts this week · 0 day streak · 0/11 lessons**; bottom nav **Learn · Leaderboard · Squad · Profile**; Pip idle in the header.
 
-**VO:** "Here's the app on a phone, fresh, no account — four tracks, ten lessons, and the first lesson of every track is open."
+**VO:** "Here's the app on a phone, fresh, no account — four tracks, eleven lessons, and the first lesson of every track is open."
 
 ### 1:00–1:20 · Part 03 — L1 The Line + the Python code lab (20 s) · *User value, technical execution*
 
@@ -125,15 +126,15 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 2. **Explore — "Generate"**: context `it was`. Tap a bar (or **Sample**) three times → set **Temperature** to **0.2**, tap **"Run 3 generations at 0.2"**; set it to **2.0**, tap **"Run 3 generations at 2.0"** → **Check** → **Continue**.
 3. **Explain — "Why not the top word?"** (illustrative bars: **sold 45% · ran 20% · other words 35%**): type `It samples from the probabilities instead of always taking the tallest bar, so ran can still be picked. Lower the temperature so sold wins more often.` → **Check** → local verdict **"Nice!"** and the Coach card. *(The lesson's fourth step, **Code — "Temperature and softmax"**, is the same code-lab pattern as L1; skip it in the 3:00 take and mention "every lesson ends with a code lab" in the VO.)*
 
-**VO:** "Lesson five: a language model is the same classifier fed its own output — tap to sample the next word and watch temperature flatten the bars. The tracks go on: backpropagation, embeddings, attention, convolution and diffusion — ten lessons, each with its own code lab."
+**VO:** "Lesson five: a language model is the same classifier fed its own output — tap to sample the next word and watch temperature flatten the bars. The tracks go on: backpropagation, embeddings, attention, retrieval-augmented generation, convolution and diffusion — eleven lessons, each with its own code lab."
 
 ### 2:32–2:42 · Part 03 — Journey Complete + persistence (10 s)
 
-1. **Journey Complete** screen (from a second profile with all ten lessons done, or after the last lesson): Pip celebrating, **"Every track, complete."** — *"All 10 lessons across Classical ML, Deep Learning, Language and Vision — from a line of best fit to denoising an image."* — mastery bars for the 20 concepts, badges, **"Share your journey"**, and a **"Keep going"** list of all four tracks with **"Back to map"**.
+1. **Journey Complete** screen (from a second profile with all eleven lessons done, or after the last lesson): Pip celebrating, **"Every track, complete."** — *"All 11 lessons across Classical ML, Deep Learning, Language and Vision — from a line of best fit to denoising an image."* — mastery bars for the 23 concepts, badges, **"Share your journey"**, and a **"Keep going"** list of all four tracks with **"Back to map"**.
 2. Tap **"Back to map"** → the Map shows the **"Journey complete · See your journey"** card, four completed track cards with progress rings and mastery pills.
 3. **Close the tab and reopen the URL** → the same completed Map is still there — progress and mastery persisted on the device in IndexedDB, no account.
 
-**VO:** "Four tracks, ten lessons, every one with interactive work and real Python — and close the tab, reopen it, and everything is still here, on the device."
+**VO:** "Four tracks, eleven lessons, every one with interactive work and real Python — and close the tab, reopen it, and everything is still here, on the device."
 
 > If you want the **"Pick up where you left off"** resume card on camera instead, reload the tab **mid-lesson** (for example on L3) — that card appears whenever a session is in progress and is stored.
 
@@ -161,6 +162,21 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 
 ---
 
+## 3c. Optional Retrieval & RAG + visuals beat (~15 s)
+
+**Optional — add-on.** Fits after the L5 Next Token beat (2:22–2:32) if you shorten another beat by ~15 s (or accept ~3:15 total). It shows the 11th lesson and the bespoke visuals that back the advanced lessons.
+
+**On screen, in order (≈15 s):**
+1. **Open the lesson** — on the Map, scroll the **Generative AI · Language** track to the **Retrieval** unit → tap **Retrieval & RAG** (`L11`). (If the track is still locked on the demo profile, jump straight to the Explore step on the pre-completed profile, or unlock by finishing Next Token → Embeddings → Attention.)
+2. **Explore — "Match meaning, not words"** (the **RAG map**): press the preset query chip **"I forgot my login"**. The 5 help-centre chunks are ranked by cosine; chunk **C1** "Reset via Settings › Security" climbs to **#1** with score **+0.99** and gets a **[1]** citation — even though it shares no words with the query. **Drag the query** around the plane and watch the ranking rows and their bars reorder; drag toward "Refund policy" and watch **C3** climb to #1.
+3. **Top-k** — tap the **− / +** buttons beside **top-k = 3**: set **top-k = 1** → the context box and grounded answer shrink to one chunk; set **top-k = 4** → the shipping chunk sneaks in. Point at the **"context sent to the model (top-k)"** and **"answer, grounded in the context"** boxes — the answer cites `[1]`, `[2]`…
+4. **Check + Code** (if time allows): pick the top-k trade-off answer; then the Code step **"Code top-k retrieval"** — `retrieve(query_vec, chunk_vecs, k)` with 3 tests (cosine → sort descending → return indices).
+5. *(One-line cameo, optional)* the same six bespoke visuals run through Backprop chain, Embeddings vector plane, Attention dial, Convolution window and Diffusion grid — every drag has a button/keyboard twin.
+
+**VO:** "And the eleventh lesson is Retrieval and RAG. This is a vector database in miniature: I drag the query across embedding space, chunks re-rank by cosine similarity — 'I forgot my login' finds 'Reset via Settings' with no shared words — top-k controls how much context the model reads, and the answer cites the chunks it was grounded in. Then the code lab has me write the top-k retriever myself."
+
+---
+
 ## 4. The Nexus connection — what to show and where
 
 | Where | What | Notes |
@@ -178,7 +194,7 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 
 | Criterion | Weight | Where the video earns it |
 |---|---|---|
-| **User value** | 40% | 0:00–0:18 (concrete learner + task); 1:00–1:40 (four-track map, full lesson with canvas + Python code lab, the deliberately wrong answer → Coach quotes your words and names **Boundary side flipped**, mascot/sounds); 2:32–2:42 (journey, resume, no account). State the time saved honestly as an estimate: ten lessons, about fifteen minutes. |
+| **User value** | 40% | 0:00–0:18 (concrete learner + task); 1:00–1:40 (four-track map, full lesson with canvas + Python code lab, the deliberately wrong answer → Coach quotes your words and names **Boundary side flipped**, mascot/sounds); 2:32–2:42 (journey, resume, no account). State the time saved honestly as an estimate: eleven lessons, about fifteen minutes. |
 | **Technical execution** | 30% | 0:18–0:52 (PWA + Go single binary + provider chain with `PROVIDER=auto` + server-built prompts); 1:00–1:20 (Pyodide in a Web Worker running real tests); **2:04–2:22** (airplane mode → local verdict + authored fallback → reconnect → Coach retry). |
 | **Presentation & demo** | 25% | The four parts in order, human-recorded, real screen capture, captions, concrete Nexus connection (Claude Code via Nexus + dashboards). |
 | **Documentation** | 5% | Not in the video: README 3-command run (`make dev`, stub, no key), env names, model settings, AI-assistance disclosure, prior-work credits, Nexus-usage note. |
@@ -200,7 +216,47 @@ Voice-over (VO) lines are written to be read at a natural pace (≈ 2.5 words/se
 - [ ] L5: three words added and two temperatures run → **Check** passes.
 - [ ] Journey Complete (**"Every track, complete."**) → **"Back to map"** → reopen tab → state persists.
 - [ ] No API key, email, billing field or notification visible in any frame.
-- [ ] (Only if recording the optional §3b multiplayer beat) online: Map card → create a handle → Leaderboard rows + countdown → Squad invite link `#/join/<CODE>` → "Share on LinkedIn" card at `/share/<playerId>` loads with its OpenGraph title.
-- [ ] Captions reviewed for exact strings (numbers, "Nexus Auto", "POST /api/feedback", "Pyodide").
+- [ ] (Only if recording the optional §3b multiplayer beat) online: Map card → create a handle → Leaderboard rows + countdown → Squad invite link `#/join/<CODE>` → "Share on LinkedIn" card at `/share/<playerId>` loads with its OpenGraph title and `<N>/11 lessons`.
+- [ ] (Only if recording the optional §3c RAG/visuals beat) **Retrieval & RAG** opens from the Language track's **Retrieval** unit; pressing **"I forgot my login"** puts **C1** "Reset via Settings › Security" at **#1** (≈ +0.99) with a **[1]** citation; **top-k − / +** moves between 1 and 4 and the context box and cited answer update; the Code step has `retrieve(query_vec, chunk_vecs, k)` and 3 tests.
+- [ ] (Only if demoing on the **Android app**, §7) `adb devices` lists the phone as `device`; `adb reverse --list` shows `tcp:8080 tcp:8080`; the **TeamAGI** app opens the real app (not the "Can't reach TeamAGI" overlay); haptic works.
+- [ ] Captions reviewed for exact strings (numbers, "Nexus Auto", "POST /api/feedback", "Pyodide", "RAG", "top-k", "cosine").
 
 **If the live model is unavailable during recording:** the **Saved** chip (cache hit) or **Quick take** chip (authored fallback / no key) shows honestly — do not hide it; say "the Coach is serving its authored quick take right now; the lesson still completes." That is the product's claim, demonstrated.
+
+---
+
+## 7. Android phone demo path (optional)
+
+The demo can be recorded in the installed **TeamAGI** Android app instead of (or alongside) the mobile browser. The APK is a thin WebView shell around the same server — no app code lives in the APK — so the phone must reach the computer's `make dev` server through `adb reverse`.
+
+**One-time setup (wireless debugging, Android 11+, phone + Mac on the same Wi-Fi):**
+
+```bash
+# 0. APK from GitHub Actions (workflow android.yml → artifact teamagi-debug-apk)
+gh run download <run-id> -n teamagi-debug-apk -D android-dist   # → android-dist/app-debug.apk
+
+# 1. Phone: Settings → About phone → tap Build number 7× → Developer options → Wireless debugging ON
+#    Tap "Pair device with pairing code" (6-digit code + IP:PAIRING_PORT shown on the phone)
+adb pair 192.168.1.42:37123 123456
+
+# 2. Connect using the IP:PORT shown on the Wireless debugging screen (different from the pairing port)
+adb connect 192.168.1.42:41235
+adb devices                                                    # → 192.168.1.42:41235  device
+
+# 3. Mac: keep the server running (separate terminal, whole demo)
+make dev                                                       # serves http://127.0.0.1:8080
+
+# 4. Forward the phone's localhost:8080 to the Mac's localhost:8080
+adb reverse tcp:8080 tcp:8080
+adb reverse --list                                             # → tcp:8080 tcp:8080
+
+# 5. Install and open
+adb install -r android-dist/app-debug.apk
+adb shell am start -n ai.teamagi.app/.MainActivity             # or tap TeamAGI in the app drawer
+```
+
+**On camera:** the first launch shows the `#0b0f14` splash, then the real TeamAGI app — Welcome, track map, lessons, Pyodide code lab (the phone still fetches Pyodide from CDN, so keep Wi-Fi on), haptics via `VIBRATE`. Because the shell loads the live server, a rebuild (`make dev`) + kill/reopen the app shows new content; `adb reverse tcp:8080 tcp:8080` must be re-run after any adb disconnect (the app's **Retry** button then recovers without reinstalling).
+
+**If the overlay "Can't reach TeamAGI" appears:** check `curl -sI http://127.0.0.1:8080/`, `adb devices`, `adb reverse --list` (re-run the reverse if missing), then tap **Retry**. Full troubleshooting: [`../android/README.md`](../android/README.md).
+
+**Honesty note:** the APK is a **debug** build (CI artifact, 14-day retention), not a Play Store release; it is a wrapper around the local server, not a standalone offline app.

@@ -106,10 +106,12 @@
 <header class="hero">
   <div class="kicker"><span class="dot"></span> TeamAGI · Fireworks Ultra-fast Buildathon · Dec 14–20, 2026</div>
   <h1>Four tracks from a line of best fit<br>to a <span>generated image</span>.</h1>
-  <p class="lede">A mobile-first PWA that teaches AI/ML by making you <em>do</em> it — ten lessons across four tracks on one lemonade-stand dataset, every lesson ending in a real Python code lab — with a Coach that answers the learner's own words, not a canned hint.</p>
+  <p class="lede">A mobile-first PWA that teaches AI/ML by making you <em>do</em> it — eleven lessons across four tracks on one lemonade-stand dataset, six bespoke interactive visuals, every lesson ending in a real Python code lab — with a Coach that answers the learner's own words, not a canned hint. A minimal Android WebView shell wraps the same app for a phone.</p>
   <div class="chips">
     <span class="chip"><b>Track</b> Indie</span>
-    <span class="chip"><b>Curriculum</b> 4 tracks · 10 lessons · 40 steps · Python code labs</span>
+    <span class="chip"><b>Curriculum</b> 4 tracks · 9 units · 11 lessons · 44 steps · Python code labs</span>
+    <span class="chip"><b>Visuals</b> 6 bespoke SVG playgrounds · backprop · embeddings · attention · convolution · diffusion · RAG map</span>
+    <span class="chip"><b>Android</b> WebView shell · CI APK <code>teamagi-debug-apk</code> · adb reverse</span>
     <span class="chip"><b>Deadline</b> Dec 21 · 07:59 UTC = Dec 20 · 11:59 PM PST</span>
     <span class="chip"><b>Branch</b> ag-nexus-hakcathon</span>
     <span class="chip"><b>Team</b> Aditya G · Tushar K</span>
@@ -134,9 +136,9 @@
 <!-- ─────────────────────────── AT A GLANCE ─────────────────────────── -->
 <section id="glance">
   <h2><span class="n">01</span> At a glance</h2>
-  <p class="sub">What we built, in numbers. (Implemented 2026-12-16 — four tracks / ten lessons playable end to end, Python code labs, mascot/sounds, plus optional opt-in multiplayer.)</p>
+  <p class="sub">What we built, in numbers. (Implemented 2026-12-16; updated 2026-12-17 with the six bespoke visuals, the 11th lesson <b>Retrieval &amp; RAG</b>, and the Android wrapper — four tracks / nine units / eleven lessons playable end to end, Python code labs, mascot/sounds, plus optional opt-in multiplayer.)</p>
   <div class="grid g4">
-    <div class="card"><div class="stat accent-amber">4 × 10</div><small>tracks × lessons · 40 steps · ~15 min end to end · every lesson has a Python code lab</small></div>
+    <div class="card"><div class="stat accent-amber">4 × 11</div><small>tracks × lessons · 9 units · 44 steps · ~15 min end to end · every lesson has a Python code lab · 6 bespoke SVG visuals</small></div>
     <div class="card"><div class="stat accent-green">≤ 3</div><small>model calls per learner run — only on the three Coach Explain steps</small></div>
     <div class="card"><div class="stat accent-blue">1</div><small>Go binary · 5 core endpoints + social API · no database · no account required</small></div>
     <div class="card"><div class="stat accent-violet">3</div><small>commands for a judge to run it locally, no API key</small></div>
@@ -150,11 +152,11 @@
   <div class="grid g3">
     <div class="card">
       <h3 class="accent-amber">① One dataset, four tracks</h3>
-      <p>Same 10 days, same colours, same shapes in every lesson. The line you drag in The Line <b>is</b> the boundary in The Boundary, <b>is</b> the neuron in The Neuron, <b>is</b> what Downhill trains — and the same predictor idea carries into Next Token, Embeddings, Attention, Convolution and Diffusion. No lesson resets the world.</p>
+      <p>Same 10 days, same colours, same shapes in every lesson. The line you drag in The Line <b>is</b> the boundary in The Boundary, <b>is</b> the neuron in The Neuron, <b>is</b> what Downhill trains — and the same predictor idea carries into Next Token, Embeddings, Attention, Retrieval &amp; RAG, Convolution and Diffusion. No lesson resets the world.</p>
     </div>
     <div class="card">
       <h3 class="accent-blue">② Python code lab in every lesson</h3>
-      <p>Step 4 of every lesson: pseudocode, a starter function, and real tests run in the browser with Pyodide inside a Web Worker (v314.0.8, lazy-loaded from CDN, 10 s timeout per test). The starter fails; the solution unlocks after two failed runs; Continue unlocks when every test passes. <code>mean_squared_error</code>, <code>sigmoid</code>, <code>neuron_predict</code>, <code>gradient_descent_step</code>, <code>softmax_temperature</code>, <code>linear_grad</code>, <code>cosine_similarity</code>, <code>attention_weights</code>, <code>convolve2d</code>, <code>forward_noise</code>.</p>
+      <p>Step 4 of every lesson: pseudocode, a starter function, and real tests run in the browser with Pyodide inside a Web Worker (v314.0.8, lazy-loaded from CDN, 10 s timeout per test). The starter fails; the solution unlocks after two failed runs; Continue unlocks when every test passes. <code>mean_squared_error</code>, <code>sigmoid</code>, <code>neuron_predict</code>, <code>gradient_descent_step</code>, <code>softmax_temperature</code>, <code>linear_grad</code>, <code>cosine_similarity</code>, <code>attention_weights</code>, <code>convolve2d</code>, <code>forward_noise</code>, <code>retrieve</code>.</p>
     </div>
     <div class="card">
       <h3 class="accent-green">③ Adaptive Coach</h3>
@@ -165,7 +167,7 @@
 
 <!-- ─────────────────────────── TRACKS & LESSONS ─────────────────────────── -->
 <section id="tracks">
-  <h2><span class="n">03</span> Four tracks, ten lessons</h2>
+  <h2><span class="n">03</span> Four tracks, eleven lessons</h2>
   <p class="sub">Dataset <code>lemonade-10</code> — ten days at a lemonade stand: temp °C, price $, cups sold, sold out? Day 7 (27 °C, $4.00, 22 cups, not sold out) is the deliberate outlier: the point the line misses and the point the boundary must explain with price. The first lesson of every track is open from the start; within a track, lesson N+1 unlocks when lesson N is completed.</p>
   <div class="tracks4">
     <div class="track">
@@ -235,7 +237,14 @@
       <div class="lesson">
         <div class="num">L8 · ATTENTION</div><h5>Attention</h5>
         <div class="concept">Queries match keys; softmax weights mix values.</div>
-        <div class="do"><b>Do:</b> weigh the keys · query/key/value roles</div>
+        <div class="do"><b>Do:</b> drag query &amp; keys on the attention dial · softmax · Q/K/V roles</div>
+        <span class="code">PYTHON</span>
+      </div>
+      <div class="unit">Retrieval</div>
+      <div class="lesson">
+        <div class="num">L11 · RAG</div><h5>Retrieval &amp; RAG</h5>
+        <div class="concept">Vector databases: embed chunks, retrieve top-k by cosine, ground the answer.</div>
+        <div class="do"><b>Do:</b> drag the query on the <b>RAG map</b> · change top-k · cited answer</div>
         <span class="code">PYTHON</span>
       </div>
     </div>
@@ -260,7 +269,7 @@
       </div>
     </div>
   </div>
-  <div class="spine-note">Every lesson has <b>4 steps</b>: <code>Hook</code> (one prediction) → <code>Explore</code> (the interactive canvas or worked example) → <code>Check / Explain</code> → <code>Code</code> (the Python code lab: pseudocode, starter, tests in a Pyodide Web Worker, solution after two failed runs). Only the three <b>COACH</b> Explain steps call the model; each has an authored offline fallback keyed to a misconception tag, and the other explain-kind steps are graded locally. If a concept's mastery is below 0.6, the Lesson complete sheet offers a <code>Review</code> button that returns to that lesson's Explore step. Each lesson also has one optional stretch question.</div>
+  <div class="spine-note">Every lesson has <b>4 steps</b>: <code>Hook</code> (one prediction) → <code>Explore</code> (the interactive canvas or worked example) → <code>Check / Explain</code> → <code>Code</code> (the Python code lab: pseudocode, starter, tests in a Pyodide Web Worker, solution after two failed runs). The Explore step of each advanced lesson is a <b>bespoke SVG visual</b> backed by pure unit-tested math (<code>advancedVisuals.tsx</code> / <code>advancedMath.ts</code>): <b>Backprop chain</b> (drag w and η, local derivatives, gradient step), <b>Embeddings vector plane</b> (drag vectors, dot/cosine), <b>Attention dial</b> (query/keys/temperature → softmax → value blend), <b>Convolution window</b> (2×2 filter over a 3×3 patch → feature map), <b>Diffusion grid</b> (forward noising vs reverse denoising) and the <b>RAG map</b> (preset/draggable query, cosine-ranked help-centre chunks, top-k 1–4, context box, grounded cited answer — “I forgot my login” ranks “Reset via Settings › Security” #1 with no shared words). Only the three <b>COACH</b> Explain steps call the model; each has an authored offline fallback keyed to a misconception tag, and the other explain-kind steps are graded locally. If a concept's mastery is below 0.6, the Lesson complete sheet offers a <code>Review</code> button that returns to that lesson's Explore step. Each lesson also has one optional stretch question.</div>
 </section>
 
 <!-- ─────────────────────────── USER FLOW ─────────────────────────── -->
@@ -384,7 +393,7 @@
     <circle cx="320" cy="470" r="5" fill="#f87171"/><text class="s" x="332" y="474">degraded path — never an error screen</text>
   </svg>
   </div>
-  <div class="note"><b>Offline:</b> all ten lessons, all canvases, all instant verdicts, mastery and resume work from IndexedDB. Only Coach feedback needs the network — and when it can't be reached the learner sees an authored quick take plus “Try Coach again”. The Python code lab loads Pyodide from CDN on first open (not cached by the service worker), so that step needs a connection once.</div>
+  <div class="note"><b>Offline:</b> all eleven lessons, all canvases and bespoke visuals, all instant verdicts, mastery and resume work from IndexedDB. Only Coach feedback needs the network — and when it can't be reached the learner sees an authored quick take plus “Try Coach again”. The Python code lab loads Pyodide from CDN on first open (not cached by the service worker), so that step needs a connection once.</div>
 </section>
 
 <!-- ─────────────────────────── SYSTEM ARCHITECTURE ─────────────────────────── -->
@@ -450,8 +459,8 @@
     <text class="tt" x="157" y="268" text-anchor="middle">Phone · PWA</text>
     <text class="ss" x="157" y="285" text-anchor="middle">React + Vite + TypeScript</text>
     <line x1="46" y1="298" x2="268" y2="298" stroke="#1d3a63"/>
-    <text class="mm" x="46" y="320">lesson player · 4 tracks / 10 lessons</text>
-    <text class="ss" x="46" y="336">Hook · Explore · Check · Code · SVG canvas</text>
+    <text class="mm" x="46" y="320">lesson player · 4 tracks / 11 lessons</text>
+    <text class="ss" x="46" y="336">Hook · Explore · Check · Code · SVG visuals</text>
     <text class="mm" x="46" y="362">Python code lab</text>
     <text class="ss" x="46" y="378">PySandbox · Pyodide worker (lazy CDN)</text>
     <text class="mm" x="46" y="404">local evaluator · IndexedDB</text>
@@ -525,10 +534,17 @@
     <path class="arg" d="M922,552 L922,582"/>
 
     <!-- bottom notes -->
-    <rect class="box" x="26" y="584" width="652" height="72" rx="12"/>
-    <text class="tt" x="42" y="608">No database · no required account · one binary</text>
-    <text class="ss" x="42" y="626">Progress lives in IndexedDB on the device. Server cache is in-memory (bounded TTL+LRU).</text>
-    <text class="ss" x="42" y="642">Optional multiplayer: one JSON file (DATA_DIR/social.json) · share cards at /share/&lt;playerId&gt;</text>
+    <rect class="box" x="26" y="584" width="440" height="72" rx="12"/>
+    <text class="tt" x="42" y="608">No database · no account · one binary</text>
+    <text class="ss" x="42" y="626">Progress in IndexedDB · server cache in-memory (TTL+LRU)</text>
+    <text class="ss" x="42" y="642">Multiplayer: JSON file (DATA_DIR/social.json) · /share/&lt;playerId&gt;</text>
+
+    <!-- Android wrapper box -->
+    <rect class="boxa" x="478" y="584" width="200" height="72" rx="12"/>
+    <text class="tt" x="492" y="606" fill="#f5a623">Android app · WebView</text>
+    <text class="ss" x="492" y="623">android/ · Java 17 · minSdk 26</text>
+    <text class="ss" x="492" y="638">android.yml → teamagi-debug-apk</text>
+    <text class="ss" x="492" y="651">adb reverse tcp:8080 tcp:8080</text>
 
     <!-- key note -->
     <rect class="boxa" x="26" y="672" width="1070" height="74" rx="12"/>
@@ -543,7 +559,7 @@
 <!-- ─────────────────────────── MULTIPLAYER ─────────────────────────── -->
 <section id="social">
   <h2><span class="n">05b</span> Optional multiplayer — players, squads, weekly leaderboard, share cards</h2>
-  <p class="sub">Opt-in and PII-free: a display handle plus a server-issued secret token kept on the device. No email, no password, no external auth. The lessons keep working offline and without a profile; points are awarded by the server, never trusted from the client. All ten lesson ids are accepted as event refs.</p>
+  <p class="sub">Opt-in and PII-free: a display handle plus a server-issued secret token kept on the device. No email, no password, no external auth. The lessons keep working offline and without a profile; points are awarded by the server, never trusted from the client. All eleven lesson ids (including <code>rag</code>) are accepted as event refs; the share card renders <code>&lt;N&gt;/11 lessons</code>.</p>
   <div class="svgwrap">
   <svg viewBox="0 0 1120 330" role="img" aria-label="Multiplayer architecture diagram">
     <defs>
@@ -616,7 +632,7 @@
   <div class="grid g3" style="margin-top:16px">
     <div class="card"><h3 class="accent-green">Opt-in &amp; offline</h3><p>No profile is needed to learn. The Map shows a “Join the weekly leaderboard” card; points events queue in IndexedDB and flush when online. The leaderboard falls back to the last cached snapshot offline.</p></div>
     <div class="card"><h3 class="accent-blue">Honest scoring</h3><p>The client sends an event; the server decides the points and dedupes per lesson / per UTC day. Ties break on lessons completed, then stretches solved, then earliest update.</p></div>
-    <div class="card"><h3 class="accent-amber">Security</h3><p>32-byte random token returned once, stored only as sha256; constant-time compare; Bearer on “me” routes; separate per-IP bucket for social writes (<code>SOCIAL_RATE_LIMIT_PER_MIN</code>/<code>_BURST</code>, 10/10); share cards escape all player text and never include secrets.</p></div>
+    <div class="card"><h3 class="accent-amber">Security</h3><p>32-byte random token returned once, stored only as sha256; constant-time compare; Bearer on “me” routes; separate per-IP bucket for social writes (<code>SOCIAL_RATE_LIMIT_PER_MIN</code>/<code>_BURST</code>, 10/10); share cards escape all player text and never include secrets, and show <code>&lt;N&gt;/11 lessons</code>.</p></div>
   </div>
 </section>
 
@@ -641,7 +657,7 @@
 <!-- ─────────────────────────── STACK ─────────────────────────── -->
 <section id="stack">
   <h2><span class="n">07</span> Stack, repo layout &amp; deploy</h2>
-  <p class="sub">Decided: Go backend (Tushar's language) + static TypeScript PWA, one repo, one deploy. No database. No native Kotlin.</p>
+  <p class="sub">Decided: Go backend (Tushar's language) + static TypeScript PWA, one repo, one deploy. No database. No native Kotlin — an optional minimal Java WebView shell in <code>android/</code> wraps the same PWA for a phone.</p>
   <div class="grid g2">
     <div>
       <pre><span class="c"># repo layout</span>
@@ -650,18 +666,20 @@ TeamAGI/
 ├── Makefile             <span class="c"># single entry point</span>
 ├── Dockerfile · fly.toml
 ├── <span class="k">web/</span>                 <span class="c"># Vite + React + TS PWA; content in src/content.ts</span>
-│   └── src/{content.ts, tracks.ts, types.ts, machine.ts, evaluator.ts, math.ts, api.ts, storage.ts, PySandbox.tsx, pyodide.ts, sandbox/, Mascot.tsx, feedbackFx.ts, social.ts, socialStore.ts, primitives.tsx, plots.tsx, visuals.tsx, screens/}
+│   └── src/{content.ts, tracks.ts, types.ts, machine.ts, evaluator.ts, math.ts, advancedVisuals.tsx, advancedMath.ts, api.ts, storage.ts, PySandbox.tsx, pyodide.ts, sandbox/, Mascot.tsx, feedbackFx.ts, social.ts, socialStore.ts, primitives.tsx, plots.tsx, visuals.tsx, screens/}
 ├── <span class="k">server/</span>              <span class="c"># Go module, stdlib net/http</span>
 │   ├── cmd/server/main.go
 │   └── internal/{httpapi,provider,cache,ratelimit,social,content,obs,web}
+├── <span class="k">android/</span>             <span class="c"># Java 17 WebView shell (ai.teamagi.app) → android/README.md</span>
 ├── <span class="k">docs/</span>                <span class="c"># ARCHITECTURE · PRODUCT · ROADMAP · MULTIPLAYER · DEMO_SCRIPT · SUBMISSION · COMPLIANCE</span>
 ├── scripts/             <span class="c"># smoke · seed-cache · check-secrets</span>
-└── .github/workflows/   <span class="c"># ci.yml</span></pre>
+└── .github/workflows/   <span class="c"># ci.yml · android.yml (debug APK)</span></pre>
     </div>
     <div class="grid" style="grid-template-columns:1fr;gap:12px">
       <div class="card"><h3 class="accent-blue">Deploy — Fly.io</h3><p>One 256 MB <code>shared-cpu-1x</code> machine, always on (~$2–3/mo inside the Free plan allowance, per Fly docs). No cold start — judges open a phone link and it answers. Multi-stage Docker: node builds web → Go embeds it → distroless runs one binary. <code>fly secrets set</code> for the key.</p></div>
       <div class="card"><h3 class="accent-amber">Judge reproducibility</h3><p><code>git clone … &amp;&amp; make dev</code> — runs with <code>PROVIDER=auto</code> resolving to the stub provider, no API key needed. Live model: copy <code>.env.example</code> → <code>.env</code>, set <code>NEXUS_API_KEY</code> (or Fireworks / FreeAlt / <code>PROVIDER=ollama</code>), <code>make dev</code>.</p></div>
       <div class="card"><h3 class="accent-green">Observability</h3><p>JSON logs to stdout (request id on every line, never prompts/answers/keys); <code>/api/metrics</code> counters + histograms; <code>/api/readyz</code> for a one-screen health view; GitHub Actions uptime ping every 10 min.</p></div>
+      <div class="card"><h3 class="accent-violet">Android app — CI debug APK</h3><p>GitHub Actions workflow <code>android.yml</code> builds <code>android/</code> (Java 17 <code>Activity</code> + <code>WebView</code>, package <code>ai.teamagi.app</code>, minSdk 26, no AndroidX/Kotlin) into artifact <code>teamagi-debug-apk</code>. It loads <code>http://127.0.0.1:8080/</code> — the real Go server — tunnelled by <code>adb reverse tcp:8080 tcp:8080</code> over USB or wireless debugging. Native Retry overlay when unreachable; no web assets bundled. See <code>android/README.md</code>.</p></div>
     </div>
   </div>
 </section>
@@ -708,7 +726,7 @@ TeamAGI/
   <div class="tl">
     <div class="day today"><div class="d">TUE · DEC 15</div><h4>Architecture + scaffold</h4><p>Freeze schema; repo skeleton; CI; this page.</p></div>
     <div class="day"><div class="d">WED · DEC 16</div><h4>Lessons + runtime + redesign</h4><p>First five lessons; local evaluator; Go /api/feedback; multiplayer; then four tracks / ten lessons, Python code lab (Pyodide), mascot/sound/haptics, track map + bottom nav, PROVIDER=auto + Ollama.</p></div>
-    <div class="day"><div class="d">THU · DEC 17</div><h4>Provider chain + deploy prep</h4><p>Provider chain hardening; cache; IndexedDB; PWA shell; Fly deploy; README and docs.</p></div>
+    <div class="day"><div class="d">THU · DEC 17</div><h4>Visuals + RAG + Android</h4><p>Provider chain hardening; Fly deploy; README and docs; <b>f226b3f</b> Android WebView wrapper + <code>android.yml</code> APK CI; <b>6c99b79</b> six bespoke interactive visuals + 11th lesson <b>Retrieval &amp; RAG</b> (4 tracks / 9 units / 11 lessons / 44 steps).</p></div>
     <div class="day"><div class="d">FRI · DEC 18</div><h4>Freeze + deploy</h4><p>Prompt freeze; pre-warm cache; Fly deploy; secret scan; repo public; README. Submissions open 16:00 UTC.</p></div>
     <div class="day"><div class="d">SAT · DEC 19</div><h4>Record + upload</h4><p>Phone dry run; 3-minute demo; upload to HackerSquad.</p></div>
     <div class="day dl"><div class="d">SUN · DEC 20</div><h4>Submit by 11:59 PM PST</h4><p>Final checks; Nexus screenshots from both builders; submit before 07:59 UTC Dec 21.</p></div>
@@ -738,7 +756,7 @@ TeamAGI/
 
 <footer>
   <div>TeamAGI · branch <span class="mono">ag-nexus-hakcathon</span> · docs: ARCHITECTURE.md · PRODUCT.md · MULTIPLAYER.md · DEMO_SCRIPT.md · SUBMISSION.md · COMPLIANCE.md</div>
-  <div>Design agreed 2026-12-15 · Implemented 2026-12-16 (four-track redesign, Python code lab, mascot/sounds, optional multiplayer) · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
+  <div>Design agreed 2026-12-15 · Implemented 2026-12-16 (four-track redesign, Python code lab, mascot/sounds, optional multiplayer) · Updated 2026-12-17 (6 bespoke visuals, Retrieval &amp; RAG lesson → 11 lessons, Android WebView wrapper + CI APK) · Fireworks facts verified against docs.fireworks.ai + event Discord</div>
 </footer>
 
 </div>
