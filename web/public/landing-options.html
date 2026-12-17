@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TeamAGI — Landing Page Options</title>
+<style>
+  :root{
+    --bg:#070b12; --ink:#0d1422; --card:#111a2b; --line:#22304a;
+    --txt:#eef3fb; --muted:#93a1b8; --amber:#f5a524; --blue:#60a5fa; --violet:#a78bfa; --teal:#2dd4bf; --rose:#fb7185; --green:#34d399;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 50% 0,#16233a 0%,var(--bg) 60%);color:var(--txt);font-family:var(--sans);padding:28px 16px 80px}
+  .page-head{max-width:820px;margin:0 auto 26px;text-align:center}
+  .page-head h1{font-size:24px;margin:0 0 6px;letter-spacing:-.02em}
+  .page-head p{color:var(--muted);font-size:14px;margin:0}
+  .options{display:flex;flex-direction:column;gap:34px;align-items:center}
+  .opt-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .opt-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:700}
+  .opt-sub{font-size:12.5px;color:var(--muted);max-width:360px;text-align:center;margin-bottom:2px}
+  .phone{width:360px;height:740px;border-radius:38px;overflow:hidden;position:relative;background:linear-gradient(165deg,#0e1728 0%,#080d16 55%,#0a1220 100%);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px #1d2a40 inset;display:flex;flex-direction:column}
+  .phone::before{content:"";position:absolute;inset:-40% -20% auto -20%;height:70%;background:radial-gradient(closest-side,rgba(45,212,191,.16),transparent 70%);pointer-events:none}
+  .notch{height:26px;display:flex;justify-content:center;align-items:flex-start;padding-top:7px;flex:0 0 auto;z-index:3}
+  .notch i{display:block;width:86px;height:18px;border-radius:999px;background:#04070c}
+  .screen{flex:1;display:flex;flex-direction:column;padding:12px 24px 26px;position:relative;z-index:2;min-height:0}
+  .brand{font-size:11px;letter-spacing:.18em;color:var(--amber);font-weight:800;text-transform:uppercase;margin:0}
+  .cta{display:flex;align-items:center;justify-content:center;width:100%;height:58px;border-radius:18px;font-size:17px;font-weight:750;color:#1a1002;background:linear-gradient(180deg,#ffc45c,#f5a524);border:none;box-shadow:0 12px 30px rgba(245,165,36,.28);margin-top:auto}
+  .cta.blue{background:linear-gradient(180deg,#8fbaff,#5b93f5);color:#071326;box-shadow:0 12px 30px rgba(96,165,250,.25)}
+  .footnote{font-size:12px;color:#71819a;text-align:center;margin-top:12px}
+  .mascot{display:block;filter:drop-shadow(0 14px 24px rgba(45,212,191,.18))}
+  .float{animation:float 3.4s ease-in-out infinite}
+  .wave{animation:wave 2.2s ease-in-out infinite;transform-origin:78px 76px}
+  .blink{animation:blink 4.2s infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes wave{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-14deg)}}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+  @media (prefers-reduced-motion:reduce){.float,.wave,.blink{animation:none}}
+
+  /* OPTION 1 — One-liner minimal hero */
+  .o1{align-items:center;text-align:center;justify-content:flex-start;padding-top:58px}
+  .o1 .mascot{width:168px;height:168px;margin-bottom:26px}
+  .o1 h2{font-size:44px;line-height:1.02;letter-spacing:-.035em;margin:14px 0 14px;font-weight:800}
+  .o1 h2 em{font-style:normal;background:linear-gradient(90deg,#f5a524,#ffd68a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .o1 p.sub{font-size:17px;color:#b9c7da;margin:0 0 30px;line-height:1.45}
+  .o1 .tracks-line{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+  .o1 .tl{font-size:11px;color:#9fb0c7;border:1px solid #24334d;background:rgba(17,26,43,.7);border-radius:999px;padding:6px 10px}
+  .o1 .tl b{color:#fff;font-weight:600}
+
+  /* OPTION 2 — Playground */
+  .o2{padding-top:26px}
+  .o2 .top{display:flex;justify-content:space-between;align-items:flex-start}
+  .o2 .bubble{background:#16243a;border:1px solid #2a3b58;border-radius:16px 16px 4px 16px;padding:8px 11px;font-size:12px;color:#d7e2f0;max-width:150px;line-height:1.35}
+  .o2 h2{font-size:33px;line-height:1.05;letter-spacing:-.03em;margin:18px 0 8px;font-weight:800}
+  .o2 p.sub{font-size:14px;color:var(--muted);margin:0 0 16px}
+  .mini-plot{background:#0b1322;border:1px solid #22304a;border-radius:20px;padding:14px 12px 12px;position:relative}
+  .mini-plot svg{display:block;width:100%;height:170px}
+  .mini-plot .readout{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
+  .mini-plot .readout b{color:var(--green);font-size:16px;font-variant-numeric:tabular-nums}
+  .mini-plot input[type=range]{width:100%;accent-color:var(--amber);height:36px}
+  .o2 .chips{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+  .o2 .chips span{font-size:11px;padding:6px 9px;border-radius:999px;border:1px solid #25344e;color:#aebdd2;background:#101a2b}
+  .o2 .cta{margin-top:16px}
+
+  /* OPTION 3 — Choose your path */
+  .o3{padding-top:24px}
+  .o3 .head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .o3 h2{font-size:27px;line-height:1.08;letter-spacing:-.025em;margin:0;font-weight:800}
+  .o3 .grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;flex:1;align-content:start}
+  .path{position:relative;border-radius:20px;padding:14px 13px;border:1px solid #24324a;background:linear-gradient(160deg,#121c2e,#0c1422);display:flex;flex-direction:column;min-height:150px;overflow:hidden}
+  .path::after{content:"";position:absolute;right:-30px;top:-30px;width:100px;height:100px;border-radius:50%;background:var(--glow);filter:blur(10px);opacity:.35}
+  .path .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-size:16px;margin-bottom:auto}
+  .path h3{font-size:15px;margin:12px 0 3px;letter-spacing:-.01em}
+  .path p{font-size:11.5px;color:#93a3ba;margin:0;line-height:1.35}
+  .path .n{position:absolute;right:12px;top:12px;font-size:10px;color:#73839a}
+  .p-amber{--accent:#f5a524;--soft:#2a1f0a;--glow:#f5a524}
+  .p-violet{--accent:#a78bfa;--soft:#211a3d;--glow:#a78bfa}
+  .p-blue{--accent:#60a5fa;--soft:#0f2340;--glow:#60a5fa}
+  .p-teal{--accent:#2dd4bf;--soft:#0b2a28;--glow:#2dd4bf}
+  .o3 .start-link{text-align:center;font-size:13px;color:#9fb0c7;margin-top:14px}
+  .o3 .start-link b{color:var(--amber);font-weight:650}
+
+  /* OPTION 4 — Three beats */
+  .o4{padding-top:24px}
+  .o4 .hero-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .o4 h2{font-size:36px;line-height:1.02;letter-spacing:-.035em;margin:12px 0 6px;font-weight:800}
+  .o4 h2 span{color:var(--teal)}
+  .o4 p.sub{font-size:14px;color:#9fb0c7;margin:0 0 18px}
+  .beats{display:flex;flex-direction:column;gap:10px}
+  .beat{display:flex;align-items:center;gap:12px;background:linear-gradient(160deg,#121c2e,#0b1322);border:1px solid #22304a;border-radius:18px;padding:12px}
+  .beat .viz{width:64px;height:52px;border-radius:12px;background:#08111e;border:1px solid #1d2b42;display:grid;place-items:center;flex:0 0 auto}
+  .beat h3{margin:0 0 2px;font-size:14px}
+  .beat p{margin:0;font-size:11.5px;color:#8fa0b7;line-height:1.3}
+  .ticker{display:flex;gap:7px;margin-top:16px;flex-wrap:wrap}
+  .ticker span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a9b8cc;border:1px solid #24334d;border-radius:999px;padding:5px 8px}
+  .o4 .cta{margin-top:18px}
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>Landing page — 4 options</h1>
+  <p>Scroll through and tell me which one you want (1, 2, 3 or 4).</p>
+</div>
+<div class="options">
+
+  <!-- ============ OPTION 1 ============ -->
+  <div class="opt-wrap">
+    <div class="opt-label">Option 1 — “The one-liner”</div>
+    <div class="opt-sub">Maximum calm, one promise, one button. Tracks are a quiet line at the bottom.</div>
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <div class="screen o1">
+        <svg class="mascot float" viewBox="0 0 120 120" width="168" height="168" aria-label="Pip">
+          <defs><linearGradient id="g1" x1="28" y1="24" x2="94" y2="105"><stop stop-color="#8CF5D4"/><stop offset=".48" stop-color="#54D9C2"/><stop offset="1" stop-color="#7189ED"/></linearGradient></defs>
+          <ellipse cx="60" cy="108" rx="29" ry="5" fill="#091A2B" opacity=".28"/>
+          <path d="M60 29C59 20 62 13 69 9" stroke="#54D9C2" stroke-width="4" stroke-linecap="round"/>
+          <path d="M67 13C68 5 77 4 82 7C80 15 73 18 67 13Z" fill="#9AF2B8"/>
+          <path d="M32 70C23 70 19 76 18 82" stroke="#65DCC8" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="17.5" cy="83" r="4" fill="#8CEBD5"/>
+          <path class="wave" d="M88 70C97 70 101 76 102 82" stroke="#78CFC5" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <circle class="wave" cx="102.5" cy="83" r="4" fill="#91E3D5"/>
+          <path d="M60 24C78 24 91 35 94 53C97 70 94 91 81 100C70 108 50 108 38 100C25 91 23 72 26 54C29 35 42 24 60 24Z" fill="url(#g1)"/>
+          <ellipse cx="48" cy="65" rx="24" ry="20" fill="#DFFFF4" opacity=".45"/>
+          <g class="blink" style="transform-origin:60px 60px"><circle cx="48" cy="60" r="5.5" fill="#10202c"/><circle cx="72" cy="60" r="5.5" fill="#10202c"/></g>
+          <circle cx="46" cy="58" r="1.8" fill="#fff"/><circle cx="70" cy="58" r="1.8" fill="#fff"/>
+          <ellipse cx="39" cy="70" rx="6" ry="3.5" fill="#ff9db6" opacity=".55"/><ellipse cx="81" cy="70" rx="6" ry="3.5" fill="#ff9db6" opacity=".55"/>
+          <path d="M50 72C54 79 66 79 70 72" stroke="#10202c" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        </svg>
+        <p class="brand">TeamAGI</p>
+        <h2>Learn AI<br>by <em>doing</em>.</h2>
+        <p class="sub">11 tiny lessons.<br>Real Python. No sign-up.</p>
+        <button class="cta">Start learning</button>
+        <div class="tracks-line">
+          <span class="tl"><b>Classical ML</b></span>
+          <span class="tl"><b>Deep Learning</b></span>
+          <span class="tl"><b>Language</b></span>
+          <span class="tl"><b>Vision</b></span>
+        </div>
+        <div class="footnote">About 15 minutes · works on your phone</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OPTION 2 ============ -->
+  <div class="opt-wrap">
+    <div class="opt-label">Option 2 — “The playground”</div>
+    <div class="opt-sub">Hook with a real interaction on the landing page: drag the line, watch the error fall before you even sign up.</div>
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <div class="screen o2">
+        <div class="top">
+          <p class="brand">TeamAGI</p>
+          <div class="bubble">Hi, I’m Pip. Try this 👇</div>
+        </div>
+        <h2>Drag the line.<br>Watch AI learn.</h2>
+        <p class="sub">One 20-second taste of the 11 lessons inside.</p>
+        <div class="mini-plot">
+          <svg viewBox="0 0 300 170" aria-label="Scatter plot with draggable line">
+            <g stroke="#1c2a41" stroke-width="1"><path d="M20 140H288"/><path d="M20 20V140"/><path d="M20 110H288"/><path d="M20 80H288"/><path d="M20 50H288"/></g>
+            <g fill="#60a5fa">
+              <circle cx="46" cy="128" r="5"/><circle cx="72" cy="118" r="5"/><circle cx="98" cy="106" r="5"/><circle cx="118" cy="98" r="5"/><circle cx="140" cy="84" r="5"/><circle cx="164" cy="74" r="5"/><circle cx="178" cy="90" r="5"/><circle cx="214" cy="56" r="5"/><circle cx="244" cy="40" r="5"/><circle cx="274" cy="28" r="5"/>
+            </g>
+            <line id="o2line" x1="20" y1="120" x2="288" y2="40" stroke="#eef3fb" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="158" cy="78" r="7" fill="#f5a524" stroke="#0b1322" stroke-width="2"/>
+          </svg>
+          <div class="readout"><span>Total error</span><b id="o2err">46.5</b></div>
+          <input id="o2slider" type="range" min="0" max="100" value="55" aria-label="Fit the line">
+        </div>
+        <div class="chips">
+          <span>Classical ML</span><span>Deep Learning</span><span>Language</span><span>Vision</span>
+        </div>
+        <button class="cta">Start with this lesson</button>
+        <div class="footnote">11 lessons · 15 min · no sign-up</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OPTION 3 ============ -->
+  <div class="opt-wrap">
+    <div class="opt-label">Option 3 — “Choose your path”</div>
+    <div class="opt-sub">The four tracks become the landing page itself — big tactile cards, one tap straight into that track.</div>
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <div class="screen o3">
+        <div class="head">
+          <svg class="mascot float" viewBox="0 0 120 120" width="64" height="64" aria-hidden="true">
+            <defs><linearGradient id="g3" x1="28" y1="24" x2="94" y2="105"><stop stop-color="#8CF5D4"/><stop offset=".48" stop-color="#54D9C2"/><stop offset="1" stop-color="#7189ED"/></linearGradient></defs>
+            <path d="M60 29C59 20 62 13 69 9" stroke="#54D9C2" stroke-width="4" stroke-linecap="round"/><path d="M67 13C68 5 77 4 82 7C80 15 73 18 67 13Z" fill="#9AF2B8"/>
+            <path d="M60 24C78 24 91 35 94 53C97 70 94 91 81 100C70 108 50 108 38 100C25 91 23 72 26 54C29 35 42 24 60 24Z" fill="url(#g3)"/>
+            <circle cx="48" cy="60" r="5.5" fill="#10202c"/><circle cx="72" cy="60" r="5.5" fill="#10202c"/>
+            <path d="M50 72C54 79 66 79 70 72" stroke="#10202c" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          </svg>
+          <h2>What do you want<br>AI to do?</h2>
+        </div>
+        <div class="grid">
+          <div class="path p-amber"><span class="n">4 lessons</span><div class="ic">╱</div><h3>Classical ML</h3><p>Fit a line. Draw a boundary. Train a neuron.</p></div>
+          <div class="path p-violet"><span class="n">1 lesson</span><div class="ic">⌘</div><h3>Deep Learning</h3><p>Backpropagation: how networks learn.</p></div>
+          <div class="path p-blue"><span class="n">4 lessons</span><div class="ic">“</div><h3>Language</h3><p>Next token, embeddings, attention &amp; RAG.</p></div>
+          <div class="path p-teal"><span class="n">2 lessons</span><div class="ic">◉</div><h3>Vision</h3><p>Convolutions and denoising an image.</p></div>
+        </div>
+        <div class="start-link">or <b>start from the beginning →</b></div>
+        <div class="footnote">11 lessons · 15 min · no sign-up</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OPTION 4 ============ -->
+  <div class="opt-wrap">
+    <div class="opt-label">Option 4 — “Three beats”</div>
+    <div class="opt-sub">A visual promise in three verbs — drag it, code it, ask the Coach — with tiny illustrations doing the talking.</div>
+    <div class="phone">
+      <div class="notch"><i></i></div>
+      <div class="screen o4">
+        <div class="hero-row">
+          <p class="brand">TeamAGI</p>
+          <svg class="mascot float" viewBox="0 0 120 120" width="72" height="72" aria-hidden="true">
+            <defs><linearGradient id="g4" x1="28" y1="24" x2="94" y2="105"><stop stop-color="#8CF5D4"/><stop offset=".48" stop-color="#54D9C2"/><stop offset="1" stop-color="#7189ED"/></linearGradient></defs>
+            <path d="M60 29C59 20 62 13 69 9" stroke="#54D9C2" stroke-width="4" stroke-linecap="round"/><path d="M67 13C68 5 77 4 82 7C80 15 73 18 67 13Z" fill="#9AF2B8"/>
+            <path d="M60 24C78 24 91 35 94 53C97 70 94 91 81 100C70 108 50 108 38 100C25 91 23 72 26 54C29 35 42 24 60 24Z" fill="url(#g4)"/>
+            <circle cx="48" cy="60" r="5.5" fill="#10202c"/><circle cx="72" cy="60" r="5.5" fill="#10202c"/>
+            <path d="M50 72C54 79 66 79 70 72" stroke="#10202c" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          </svg>
+        </div>
+        <h2>Move it.<br>Code it.<br><span>Get it.</span></h2>
+        <p class="sub">Machine learning, the way it actually clicks.</p>
+        <div class="beats">
+          <div class="beat">
+            <div class="viz"><svg width="46" height="34" viewBox="0 0 46 34"><g fill="#60a5fa"><circle cx="7" cy="26" r="2.5"/><circle cx="15" cy="22" r="2.5"/><circle cx="23" cy="19" r="2.5"/><circle cx="31" cy="12" r="2.5"/><circle cx="39" cy="7" r="2.5"/></g><line x1="3" y1="29" x2="43" y2="5" stroke="#eef3fb" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div><h3>Drag a line</h3><p>See the error fall as you move it.</p></div>
+          </div>
+          <div class="beat">
+            <div class="viz"><svg width="46" height="34" viewBox="0 0 46 34"><rect x="4" y="4" width="38" height="26" rx="5" fill="#0f1a2c" stroke="#2a3b58"/><text x="9" y="21" fill="#2dd4bf" font-size="8" font-family="monospace">sigmoid(z)</text></svg></div>
+            <div><h3>Code it in Python</h3><p>Real tests, right in the browser.</p></div>
+          </div>
+          <div class="beat">
+            <div class="viz"><svg width="46" height="34" viewBox="0 0 46 34"><rect x="4" y="4" width="38" height="20" rx="8" fill="#16243a" stroke="#2a3b58"/><path d="M12 24l-2 5 7-5" fill="#16243a"/><circle cx="15" cy="14" r="1.6" fill="#f5a524"/><circle cx="23" cy="14" r="1.6" fill="#f5a524"/><circle cx="31" cy="14" r="1.6" fill="#f5a524"/></svg></div>
+            <div><h3>Ask the Coach</h3><p>Feedback on your own words.</p></div>
+          </div>
+        </div>
+        <div class="ticker"><span>Classical ML</span><span>Deep Learning</span><span>Language</span><span>Vision</span></div>
+        <button class="cta">Start learning</button>
+        <div class="footnote">11 lessons · 15 min · no sign-up</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  const s=document.getElementById('o2slider'), l=document.getElementById('o2line'), e=document.getElementById('o2err');
+  if(s){ s.addEventListener('input',()=>{ const v=Number(s.value)/100; const y1=128-v*70, y2=72-v*55; l.setAttribute('y1',y1); l.setAttribute('y2',y2); e.textContent=(Math.abs(v-0.85)*30+2.5).toFixed(1); }); }
+</script>
+</body>
+</html>

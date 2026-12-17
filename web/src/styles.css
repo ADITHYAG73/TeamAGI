@@ -3085,3 +3085,127 @@ button.bar-row:active {
 .rag-ctx-line strong {
   color: var(--amber);
 }
+
+/* ---------------------------------------------------------------- welcome (Option 5) */
+.welcome-body.o5 {
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding-top: calc(24px + var(--safe-t));
+}
+.welcome-body.o5 .welcome-hero {
+  gap: 6px;
+  padding-top: 0;
+}
+.welcome-body.o5 h1 {
+  font-size: 42px;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  margin: 8px 0 8px;
+  font-weight: 800;
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: #eef3fb;
+}
+.welcome-body.o5 h1 em {
+  font-style: normal;
+  background: linear-gradient(90deg, #f5a524, #ffd68a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.welcome-sub {
+  margin: 0;
+  font-size: 16px;
+  color: #b9c7da;
+}
+.welcome-body.o5 .beats {
+  list-style: none;
+  margin: 8px 0 18px;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.welcome-body.o5 .beat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 96px;
+  padding: 12px 8px 10px;
+  border-radius: 16px;
+  background: rgba(17, 26, 43, 0.75);
+  border: 1px solid #22304a;
+}
+.welcome-body.o5 .beat-art {
+  display: grid;
+  place-items: center;
+  height: 34px;
+}
+.welcome-body.o5 .beat-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #dbe6f4;
+}
+.welcome-body.o5 .beat-sub {
+  font-size: 10.5px;
+  color: #7f90a8;
+}
+.welcome-body.o5 .welcome-cta {
+  margin-top: auto;
+  flex: 0 0 auto;
+  height: 58px;
+  min-height: 58px;
+  border-radius: 18px;
+  font-size: 17px;
+  font-weight: 750;
+}
+.welcome-body.o5 .welcome-tracks {
+  margin-top: 2px;
+  gap: 6px;
+}
+.welcome-body.o5 .track-chip {
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #a9b8cc;
+  background: rgba(17, 26, 43, 0.6);
+  border-color: #24334d;
+}
+.welcome-body.o5 .track-chip-icon { transform: scale(0.86); }
+.welcome-body.o5 .track-chip-count { font-size: 10px; }
+.welcome-footnote {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #71819a;
+}
+/* More noticeable Pip greeting on the landing screen */
+.welcome-mascot.mascot--happy .mascot__body-group {
+  animation: welcome-bob 2.6s ease-in-out infinite;
+}
+.welcome-mascot.mascot--happy .mascot__arm--right {
+  animation: welcome-wave 1.7s ease-in-out infinite;
+  transform-origin: left top;
+}
+.welcome-mascot.mascot--happy .mascot__arm--left {
+  animation: welcome-sway-arm 2.6s ease-in-out infinite;
+}
+@keyframes welcome-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+@keyframes welcome-wave {
+  0%, 100% { transform: rotate(-38deg) translate(-1px, -2px); }
+  50% { transform: rotate(-66deg) translate(-3px, -5px); }
+}
+@keyframes welcome-sway-arm {
+  0%, 100% { transform: rotate(38deg) translate(1px, -1px); }
+  50% { transform: rotate(46deg) translate(2px, -3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-mascot.mascot--happy .mascot__body-group,
+  .welcome-mascot.mascot--happy .mascot__arm--right,
+  .welcome-mascot.mascot--happy .mascot__arm--left { animation: none; }
+}
