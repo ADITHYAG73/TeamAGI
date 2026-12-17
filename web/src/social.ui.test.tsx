@@ -170,6 +170,11 @@ describe('multiplayer UI', () => {
       }),
     );
     await mount('#/map');
+    // Map is accordion-based: open Classical ML, then Regression, to reveal its lessons.
+    const track = await waitFor(() => [...document.querySelectorAll('.track-toggle')].find((b) => b.textContent?.includes('Classical ML')) as HTMLElement);
+    await act(async () => track.click());
+    const unit = await waitFor(() => [...document.querySelectorAll('.unit-toggle')].find((b) => b.textContent?.includes('Regression')) as HTMLElement);
+    await act(async () => unit.click());
     const line = await waitFor(() => document.querySelector('[aria-label^="Lesson 1: The Line"][aria-label$="Completed"]'));
     expect(line).toBeTruthy();
     const training = document.querySelector('[aria-label^="Lesson 4: Downhill"]') as HTMLButtonElement;

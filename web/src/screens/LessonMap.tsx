@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CONCEPT_LABELS, LESSON_BY_ID, LESSONS } from '../content';
 import { isUnlocked, nextLessonId } from '../machine';
 import { conceptMastery, masteryBand } from '../math';
@@ -64,19 +65,32 @@ function TrackCard({
   });
   const trackAvg = trackMasteryValues.length ? trackMasteryValues.reduce((a, b) => a + b, 0) / trackMasteryValues.length : 0;
   const allDone = doneCount === ids.length;
+  const [open, setOpen] = useState(false);
+  const [openUnit, setOpenUnit] = useState<string | null>(null);
 
   return (
-    <section className={`track-card ${trackAccentClass(track)}${allDone ? ' track-complete' : ''}`} aria-labelledby={`track-${track.id}`}>
-      <header className="track-head">
+    <section className={`track-card ${trackAccentClass(track)}${allDone ? ' track-complete' : ''}${open ? ' track-open' : ''}`} aria-labelledby={`track-${track.id}`}>
+      <button
+        type="button"
+        className="track-head track-toggle"
+        aria-expanded={open}
+        aria-controls={`track-body-${track.id}`}
+        onClick={() => setOpen((v) => !v)}
+      >
         <span className="track-icon" aria-hidden="true">
           <TrackIcon icon={track.icon} />
         </span>
-        <div className="track-head-text">
+        <span className="track-head-text">
           <h2 id={`track-${track.id}`}>{track.title}</h2>
-          <p className="track-tagline">{track.tagline}</p>
-        </div>
+          <span className="track-tagline">{track.tagline}</span>
+        </span>
         <ProgressRing pct={pct} label={`${track.title}: ${doneCount} of ${ids.length} lessons done`} />
-      </header>
+        <span className={`track-chevron${open ? ' open' : ''}`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
       <div className="track-bar" aria-hidden="true">
         <span style={{ width: `${Math.round(pct * 100)}%` }} />
       </div>
@@ -86,13 +100,36 @@ function TrackCard({
         </span>
         <span aria-hidden="true">·</span>
         <span>{trackAvg > 0 ? `${masteryBand(trackAvg)} overall` : 'Not started yet'}</span>
+        <span className="track-tap-hint" aria-hidden="true">{open ? 'Tap to close' : 'Tap to open'}</span>
       </p>
 
-      {track.units.map((unit) => (
-        <div key={unit.id} className="unit-block">
-          <h3 className="unit-title">{unit.title}</h3>
-          <ol className="track-lessons">
-            {unit.lessonIds.map((id) => {
+      {open && (
+        <div id={`track-body-${track.id}`} className="track-body">
+          {track.units.map((unit) => {
+            const unitOpen = openUnit === unit.id;
+            const unitDone = unit.lessonIds.filter((id) => progress.completed.includes(id)).length;
+            return (
+              <div key={unit.id} className={`unit-block${unitOpen ? ' unit-open' : ''}`}>
+                <button
+                  type="button"
+                  className="unit-title unit-toggle"
+                  aria-expanded={unitOpen}
+                  aria-controls={`unit-${unit.id}`}
+                  onClick={() => setOpenUnit((v) => (v === unit.id ? null : unit.id))}
+                >
+                  <span>{unit.title}</span>
+                  <span className="unit-count">
+                    {unitDone}/{unit.lessonIds.length}
+                  </span>
+                  <span className={`unit-chevron${unitOpen ? ' open' : ''}`} aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="15" height="15">
+                      <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </button>
+                {unitOpen && (
+                  <ol id={`unit-${unit.id}`} className="track-lessons">
+                    {unit.lessonIds.map((id) => {
               const l = LESSON_BY_ID[id];
               const done = progress.completed.includes(id);
               const unlocked = isUnlocked(id, progress.completed);
@@ -147,10 +184,14 @@ function TrackCard({
                   </button>
                 </li>
               );
-            })}
-          </ol>
+                    })}
+                  </ol>
+                )}
+              </div>
+            );
+          })}
         </div>
-      ))}
+      )}
     </section>
   );
 }
