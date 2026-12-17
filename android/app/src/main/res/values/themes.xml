@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base theme shared by all API levels: dark (#0b0f14), no action bar, transparent
+         system bars so the edge-to-edge layout paints them with the app background. -->
+    <style name="Theme.TeamAGI.Base" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+
+    <!-- Pre-Android 12 splash: the window background (#0b0f14) is shown while the process starts. -->
+    <style name="Theme.TeamAGI" parent="Theme.TeamAGI.Base" />
+</resources>

@@ -1,0 +1,5 @@
+// Root build file for the TeamAGI Android WebView wrapper.
+// AGP 8.7.x requires Gradle 8.9+ and JDK 17 (see gradle/wrapper/gradle-wrapper.properties).
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

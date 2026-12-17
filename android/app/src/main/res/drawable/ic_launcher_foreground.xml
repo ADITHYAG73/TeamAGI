@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TeamAGI mark (same artwork as web/public/icon.svg), sized for the 108dp adaptive-icon
+     canvas: the 512-unit artwork is scaled to 0.175 and centred inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="251.5"
+        android:scaleX="0.175"
+        android:scaleY="0.175"
+        android:translateX="-202"
+        android:translateY="-197.5">
+        <!-- regression "fit" triangle -->
+        <path
+            android:fillColor="#3b82f6"
+            android:fillAlpha="0.18"
+            android:pathData="M94,409 L418,154 L418,94 L94,94 Z" />
+        <!-- fitted line -->
+        <path
+            android:pathData="M94,409 L418,154"
+            android:strokeColor="#e8edf3"
+            android:strokeLineCap="round"
+            android:strokeWidth="21" />
+        <!-- data points -->
+        <path
+            android:fillColor="#f5a524"
+            android:pathData="M131.5,379 a22.5,22.5 0 1,0 45,0 a22.5,22.5 0 1,0 -45,0 Z" />
+        <path
+            android:fillColor="#3b82f6"
+            android:pathData="M214,289 a22.5,22.5 0 1,0 45,0 a22.5,22.5 0 1,0 -45,0 Z" />
+        <path
+            android:fillColor="#3b82f6"
+            android:pathData="M289,251.5 a22.5,22.5 0 1,0 45,0 a22.5,22.5 0 1,0 -45,0 Z" />
+        <path
+            android:fillColor="#3b82f6"
+            android:pathData="M356.5,146.5 a22.5,22.5 0 1,0 45,0 a22.5,22.5 0 1,0 -45,0 Z" />
+        <!-- held-out point -->
+        <path
+            android:pathData="M311.5,349 a22.5,22.5 0 1,0 45,0 a22.5,22.5 0 1,0 -45,0 Z"
+            android:strokeColor="#ef4444"
+            android:strokeWidth="12" />
+    </group>
+</vector>

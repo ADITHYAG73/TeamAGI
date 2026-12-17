@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ai.teamagi.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ai.teamagi.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            minifyEnabled false
+        }
+        release {
+            // Debug-signed release is not configured on purpose: this wrapper is a dev/demo
+            // shell that loads http://127.0.0.1:8080. Use the debug APK.
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // No AndroidX / Kotlin dependencies: plain android.app.Activity + android.webkit.WebView.
+    // This keeps the CI build fast and dependency-free.
+}
+
+dependencies {
+}

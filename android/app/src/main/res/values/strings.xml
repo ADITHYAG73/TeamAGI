@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TeamAGI</string>
+    <string name="error_title">Can\'t reach TeamAGI</string>
+    <string name="error_body">The app server at 127.0.0.1:8080 isn\'t responding.\n\nOn your computer, start the TeamAGI server, then run:\n\nadb reverse tcp:8080 tcp:8080\n\nand tap Retry.</string>
+    <string name="retry">Retry</string>
+</resources>
