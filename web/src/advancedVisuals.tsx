@@ -127,7 +127,8 @@ export function BackpropChain() {
             />
           ))}
         </g>
-        <text x={81} y={22} textAnchor="middle" className="adv-tiny" fill="#F5A524">
+        {/* weight label sits in the gap of the top row, between "x = 2" and "z = w·x" */}
+        <text x={79} y={8} textAnchor="middle" className="adv-tiny" fill="#F5A524" style={{ fontSize: 9 }}>
           × w = {w.toFixed(3)}
         </text>
         {nodes.map((n) => (
@@ -159,7 +160,7 @@ export function BackpropChain() {
       </p>
 
       <svg
-        viewBox={`0 0 ${VW} 150`}
+        viewBox={`0 0 ${VW} 156`}
         className="plot-svg adv-svg"
         role="img"
         aria-label={`Loss curve L(w) with a marker at w = ${w.toFixed(3)}, loss = ${bp.loss.toFixed(4)}. Gradient dL/dw = ${bp.dLdw.toFixed(3)}, so one step moves w ${movingRight ? 'right, up' : 'left, down'}.`}
@@ -188,11 +189,15 @@ export function BackpropChain() {
             {t}
           </text>
         ))}
-        <text x={PX1} y={146} textAnchor="end" className="axis-label">
+        <text x={PX1} y={153} textAnchor="end" className="axis-label">
           w →
         </text>
         <text x={4} y={PY0 + 2} transform={`rotate(-90 4 ${PY0 + 2})`} textAnchor="end" dy="0.8em" className="axis-label">
           loss L
+        </text>
+        {/* step-direction note sits in the empty top-right corner, clear of the curve and the tangent */}
+        <text x={PX1 - 2} y={PY0 + 11} textAnchor="end" className="adv-tiny" fill={movingRight ? '#2DD4BF' : '#FB7185'}>
+          {movingRight ? 'gradient < 0 → step right lowers L' : 'gradient > 0 → step left lowers L'}
         </text>
         <g clipPath="url(#bp-plot-clip)">
           <path d={curve} fill="none" stroke="rgba(150,180,232,0.55)" strokeWidth={2} />
@@ -208,9 +213,6 @@ export function BackpropChain() {
           />
           <circle cx={mx} cy={my} r={5.5} fill="#F5A524" stroke="#070b14" strokeWidth={1.5} />
         </g>
-        <text x={PX0 + 6} y={PY1 - 8} className="adv-tiny" fill={movingRight ? '#2DD4BF' : '#FB7185'}>
-          {movingRight ? 'gradient < 0 → step right (w ↑) lowers L' : 'gradient > 0 → step left (w ↓) lowers L'}
-        </text>
       </svg>
 
       <div className="metric-row" aria-live="polite">
@@ -268,17 +270,23 @@ export function EmbedPlane() {
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<EmbKey | null>(null);
 
-  const S = 110;
-  const OX = 170;
-  const OY = 152;
-  const sx = (x: number) => OX + x * S;
-  const sy = (y: number) => OY - y * S;
-
+  const keys = Object.keys(vecs) as EmbKey[];
   const a = vecs.king;
   const baseSel = vecs[selected];
   const b = double ? scaleVector(baseSel, 2) : baseSel;
   const cos = cosine(a, b);
   const angle = (Math.acos(clamp(cos, -1, 1)) * 180) / Math.PI;
+
+  // Shown vector per key (the compared vector doubles when ×2 length is on). Auto-fit the scale
+  // so the doubled vector, its tip and its label always stay inside the plot: the dashed unit
+  // circle shrinks as the vector grows, which is exactly the length-vs-direction point.
+  const shown = (k: EmbKey): [number, number] => (k === selected && double ? scaleVector(vecs[k], 2) : vecs[k]);
+  const maxLen = Math.max(1, ...keys.map((k) => norm(shown(k))));
+  const S = Math.min(100, 132 / maxLen);
+  const OX = 170;
+  const OY = 150;
+  const sx = (x: number) => OX + x * S;
+  const sy = (y: number) => OY - y * S;
 
   const setVec = (key: EmbKey, v: [number, number]) => setVecs((prev) => ({ ...prev, [key]: v }));
 
@@ -295,7 +303,7 @@ export function EmbedPlane() {
     let best: EmbKey = 'king';
     let bd = Infinity;
     (Object.keys(vecs) as EmbKey[]).forEach((k) => {
-      const v = k === 'queen' && double ? scaleVector(vecs[k], 2) : vecs[k];
+      const v = shown(k);
       const d = Math.hypot(sx(v[0]) - loc.x, sy(v[1]) - loc.y);
       if (d < bd) {
         bd = d;
@@ -333,11 +341,61 @@ export function EmbedPlane() {
   let delta = angB - angA;
   while (delta > Math.PI) delta -= 2 * Math.PI;
   while (delta < -Math.PI) delta += 2 * Math.PI;
-  const AR = 34;
+  const AR = 44;
   const arc = `M${(OX + AR * Math.cos(angA)).toFixed(1)},${(OY - AR * Math.sin(angA)).toFixed(1)} A${AR},${AR} 0 0 ${delta >= 0 ? 0 : 1} ${(OX + AR * Math.cos(angB)).toFixed(1)},${(OY - AR * Math.sin(angB)).toFixed(1)}`;
+  // Angle badge on the bisector, knocked out of the arrows with a dark halo (paint-order: stroke).
+  const midAng = angA + delta / 2;
+  const ALR = 62;
+  const angX = OX + ALR * Math.cos(midAng);
+  const angY = OY - ALR * Math.sin(midAng) + 3.5;
 
-  const keys = Object.keys(vecs) as EmbKey[];
   const compareLabel = double ? `2·${EMB_LABEL[selected]}` : EMB_LABEL[selected];
+
+  // Label anchors: pushed radially outward from each tip, flipped near the edges, then any two
+  // labels whose boxes still overlap are nudged apart vertically (matters when auto-fit shrinks
+  // the plane, e.g. ×2 length, so the fixed 11px labels would otherwise touch).
+  const vecViews = keys.map((k) => {
+    const v = shown(k);
+    const x2 = sx(v[0]);
+    const y2 = sy(v[1]);
+    const label = k === selected && double ? `2·${EMB_LABEL[k]}` : EMB_LABEL[k];
+    const len = Math.hypot(v[0], v[1]) || 1;
+    let lx = x2 + (v[0] / len) * 11;
+    let ly = y2 - (v[1] / len) * 9 + 4;
+    let anchor: 'start' | 'end' = v[0] >= 0 ? 'start' : 'end';
+    const estW = label.length * 6.2;
+    // Flipped labels step 16px past the tip so they clear the tip dot AND the arrowhead, which
+    // sits on the far side of the tip from the vector's origin.
+    if (anchor === 'start' && lx + estW > VW - 4) {
+      anchor = 'end';
+      lx = x2 - 16;
+    } else if (anchor === 'end' && lx - estW < 4) {
+      anchor = 'start';
+      lx = x2 + 16;
+    }
+    return { k, v, isSel: k === selected, x2, y2, label, lx, ly, anchor, estW };
+  });
+  for (let i = 0; i < vecViews.length; i++) {
+    for (let j = i + 1; j < vecViews.length; j++) {
+      const A = vecViews[i];
+      const B = vecViews[j];
+      const a0 = A.anchor === 'start' ? A.lx : A.lx - A.estW;
+      const b0 = B.anchor === 'start' ? B.lx : B.lx - B.estW;
+      const xOverlap = Math.min(a0 + A.estW, b0 + B.estW) - Math.max(a0, b0);
+      const dy = B.ly - A.ly;
+      const need = 13 - Math.abs(dy);
+      if (xOverlap > -2 && need > 0) {
+        const shift = Math.min(need / 2, 8);
+        if (dy >= 0) {
+          A.ly = Math.max(12, A.ly - shift);
+          B.ly = Math.min(292, B.ly + shift);
+        } else {
+          A.ly = Math.min(292, A.ly + shift);
+          B.ly = Math.max(12, B.ly - shift);
+        }
+      }
+    }
+  }
 
   return (
     <div className="explore adv">
@@ -354,20 +412,22 @@ export function EmbedPlane() {
       >
         <defs>
           {keys.map((k) => (
-            <marker key={k} id={`emb-arrow-${k}`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            // userSpaceOnUse keeps the arrowhead a fixed ~7px regardless of stroke width, so the
+            // selected (thicker) vector's head no longer balloons over its own label.
+            <marker key={k} id={`emb-arrow-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
               <path d="M0,0 L10,5 L0,10 Z" fill={EMB_COLOR[k]} />
             </marker>
           ))}
         </defs>
-        {/* grid */}
+        {/* grid — starts below the hint line so it never strikes through the text */}
         {[-1, 0, 1].map((t) => (
           <g key={t}>
-            <line x1={sx(t)} x2={sx(t)} y1={12} y2={292} className="grid" />
+            <line x1={sx(t)} x2={sx(t)} y1={30} y2={292} className="grid" />
             <line x1={12} x2={328} y1={sy(t)} y2={sy(t)} className="grid" />
           </g>
         ))}
         <line x1={12} x2={328} y1={OY} y2={OY} stroke="rgba(150,180,232,0.4)" />
-        <line x1={OX} x2={OX} y1={12} y2={292} stroke="rgba(150,180,232,0.4)" />
+        <line x1={OX} x2={OX} y1={30} y2={292} stroke="rgba(150,180,232,0.4)" />
         <circle cx={OX} cy={OY} r={S} fill="none" stroke="rgba(150,180,232,0.4)" strokeDasharray="5 4" />
         <text x={sx(1) + 4} y={OY + 14} className="tick">
           1
@@ -378,29 +438,34 @@ export function EmbedPlane() {
         <text x={OX - 6} y={sy(1) - 2} textAnchor="end" className="tick">
           1
         </text>
-        {/* angle arc */}
-        <path d={arc} fill="none" stroke="#F5A524" strokeWidth={2.5} />
         {/* vectors */}
-        {keys.map((k) => {
-          const v = k === 'queen' && double ? scaleVector(vecs[k], 2) : vecs[k];
-          const isSel = k === selected;
-          const x2 = sx(v[0]);
-          const y2 = sy(v[1]);
-          const lx = x2 + (v[0] >= 0 ? 12 : -12);
-          const ly = y2 + (v[1] >= 0 ? -8 : 14);
-          return (
-            <g key={k}>
-              {k === 'queen' && double && (
-                <line x1={OX} y1={OY} x2={sx(vecs[k][0])} y2={sy(vecs[k][1])} stroke={EMB_COLOR[k]} strokeWidth={2} strokeDasharray="3 4" opacity={0.6} />
-              )}
-              <line x1={OX} y1={OY} x2={x2} y2={y2} stroke={EMB_COLOR[k]} strokeWidth={isSel ? 4.5 : 3} markerEnd={`url(#emb-arrow-${k})`} />
-              <circle cx={x2} cy={y2} r={isSel ? 7 : 5.5} fill={EMB_COLOR[k]} stroke="#070b14" strokeWidth={2} />
-              <text x={lx} y={ly} textAnchor={v[0] >= 0 ? 'start' : 'end'} className="adv-vec-label" fill={EMB_COLOR[k]}>
-                {k === 'queen' && double ? '2·queen' : EMB_LABEL[k]}
-              </text>
-            </g>
-          );
-        })}
+        {vecViews.map(({ k, v, isSel, x2, y2, label, lx, ly, anchor }) => (
+          <g key={k}>
+            {k === selected && double && (
+              <line x1={OX} y1={OY} x2={sx(vecs[k][0])} y2={sy(vecs[k][1])} stroke={EMB_COLOR[k]} strokeWidth={2} strokeDasharray="3 4" opacity={0.6} />
+            )}
+            <line x1={OX} y1={OY} x2={x2} y2={y2} stroke={EMB_COLOR[k]} strokeWidth={isSel ? 4.5 : 3} markerEnd={`url(#emb-arrow-${k})`} />
+            <circle cx={x2} cy={y2} r={isSel ? 7 : 5.5} fill={EMB_COLOR[k]} stroke="#070b14" strokeWidth={2} />
+            <text x={lx} y={ly} textAnchor={anchor} className="adv-vec-label" fill={EMB_COLOR[k]}>
+              {label}
+            </text>
+          </g>
+        ))}
+        {/* angle arc + badge on top of the vectors so the angle is always legible */}
+        <path d={arc} fill="none" stroke="#F5A524" strokeWidth={2.5} strokeLinecap="round" />
+        <text
+          x={angX}
+          y={angY}
+          textAnchor="middle"
+          className="adv-vec-label"
+          fill="#F5A524"
+          style={{ paintOrder: 'stroke' }}
+          stroke="#0b1220"
+          strokeWidth={3.5}
+          strokeLinejoin="round"
+        >
+          {angle.toFixed(1)}°
+        </text>
         <text x={16} y={20} className="adv-tiny adv-muted">
           drag a tip · snaps to 15°
         </text>
@@ -541,7 +606,8 @@ export function AttentionDial() {
           </marker>
         </defs>
         <line x1={16} x2={324} y1={OY} y2={OY} stroke="rgba(150,180,232,0.35)" />
-        <line x1={OX} x2={OX} y1={14} y2={180} stroke="rgba(150,180,232,0.35)" />
+        {/* vertical axis starts below the hint line so it never strikes through the text */}
+        <line x1={OX} x2={OX} y1={30} y2={180} stroke="rgba(150,180,232,0.35)" />
         {/* key vectors */}
         {ATT_TOKENS.map((t) => (
           <g key={t.token}>
@@ -560,8 +626,9 @@ export function AttentionDial() {
         ))}
         {/* query vector */}
         <line x1={OX} y1={OY} x2={sx(q[0])} y2={sy(q[1])} stroke="#F5A524" strokeWidth={3.5} markerEnd="url(#att-q-arrow)" />
-        <circle cx={sx(q[0])} cy={sy(q[1])} r={8} fill="#F5A524" stroke="#070b14" strokeWidth={2} />
-        <text x={sx(q[0]) + 11} y={sy(q[1]) - 8} className="adv-vec-label" fill="#F5A524">
+        <circle cx={sx(q[0])} cy={sy(q[1])} r={9.5} fill="#F5A524" stroke="#070b14" strokeWidth={2} />
+        {/* the query letter lives inside its dot, so it can never collide with a key label */}
+        <text x={sx(q[0])} y={sy(q[1]) + 3.4} textAnchor="middle" className="adv-dot-id" style={{ fontSize: 10.5 }}>
           q
         </text>
         <text x={16} y={20} className="adv-tiny adv-muted">
@@ -660,15 +727,17 @@ export function ConvWindow() {
   const running = patch.reduce((s, [a, b]) => s + a * b, 0);
   const fmtK = (v: number) => (v === 0 ? '0' : v === 1 ? '1' : v === -1 ? '−1' : v === 0.25 ? '0.25' : String(v).replace('-', '−'));
 
-  const CS = 46;
+  // Cell sizes are tuned so the per-cell product label (e.g. "= −5", "= 1.25") always fits
+  // inside its 45px cell without touching the neighbour or clipping.
+  const CS = 48;
   const IX = 18;
-  const IY = 24;
-  const KS = 36;
+  const IY = 26;
+  const KS = 38;
   const KX = 196;
-  const KY = 34;
-  const OS = 40;
+  const KY = 26;
+  const OS = 42;
   const OX = 196;
-  const OY = 124;
+  const OY = 126;
 
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
     let ni = i;
@@ -685,7 +754,7 @@ export function ConvWindow() {
   return (
     <div className="explore adv">
       <svg
-        viewBox={`0 0 ${VW} 224`}
+        viewBox={`0 0 ${VW} 230`}
         className="plot-svg adv-svg"
         role="img"
         tabIndex={0}
@@ -694,22 +763,24 @@ export function ConvWindow() {
         style={{ touchAction: 'manipulation' }}
       >
         <text x={IX} y={14} className="adv-tiny adv-muted">
-          image 3×3 (tap a cell to move window)
+          image 3×3 · tap a cell
         </text>
         {CONV_IMAGE.map((row, r) =>
           row.map((v, c) => {
             const inWin = r >= i && r < i + 2 && c >= j && c < j + 2;
             const kd = kernel[r - i]?.[c - j] ?? 0;
             const prod = v * kd;
+            const cx = IX + c * CS + (CS - 3) / 2;
+            const cy = IY + r * CS;
             return (
               <g key={`${r}-${c}`} onClick={() => setPos(clamp(r, 0, 1) * 2 + clamp(c, 0, 1))} style={{ cursor: 'pointer' }}>
-                <rect x={IX + c * CS} y={IY + r * CS} width={CS - 3} height={CS - 3} rx={7} fill={inWin ? 'rgba(245,165,36,0.16)' : 'rgba(23,35,58,0.9)'} stroke={inWin ? '#F5A524' : 'rgba(150,180,232,0.22)'} strokeWidth={inWin ? 2 : 1} />
-                <text x={IX + c * CS + (CS - 3) / 2} y={IY + r * CS + (inWin ? 19 : 27)} textAnchor="middle" className="adv-grid-val">
+                <rect x={IX + c * CS} y={cy} width={CS - 3} height={CS - 3} rx={7} fill={inWin ? 'rgba(245,165,36,0.16)' : 'rgba(23,35,58,0.9)'} stroke={inWin ? '#F5A524' : 'rgba(150,180,232,0.22)'} strokeWidth={inWin ? 2 : 1} />
+                <text x={cx} y={cy + (inWin ? 19 : 28)} textAnchor="middle" className="adv-grid-val">
                   {v}
                 </text>
                 {inWin && (
-                  <text x={IX + c * CS + (CS - 3) / 2} y={IY + r * CS + 35} textAnchor="middle" className="adv-tiny" fill={prod < 0 ? '#FB7185' : prod > 0 ? '#2DD4BF' : '#93a3bd'}>
-                    {v}×{fmtK(kd)} = {fmtK(prod)}
+                  <text x={cx} y={cy + 35} textAnchor="middle" className="adv-tiny" style={{ fontSize: 9 }} fill={prod < 0 ? '#FB7185' : prod > 0 ? '#2DD4BF' : '#93a3bd'}>
+                    = {fmtK(prod)}
                   </text>
                 )}
               </g>
@@ -718,14 +789,14 @@ export function ConvWindow() {
         )}
 
         {/* kernel */}
-        <text x={KX} y={22} className="adv-tiny adv-muted">
+        <text x={KX} y={14} className="adv-tiny adv-muted">
           kernel 2×2
         </text>
         {kernel.map((row, r) =>
           row.map((v, c) => (
             <g key={`k-${r}-${c}`}>
               <rect x={KX + c * KS} y={KY + r * KS} width={KS - 4} height={KS - 4} rx={6} fill={v > 0 ? 'rgba(45,212,191,0.18)' : v < 0 ? 'rgba(251,113,133,0.18)' : 'rgba(23,35,58,0.9)'} stroke={v > 0 ? '#2DD4BF' : v < 0 ? '#FB7185' : 'rgba(150,180,232,0.25)'} />
-              <text x={KX + c * KS + (KS - 4) / 2} y={KY + r * KS + 21} textAnchor="middle" className="adv-grid-val">
+              <text x={KX + c * KS + (KS - 4) / 2} y={KY + r * KS + 22} textAnchor="middle" className="adv-grid-val">
                 {fmtK(v)}
               </text>
             </g>
@@ -744,14 +815,14 @@ export function ConvWindow() {
             return (
               <g key={`o-${r}-${c}`} onClick={() => setPos(r * 2 + c)} style={{ cursor: 'pointer' }}>
                 <rect x={OX + c * OS} y={OY + r * OS} width={OS - 4} height={OS - 4} rx={7} fill={fill} stroke={isCur ? '#F5A524' : 'rgba(150,180,232,0.3)'} strokeWidth={isCur ? 2.5 : 1} />
-                <text x={OX + c * OS + (OS - 4) / 2} y={OY + r * OS + 23} textAnchor="middle" className="adv-grid-val">
+                <text x={OX + c * OS + (OS - 4) / 2} y={OY + r * OS + 24} textAnchor="middle" className="adv-grid-val">
                   {Number.isInteger(v) ? fmtK(v) : v.toFixed(2)}
                 </text>
               </g>
             );
           }),
         )}
-        <text x={IX} y={216} className="adv-tiny adv-muted">
+        <text x={IX} y={222} className="adv-tiny adv-muted">
           deep-learning &quot;convolution&quot; = cross-correlation (no kernel flip)
         </text>
       </svg>
@@ -819,6 +890,11 @@ export function DiffusionGrid() {
   const animate = (dir: 'denoise' | 'noise') => {
     if (playing) return;
     const target = dir === 'denoise' ? 1 : 0;
+    // Reduced motion: jump straight to the end state instead of stepping the grid.
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setAlpha(target);
+      return;
+    }
     let start = alphaRef.current;
     if (dir === 'denoise' && start > 0.95) start = 0;
     if (dir === 'noise' && start < 0.05) start = 1;
@@ -870,11 +946,11 @@ export function DiffusionGrid() {
 
       <Slider label="α (signal fraction)" value={alpha} min={0} max={1} step={0.05} onChange={(v) => { stop(); setAlpha(v); }} format={(v) => v.toFixed(2)} tone="amber" />
       <div className="btn-row">
-        <button type="button" className="btn secondary" onClick={() => animate('denoise')} disabled={playing !== null}>
-          {playing === 'denoise' ? 'Denoising…' : 'Denoise ▶ 0 → 1'}
+        <button type="button" className="btn secondary adv-nowrap" onClick={() => animate('denoise')} disabled={playing !== null}>
+          {playing === 'denoise' ? 'Denoising…' : 'Denoise 0→1'}
         </button>
-        <button type="button" className="btn secondary" onClick={() => animate('noise')} disabled={playing !== null}>
-          {playing === 'noise' ? 'Noising…' : 'Add noise ▶ 1 → 0'}
+        <button type="button" className="btn secondary adv-nowrap" onClick={() => animate('noise')} disabled={playing !== null}>
+          {playing === 'noise' ? 'Noising…' : 'Add noise 1→0'}
         </button>
       </div>
       <p className="caption">
@@ -911,6 +987,15 @@ const RAG_QUERIES: { label: string; vec: [number, number] }[] = [
 ];
 const TOPIC_COLOR: Record<RagChunk['topic'], string> = { password: '#2DD4BF', billing: '#A78BFA', shipping: '#F5A524' };
 const TOPIC_LABEL: Record<RagChunk['topic'], string> = { password: 'password / account', billing: 'billing', shipping: 'shipping' };
+// Per-chunk citation-badge offsets (dx, dy, anchor), hand-placed so [1]…[5] never sit on a
+// dot, on the query, or on the cluster label in the crowded password cluster.
+const RAG_CITE_OFFSET: Record<string, [number, number, 'start' | 'end']> = {
+  C1: [11, -11, 'start'],
+  C2: [14, 5, 'start'],
+  C3: [-17, 5, 'end'],
+  C4: [17, 5, 'start'],
+  C5: [-17, 5, 'end'],
+};
 
 export function RagMap() {
   const [q, setQ] = useState<[number, number]>(RAG_QUERIES[0].vec);
@@ -924,8 +1009,14 @@ export function RagMap() {
   const top = ranked.slice(0, k);
   const citeOf = new Map<number, number>();
   top.forEach((r, idx) => citeOf.set(r.index, idx + 1));
+  // When the query lands on top of a chunk (e.g. the "I want a refund" preset sits on C3),
+  // ring that chunk in amber instead of covering its dot and label with the query marker.
+  const qOnIdx = RAG_CHUNKS.findIndex((c) => Math.hypot(c.vec[0] - q[0], c.vec[1] - q[1]) < 0.02);
+  const qOn = qOnIdx >= 0;
 
-  const S = 92;
+  // S = 102 spreads the password cluster (C1, C2, C5, q) far enough that the query dot and
+  // C1's dot no longer touch, while the shipping/billing halos still sit inside the viewBox.
+  const S = 102;
   const CX = 170;
   const CY = 116;
   const sx = (x: number) => CX + x * S;
@@ -993,7 +1084,8 @@ export function RagMap() {
         <circle cx={sx(-0.45)} cy={sy(-0.75)} r={30} fill={TOPIC_COLOR.billing} opacity={0.09} />
         <circle cx={sx(-0.8)} cy={sy(0.2)} r={30} fill={TOPIC_COLOR.shipping} opacity={0.09} />
         <line x1={20} x2={320} y1={CY} y2={CY} stroke="rgba(150,180,232,0.28)" />
-        <line x1={CX} x2={CX} y1={12} y2={220} stroke="rgba(150,180,232,0.28)" />
+        {/* vertical axis starts below the hint line so it never strikes through the text */}
+        <line x1={CX} x2={CX} y1={30} y2={220} stroke="rgba(150,180,232,0.28)" />
         <text x={sx(0.73)} y={sy(0.2) + 72} textAnchor="middle" className="adv-tiny" fill={TOPIC_COLOR.password}>
           password / account
         </text>
@@ -1013,14 +1105,15 @@ export function RagMap() {
         {/* chunk dots */}
         {RAG_CHUNKS.map((c, idx) => {
           const cite = citeOf.get(idx);
+          const off = RAG_CITE_OFFSET[c.id] ?? [12, -10, 'start' as const];
           return (
             <g key={c.id}>
-              <circle cx={sx(c.vec[0])} cy={sy(c.vec[1])} r={cite ? 11 : 8.5} fill={c.color} opacity={cite ? 1 : 0.62} stroke="#070b14" strokeWidth={1.6} />
-              <text x={sx(c.vec[0])} y={sy(c.vec[1]) + 3.5} textAnchor="middle" className="adv-dot-id">
+              <circle cx={sx(c.vec[0])} cy={sy(c.vec[1])} r={cite ? 9.5 : 8} fill={c.color} opacity={cite ? 1 : 0.62} stroke="#070b14" strokeWidth={1.6} />
+              <text x={sx(c.vec[0])} y={sy(c.vec[1]) + 3.3} textAnchor="middle" className="adv-dot-id">
                 {c.id}
               </text>
               {cite !== undefined && (
-                <text x={sx(c.vec[0]) + 13} y={sy(c.vec[1]) - 10} className="adv-cite" fill={c.color}>
+                <text x={sx(c.vec[0]) + off[0]} y={sy(c.vec[1]) + off[1]} textAnchor={off[2]} className="adv-cite" fill={c.color}>
                   [{cite}]
                 </text>
               )}
@@ -1028,12 +1121,23 @@ export function RagMap() {
           );
         })}
 
-        {/* query point */}
-        <circle cx={sx(q[0])} cy={sy(q[1])} r={9} fill="#F5A524" stroke="#070b14" strokeWidth={2} />
-        <circle cx={sx(q[0])} cy={sy(q[1])} r={3.5} fill="#070b14" />
-        <text x={sx(q[0]) + 12} y={sy(q[1]) + 4} className="adv-vec-label" fill="#F5A524">
-          q
-        </text>
+        {/* query point — the "q" letter lives inside the dot so it never collides with a cite
+            badge; when the query sits exactly on a chunk, ring the chunk instead of hiding it */}
+        {qOn ? (
+          <g>
+            <circle cx={sx(q[0])} cy={sy(q[1])} r={14} fill="none" stroke="#F5A524" strokeWidth={2.5} />
+            <text x={sx(q[0]) + 17} y={sy(q[1]) - 9} className="adv-vec-label" fill="#F5A524">
+              q
+            </text>
+          </g>
+        ) : (
+          <g>
+            <circle cx={sx(q[0])} cy={sy(q[1])} r={9.5} fill="#F5A524" stroke="#070b14" strokeWidth={2} />
+            <text x={sx(q[0])} y={sy(q[1]) + 3.4} textAnchor="middle" className="adv-dot-id" style={{ fontSize: 10.5 }}>
+              q
+            </text>
+          </g>
+        )}
         <text x={16} y={20} className="adv-tiny adv-muted">
           drag the query · 2D projection of embedding space
         </text>

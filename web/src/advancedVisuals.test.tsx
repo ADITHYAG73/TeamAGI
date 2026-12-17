@@ -35,8 +35,10 @@ describe('advanced lesson visuals render with the right numbers', () => {
 
   it('convolution window: top-left patch gives running sum −4 and the cross-correlation note', () => {
     const out = html(<ConvWindow />);
-    expect(out).toContain('1×1 = 1');
-    expect(out).toContain('5×−1 = −5');
+    // full expansion lives in the equation line; cells show compact product labels ("= −5")
+    expect(out).toContain('out[0][0] = 1×1 + 2×0 + 4×0 + 5×(−1)');
+    expect(out).toContain('= 1</text>');
+    expect(out).toContain('= −5</text>');
     expect(out).toContain('cross-correlation (no kernel flip)');
     expect(out).toContain('out[0][0]');
     expect(out).toContain('−4');

@@ -58,6 +58,16 @@ describe('EmbedPlane interactions', () => {
     await click('↻ +15°');
     expect(text()).toContain('angle');
   });
+
+  it('×2 length doubles whichever vector is selected (banana too), matching the cosine readout', async () => {
+    await act(async () => root.render(<EmbedPlane />));
+    await click('banana');
+    await click('×2 length');
+    expect(text()).toContain('2·banana');
+    expect(text()).toContain('cos(king, 2·banana)');
+    // cosine is scale-invariant: 2·banana still scores −0.729 against king
+    expect(text()).toContain('−0.729');
+  });
 });
 
 describe('AttentionDial interactions', () => {
@@ -92,7 +102,9 @@ describe('ConvWindow interactions', () => {
     expect(text()).toContain('1×1');
     expect(text()).toContain('−3');
     await click('Blur');
-    expect(text()).toContain('1×0.25 = 0.25');
+    expect(text()).toContain('1×0.25 + 2×0.25');
+    // in-cell product label (compact so it never overflows its 45px cell)
+    expect(text()).toContain('= 0.25');
   });
 });
 
@@ -142,5 +154,19 @@ describe('RagMap interactions', () => {
     await act(async () => dec.click());
     expect(text()).toContain('top-k = 1');
     expect(host.querySelector('.rag-answer')?.textContent).toContain('Open Settings › Security and choose Reset password [1].');
+  });
+
+  it('a query that lands on a chunk rings the chunk instead of covering it', async () => {
+    await act(async () => root.render(<RagMap />));
+    await click('I want a refund');
+    // default query sits off the chunks: amber dot with the letter inside
+    const ringAfter = host.querySelector('.adv-svg circle[stroke="#F5A524"][fill="none"]');
+    expect(ringAfter).not.toBeNull();
+    const rows = [...host.querySelectorAll('.rag-row')].map((r) => r.textContent ?? '');
+    expect(rows[0]).toContain('C3');
+    expect(rows[0]).toContain('+1.000');
+    expect(rows[0]).toContain('[1]');
+    // the chunk label stays visible under the ring
+    expect(host.querySelector('.adv-svg')?.textContent).toContain('C3');
   });
 });

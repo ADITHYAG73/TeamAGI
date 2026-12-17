@@ -1,3 +1,4 @@
+import { LESSONS } from '../content';
 import { Mascot } from '../Mascot';
 import { TRACKS, trackLessonIds } from '../tracks';
 import { TrackIcon, trackAccentClass } from './TrackIcon';
@@ -18,7 +19,8 @@ export function Welcome({ onStart }: { onStart: () => void }) {
           <p className="brand">TeamAGI</p>
           <h1>Learn AI by doing it.</h1>
           <p className="lead">
-            Ten hands-on lessons across four tracks — fit a line, train a neuron, predict the next word and denoise an image. About fifteen minutes, at your own pace.
+            {LESSONS.length} hands-on lessons across {TRACKS.length} tracks — fit a line, train a neuron, predict the next word, search by meaning and
+            denoise an image. About fifteen minutes, at your own pace.
           </p>
         </div>
 

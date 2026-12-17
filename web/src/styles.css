@@ -2723,6 +2723,12 @@ button.bar-row:active {
   flex: 0 0 auto !important;
   padding: 0 14px;
 }
+/* advanced visuals: compact two-up control buttons never wrap mid-label at 340px */
+.adv .btn-row .btn.adv-nowrap {
+  padding: 0 10px;
+  white-space: nowrap;
+  font-size: 15px;
+}
 .adv-vec-label {
   font-size: 11px;
   font-weight: 800;
@@ -2792,6 +2798,8 @@ button.bar-row:active {
 .emb-track {
   position: relative;
   flex: 1;
+  /* room for the 16px dot to sit at −1 / +1 without spilling onto the end labels */
+  margin: 0 8px;
   height: 10px;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(251, 113, 133, 0.55), rgba(150, 180, 232, 0.14) 50%, rgba(45, 212, 191, 0.55));
@@ -2824,7 +2832,7 @@ button.bar-row:active {
 .att-head,
 .att-row {
   display: grid;
-  grid-template-columns: 56px 62px 1fr 58px;
+  grid-template-columns: 56px 78px 1fr 56px;
   align-items: center;
   gap: 6px;
   font-size: 13px;
@@ -2833,8 +2841,8 @@ button.bar-row:active {
 .att-head {
   font-size: 11px;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 .att-head span:nth-child(2),
 .att-head span:nth-child(3) {
