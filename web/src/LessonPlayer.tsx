@@ -8,7 +8,7 @@ import { evaluate, fallbackText, localFallbackResponse, verdictLabel } from './e
 import { haptic, playComplete, playCorrect, playWrong } from './feedbackFx';
 import { InlineCode } from './inlineCode';
 import type { SessionEvent } from './machine';
-import { bucketMastery, conceptMastery } from './math';
+import { attemptScore, bucketMastery, conceptMastery } from './math';
 import { Mascot, type MascotMood } from './Mascot';
 import { PySandbox, type SandboxResult } from './PySandbox';
 import { MasteryRow } from './screens/MasteryRow';
@@ -190,15 +190,34 @@ export function LessonPlayer(props: LessonPlayerProps) {
     (res: SandboxResult) => {
       setCodeResult(res);
       if (!isCode) return;
+      const code = codeTextRef.current ?? '';
+      const codeAnswer: AnswerPayload = { kind: 'free_text', text: code };
       if (!res.allPassed) {
         setCodeFailed(true);
+        // Record the failed run so mastery reflects it: some tests passing is partial, none is incorrect.
+        const outcome = res.passed > 0 ? 'partial' : 'incorrect';
+        props.onAttempt({
+          id: newId(),
+          learnerId: props.learnerId,
+          lessonId: lesson.id,
+          stepId: step.id,
+          conceptIds: step.conceptIds,
+          attemptNumber: session.attempt,
+          answer: codeAnswer,
+          outcome,
+          score: attemptScore(outcome, session.hintsUsed, session.attempt),
+          misconceptionTags: [],
+          hintsUsed: session.hintsUsed,
+          latencyMs: Math.round(Date.now() - startedAt.current),
+          evaluator: 'local',
+          contentHash: CONTENT_VERSION,
+          at: Date.now(),
+        });
         playWrong();
         haptic('wrong');
         return;
       }
       setCodeFailed(false);
-      const code = codeTextRef.current ?? '';
-      const codeAnswer: AnswerPayload = { kind: 'free_text', text: code };
       const result = evaluate(step, codeAnswer, { hintsUsed: session.hintsUsed, attempt: session.attempt });
       console.debug('[player] code verdict', step.id, result.outcome, `${res.passed}/${res.total}`);
       dispatch({ type: 'SET_ANSWER', answer: codeAnswer });
@@ -377,20 +396,27 @@ export function LessonPlayer(props: LessonPlayerProps) {
               {r.outcome === 'correct' && isLastStep && <p className="aha">“{lesson.aha}”</p>}
             </section>
           )}
-          {isCode && codeFailed && !inFeedback && (
-            <section className="verdict verdict-incorrect pop-in" role="status">
-              <div className="verdict-head">
-                <Mascot mood="oops" size={56} />
-                <h2>{verdictLabel(step, 'incorrect')}</h2>
-              </div>
-              <p>{step.feedback.incorrect}</p>
-              {codeResult && (
-                <p className="verdict-metric">
-                  {codeResult.passed} / {codeResult.total} tests passed — fix the code and run the tests again.
-                </p>
-              )}
-            </section>
-          )}
+          {isCode && codeFailed && !inFeedback && (() => {
+            const partial = !!codeResult && codeResult.passed > 0 && !codeResult.allPassed;
+            return (
+              <section className={`verdict verdict-${partial ? 'partial' : 'incorrect'} pop-in`} role="status">
+                <div className="verdict-head">
+                  <Mascot mood={partial ? 'thinking' : 'oops'} size={56} />
+                  <h2>
+                    {partial && codeResult
+                      ? `${verdictLabel(step, 'partial')} — ${codeResult.passed} of ${codeResult.total} tests passed`
+                      : verdictLabel(step, 'incorrect')}
+                  </h2>
+                </div>
+                <p>{(partial && step.feedback.partial) || step.feedback.incorrect}</p>
+                {codeResult && (
+                  <p className="verdict-metric">
+                    {codeResult.passed} / {codeResult.total} tests passed — fix the code and run the tests again.
+                  </p>
+                )}
+              </section>
+            );
+          })()}
           {inFeedback && step.coach && (
             <CoachCard state={coach} online={props.online} wasOffline={wasOffline.current} onRetry={retryCoach} coachLive={props.coachLive ?? null} />
           )}

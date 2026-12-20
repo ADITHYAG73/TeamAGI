@@ -65,6 +65,10 @@ function TrackCard({
   });
   const trackAvg = trackMasteryValues.length ? trackMasteryValues.reduce((a, b) => a + b, 0) / trackMasteryValues.length : 0;
   const allDone = doneCount === ids.length;
+  // Lesson numbers are track-local (1..n), matching the dots shown inside this track.
+  const trackPos = new Map(ids.map((id, i) => [id, i + 1]));
+  const trackMeta =
+    doneCount === 0 ? 'Not started yet' : doneCount < ids.length ? 'In progress' : `${masteryBand(trackAvg)} overall`;
   const [open, setOpen] = useState(false);
   const [openUnit, setOpenUnit] = useState<string | null>(null);
 
@@ -99,7 +103,7 @@ function TrackCard({
           {doneCount}/{ids.length} lessons
         </span>
         <span aria-hidden="true">·</span>
-        <span>{trackAvg > 0 ? `${masteryBand(trackAvg)} overall` : 'Not started yet'}</span>
+        <span>{trackMeta}</span>
         <span className="track-tap-hint" aria-hidden="true">{open ? 'Tap to close' : 'Tap to open'}</span>
       </p>
 
@@ -131,6 +135,7 @@ function TrackCard({
                   <ol id={`unit-${unit.id}`} className="track-lessons">
                     {unit.lessonIds.map((id) => {
               const l = LESSON_BY_ID[id];
+              const pos = trackPos.get(id) ?? l.number;
               const done = progress.completed.includes(id);
               const unlocked = isUnlocked(id, progress.completed);
               const active = id === activeId;
@@ -145,7 +150,7 @@ function TrackCard({
                     className="lesson-btn"
                     disabled={!unlocked}
                     onClick={() => onOpen(id)}
-                    aria-label={`Lesson ${l.number}: ${l.title}, ${l.concept}. ${done ? 'Completed' : unlocked ? (active ? 'Next up' : 'Unlocked') : 'Locked'}`}
+                    aria-label={`Lesson ${pos}: ${l.title}, ${l.concept}. ${done ? 'Completed' : unlocked ? (active ? 'Next up' : 'Unlocked') : 'Locked'}`}
                   >
                     <span className="lesson-dot" aria-hidden="true">
                       {done ? (
@@ -153,7 +158,7 @@ function TrackCard({
                           <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       ) : unlocked ? (
-                        l.number
+                        pos
                       ) : (
                         <svg viewBox="0 0 24 24" width="15" height="15">
                           <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" />
@@ -164,7 +169,7 @@ function TrackCard({
                     <span className="lesson-text">
                       <span className="lesson-top">
                         <span className="lesson-title">{l.title}</span>
-                        {done ? (
+                        {done && avg > 0 ? (
                           <span className={`mastery-pill band-${masteryBand(avg).replace(' ', '-').toLowerCase()}`}>{masteryBand(avg)}</span>
                         ) : active && unlocked ? (
                           <span className="lesson-badge">Up next</span>

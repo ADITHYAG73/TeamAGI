@@ -177,7 +177,7 @@ describe('multiplayer UI', () => {
     await act(async () => unit.click());
     const line = await waitFor(() => document.querySelector('[aria-label^="Lesson 1: The Line"][aria-label$="Completed"]'));
     expect(line).toBeTruthy();
-    const training = document.querySelector('[aria-label^="Lesson 4: Downhill"]') as HTMLButtonElement;
+    const training = document.querySelector('[aria-label^="Lesson 2: Downhill"]') as HTMLButtonElement;
     expect(training.getAttribute('aria-label')).not.toMatch(/Locked/);
     expect(training.disabled).toBe(false);
     // A finished session is not offered as "pick up where you left off".

@@ -438,37 +438,71 @@ export function LossSurface({
 
 // ------------------------------------------------------------------ Journey picture
 
+// The four curriculum tracks (11 lessons total): one node per track with a glyph for its idea,
+// a row of small dots for the lessons in that track, and the track name underneath.
+const JOURNEY_TRACKS = [
+  { label: 'Classical ML', lessons: 4 },
+  { label: 'Deep Learning', lessons: 1 },
+  { label: 'Language', lessons: 4 },
+  { label: 'Vision', lessons: 2 },
+] as const;
+
 export function JourneyPicture() {
-  const items = ['dot', 'line', 'boundary', 'neuron', 'weights', 'next word'];
+  const aria = JOURNEY_TRACKS.map((t) => `${t.label} (${t.lessons} ${t.lessons === 1 ? 'lesson' : 'lessons'})`).join(', ');
   return (
-    <svg viewBox="0 0 340 120" role="img" aria-label="dot, line, boundary, neuron, weights, next word" className="plot-svg journey-pic">
-      {items.map((label, i) => {
-        const cx = 28 + i * 57;
+    <svg viewBox="0 0 340 124" role="img" aria-label={`Four learning tracks: ${aria}`} className="plot-svg journey-pic">
+      {JOURNEY_TRACKS.map((track, i) => {
+        const cx = 44 + i * 84;
+        const cy = 44;
+        const dotGap = 10;
+        const firstDot = cx - ((track.lessons - 1) * dotGap) / 2;
         return (
-          <g key={label}>
-            {i < items.length - 1 && <line className="journey-link" x1={cx + 16} x2={cx + 41} y1={48} y2={48} />}
-            <circle className="journey-node" cx={cx} cy={48} r={22} />
-            {i === 0 && <circle className="pt-pos-fill" cx={cx} cy={48} r={6} />}
-            {i === 1 && <line className="model-line" x1={cx - 13} y1={58} x2={cx + 13} y2={38} />}
+          <g key={track.label}>
+            {i < JOURNEY_TRACKS.length - 1 && <line className="journey-link" x1={cx + 24} x2={cx + 60} y1={cy} y2={cy} />}
+            <circle className="journey-node" cx={cx} cy={cy} r={22} />
+            {i === 0 && (
+              <>
+                <line className="model-line" x1={cx - 12} y1={cy + 10} x2={cx + 12} y2={cy - 10} />
+                <circle className="pt-pos-fill" cx={cx - 10} cy={cy + 11} r={3.2} />
+                <circle className="pt-pos-fill" cx={cx + 1} cy={cy - 4} r={3.2} />
+                <circle className="pt-pos-fill" cx={cx + 11} cy={cy - 10} r={3.2} />
+              </>
+            )}
+            {i === 1 && (
+              <>
+                <line className="journey-link" x1={cx - 11} y1={cy - 8} x2={cx + 2} y2={cy - 10} />
+                <line className="journey-link" x1={cx - 11} y1={cy - 8} x2={cx + 2} y2={cy + 4} />
+                <line className="journey-link" x1={cx - 11} y1={cy + 9} x2={cx + 2} y2={cy - 10} />
+                <line className="journey-link" x1={cx - 11} y1={cy + 9} x2={cx + 2} y2={cy + 4} />
+                <circle className="pt-pos-fill" cx={cx - 11} cy={cy - 8} r={3.4} />
+                <circle className="pt-pos-fill" cx={cx - 11} cy={cy + 9} r={3.4} />
+                <circle className="pt-pos-fill" cx={cx + 3} cy={cy - 10} r={3.4} />
+                <circle className="pt-pos-fill" cx={cx + 3} cy={cy + 4} r={3.4} />
+                <circle className="pt-pos-fill" cx={cx + 12} cy={cy - 3} r={3.4} />
+                <line className="journey-link" x1={cx + 3} y1={cy - 10} x2={cx + 12} y2={cy - 3} />
+                <line className="journey-link" x1={cx + 3} y1={cy + 4} x2={cx + 12} y2={cy - 3} />
+              </>
+            )}
             {i === 2 && (
               <>
-                <polygon className="shade" points={`${cx - 15},${35} ${cx + 15},${35} ${cx + 15},${50} ${cx - 15},${58}`} />
-                <line className="model-line" x1={cx - 15} y1={58} x2={cx + 15} y2={50} />
+                <rect className="bar-mini" x={cx - 12} y={cy - 10} width={6} height={20} />
+                <rect className="bar-mini" x={cx - 3} y={cy - 2} width={6} height={12} />
+                <rect className="bar-mini" x={cx + 6} y={cy + 3} width={6} height={7} />
               </>
             )}
             {i === 3 && (
-              <path className="model-line fill-none" d={`M${cx - 14},${60} C${cx - 2},${60} ${cx + 2},${36} ${cx + 14},${36}`} />
+              <>
+                <rect className="journey-node" x={cx - 12} y={cy - 12} width={24} height={24} rx={3} />
+                <rect className="bar-mini" x={cx - 8} y={cy - 8} width={7} height={7} />
+                <rect className="bar-mini" x={cx + 1} y={cy - 8} width={7} height={7} />
+                <rect className="bar-mini" x={cx - 8} y={cy + 1} width={16} height={7} />
+              </>
             )}
-            {i === 4 && <path className="curve curve-blue" d={`M${cx - 14},${36} Q${cx},${66} ${cx + 14},${44}`} />}
-            {i === 5 && (
-              <g>
-                <rect className="bar-mini" x={cx - 12} y={40} width={6} height={18} />
-                <rect className="bar-mini" x={cx - 3} y={48} width={6} height={10} />
-                <rect className="bar-mini" x={cx + 6} y={53} width={6} height={5} />
-              </g>
-            )}
-            <text className="tick" x={cx} y={92} textAnchor="middle">
-              {label}
+            {Array.from({ length: track.lessons }, (_, k) => (
+              <circle key={k} className="journey-lesson-dot" cx={firstDot + k * dotGap} cy={78} r={3.2} />
+            ))}
+            <text className="tick" x={cx} y={102} textAnchor="middle">
+              {track.label}
             </text>
           </g>
         );

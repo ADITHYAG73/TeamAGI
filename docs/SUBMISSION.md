@@ -1,6 +1,6 @@
 # TeamAGI — Submission Checklist (Dec 18–20)
 
-**Everything is due Mon Dec 21, 07:59 UTC = Sun Dec 20, 11:59 PM PST.** Submissions open **Fri Dec 18, 16:00 UTC**. Upload on Dec 18–19 — do not leave the upload to the deadline.
+**Everything is due Mon Dec 21, 04:59 UTC = Sun Dec 20, 8:59 PM PST.** Submissions open **Fri Dec 18, 16:00 UTC**. Upload on Dec 18–19 — do not leave the upload to the deadline.
 
 Full rule quotes, judging weights and the per-teammate eligibility gates live in [`COMPLIANCE.md`](./COMPLIANCE.md). This page is the do-list. Demo timing lives in [`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md).
 
@@ -56,7 +56,7 @@ Full rule quotes, judging weights and the per-teammate eligibility gates live in
 - [ ] **Verify the public repo at the tag**: it is public, the fresh clone runs, the live URL still answers, the video link still plays.
 - [ ] **Re-verify both teammates' gates** (COMPLIANCE §3): application **approved**, same email across registration / Nexus / HackerSquad / GitHub primary, Nexus Pass claimed and used.
 - [ ] **Submit on HackerSquad** and screenshot the confirmation page (keep the confirmation email / entry ID).
-- [ ] **Final check before 11:59 PM PST (Dec 21, 07:59 UTC)**: entry status shows submitted, video attached, repo + live links correct.
+- [ ] **Final check before 8:59 PM PST (Dec 21, 04:59 UTC)**: entry status shows submitted, video attached, repo + live links correct.
 
 ---
 

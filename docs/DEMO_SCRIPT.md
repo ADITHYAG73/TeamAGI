@@ -1,7 +1,7 @@
 # TeamAGI — 3-Minute Demo Script (human-recorded)
 
 > **Event:** Fireworks Ultra-fast Buildathon · **Track:** Indie
-> **Deadline:** Mon Dec 21, 07:59 UTC = Sun Dec 20, 11:59 PM PST
+> **Deadline:** Mon Dec 21, 04:59 UTC = Sun Dec 20, 8:59 PM PST
 > **Length:** 3:00. **Format:** real screen capture on a real phone + human voice only. Captions burned in.
 > Every on-screen string below was verified against the implemented app (`web/src/content.ts`, `web/src/tracks.ts`, `web/src/advancedVisuals.tsx`, `web/src/LessonPlayer.tsx`, `web/src/PySandbox.tsx`, `web/src/App.tsx`, `web/src/screens/*`, `web/src/primitives.tsx`) on 2026-12-16 after the four-track redesign (commit `4172f22`), and the counts / new lesson and visuals were re-checked on 2026-12-17 against commit `6c99b79` (11 lessons, 44 steps, six bespoke visuals, **Retrieval & RAG**) and the Android wrapper in commit `f226b3f`.
 

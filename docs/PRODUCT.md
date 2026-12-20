@@ -218,7 +218,7 @@ Launch (service worker cache first)
 | **Thu Dec 17** | Provider chain and cache hardening; prompt freeze + demo pre-warm; deploy to Fly; README and docs; **commit `f226b3f`** Android WebView wrapper (`android/`) + GitHub Actions APK workflow (`android.yml`, artifact `teamagi-debug-apk`); **commit `6c99b79`** six bespoke interactive visuals (`advancedVisuals.tsx` / `advancedMath.ts`) and the 11th lesson **Retrieval & RAG** (`rag`, Vector databases) under a new Retrieval unit — 4 tracks / 9 units / 11 lessons / 44 steps, server `KnownLessons` now 11 |
 | **Fri Dec 18** | Submissions open 16:00 UTC; repo goes public after secret scan; dry runs on a phone |
 | **Sat Dec 19** | Record the 3-minute demo (human voice); upload to HackerSquad |
-| **Sun Dec 20** | Final fixes; verify live URL + health; capture Nexus Analytics/Savings screenshots from both builders; submit before **11:59 PM PST** (= Dec 21 07:59 UTC) |
+| **Sun Dec 20** | Final fixes; verify live URL + health; capture Nexus Analytics/Savings screenshots from both builders; submit before **8:59 PM PST** (= Dec 21 04:59 UTC) |
 
 ---
 

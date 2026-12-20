@@ -26,6 +26,8 @@ function fakeRuntime(): PythonRuntime {
   return {
     version: 'fake',
     async run(code: string): Promise<PyRunResult> {
+      // ONLY_TWO makes the third test (the symmetry check) fail so the run is partial (2 of 3).
+      if (code.includes('ONLY_TWO') && code.includes('mean_squared_error([2, 4]')) return { ok: false, stdout: '', stderr: '', error: 'AssertionError' };
       if (code.includes(PASS_MARK)) return { ok: true, stdout: '', stderr: '' };
       return {
         ok: false,
@@ -154,7 +156,27 @@ describe('LessonPlayer code step', () => {
     expect(footerButtons().map((b) => b.textContent)).toEqual(['Try again', 'Continue']);
     expect(footerButtons()[1].disabled).toBe(true);
     expect(events.some((e) => e.type === 'SUBMITTED')).toBe(false);
-    expect(attempts).toHaveLength(0);
+    // The failed run is recorded so mastery reflects it.
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0].outcome).toBe('incorrect');
+  });
+
+  it('a partial run (2 of 3 tests) shows the partial verdict and records a partial attempt', async () => {
+    await act(async () => root.render(<Harness />));
+    await flush();
+    await waitFor(() => !buttonByText('Run tests').disabled);
+
+    typeCode(`# ONLY_TWO\ndef mean_squared_error(pred, actual):\n    total = 0.0\n    for p, a in zip(pred, actual):\n        gap = p - a\n        total += gap * gap\n    return total / len(pred)`);
+    await flush();
+    await act(async () => buttonByText('Run tests').click());
+    await waitFor(() => host.querySelector('.verdict-partial'));
+    expect(host.querySelector('.verdict-partial')?.textContent).toContain('Almost — 2 of 3 tests passed');
+    expect(host.querySelector('.verdict-partial')?.textContent).toContain('Some tests pass');
+    expect(events.some((e) => e.type === 'SUBMITTED')).toBe(false);
+    expect(footerButtons()[1].disabled).toBe(true);
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0].outcome).toBe('partial');
+    expect(attempts[0].score).toBe(0.5);
   });
 
   it('all tests passing submits the step, persists a free_text code attempt, shows the aha and Finish lesson', async () => {

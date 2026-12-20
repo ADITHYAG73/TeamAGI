@@ -9,7 +9,7 @@ Verified against the official buildathon pages on **2026-12-15**:
 
 ## 1. Submission checklist
 
-**Deadline for everything: Mon Dec 21, 07:59 UTC = Sun Dec 20, 11:59 PM PST.**
+**Deadline for everything: Mon Dec 21, 04:59 UTC = Sun Dec 20, 8:59 PM PST.**
 
 | # | Artifact | Requirement (official wording) | Status |
 |---|---|---|---|

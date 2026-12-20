@@ -1244,6 +1244,9 @@ svg {
   stroke-width: 3;
   stroke-linecap: round;
 }
+.journey-lesson-dot {
+  fill: var(--blue);
+}
 .bar-mini {
   fill: var(--blue);
 }

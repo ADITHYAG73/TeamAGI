@@ -1,7 +1,7 @@
 # TeamAGI — Technical Architecture
 
 > **Event:** Fireworks Ultra-fast Buildathon (Dec 14–20, 2026) · **Track:** Indie
-> **Deadline:** Mon Dec 21, 07:59 UTC = Sun Dec 20, 11:59 PM PST
+> **Deadline:** Mon Dec 21, 04:59 UTC = Sun Dec 20, 8:59 PM PST
 > **Product:** a mobile-first PWA that teaches AI/ML through four interactive tracks and eleven lessons — Classical ML, Deep Learning, Generative AI · Language, Generative AI · Vision — each ending in an in-browser Python code lab, with six bespoke interactive visuals and per-learner adaptive feedback. A minimal Android WebView wrapper (`android/`) packages the same PWA for a phone.
 > **Status:** design agreed Dec 15, 2026; **implemented Dec 16, 2026**; **curriculum and UI redesigned in commit `4172f22`** — four tracks / nine units / eleven lessons / 44 steps playable end to end, Python code lab (Pyodide), mascot/sound/haptics, track map and bottom nav, `PROVIDER=auto` + Ollama adapter, Go server + provider chain + PWA built. **Commit `f226b3f`** adds the Android WebView wrapper + `android.yml` APK build; **commit `6c99b79`** adds the six bespoke interactive visuals (`advancedVisuals.tsx` / `advancedMath.ts`) and the 11th lesson **Retrieval & RAG** (`rag`, Vector databases) in a new Retrieval unit. Working branch `ag-nexus-hakcathon`. See §11 "As built" for where the implementation differs from this design.
 
